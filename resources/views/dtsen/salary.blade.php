@@ -441,17 +441,20 @@
                         @endif
                     </div>
 
-                    <div class="flex items-center justify-between border-t border-slate-100 pt-3 shrink-0">
-                        <div class="flex items-center gap-2">
-                            <button type="button" @click="showAllCols()" class="px-3.5 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer">
-                                <i class="fi fi-rr-check"></i> Tampilkan Semua Kolom
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3 shrink-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" @click="showAllCols()" class="px-3.5 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5">
+                                <i class="fi fi-rr-check-circle"></i> <span>Tampilkan Semua Kolom</span>
                             </button>
-                            <button type="button" @click="resetCols()" class="px-3.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
-                                <i class="fi fi-rr-refresh"></i> Kembalikan Standar
+                            <button type="button" @click="deselectAllCols()" class="px-3.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5" title="Kosongkan seluruh pilihan variabel">
+                                <i class="fi fi-rr-cross-circle"></i> <span>Hapus Semua Variabel</span>
+                            </button>
+                            <button type="button" @click="resetCols()" class="px-3.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5">
+                                <i class="fi fi-rr-refresh"></i> <span>Kembalikan Standar</span>
                             </button>
                         </div>
-                        <button type="button" @click="showColumnModal = false" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-sm transition-all cursor-pointer">
-                            Selesai (Tutup)
+                        <button type="button" @click="showColumnModal = false" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl shadow-sm transition-all cursor-pointer flex items-center gap-1.5">
+                            <i class="fi fi-rr-check"></i> <span>Selesai & Simpan</span>
                         </button>
                     </div>
                 </div>
@@ -676,6 +679,22 @@
                         </div>
                     </div>
                 @else
+                    <!-- Pemberitahuan Status Kolom Kosong (Ketika Semua Variabel Dihapus) -->
+                    <div x-show="visibleCols.length === 0" x-cloak class="p-3.5 bg-amber-50/80 border border-amber-200 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 mb-2 shadow-2xs">
+                        <div class="flex items-center gap-2">
+                            <i class="fi fi-rr-info text-amber-600 text-sm shrink-0"></i>
+                            <span>Seluruh kolom variabel tambahan sedang dinonaktifkan/dikosongkan. Anda dapat memilih variabel yang diinginkan melalui menu <strong>Atur Kolom</strong>.</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" @click="showColumnModal = true" class="px-3 py-1.5 bg-white hover:bg-slate-50 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1">
+                                <i class="fi fi-rr-settings-sliders"></i> <span>Atur Kolom</span>
+                            </button>
+                            <button type="button" @click="showAllCols()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1">
+                                <i class="fi fi-rr-check-circle"></i> <span>Tampilkan Semua Kolom</span>
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-2xs scrollbar-thin min-h-[380px]">
                         <table class="w-full text-left border-collapse min-w-max text-xs" style="min-width: 100%; border-collapse: collapse;">
                             <thead class="sticky top-0 z-20 bg-slate-100 shadow-2xs">
@@ -849,7 +868,8 @@ function salaryPageApp(allSelectableColKeys = [], defaultTableColKeys = [], allF
         savedFilterCols = JSON.parse(localStorage.getItem('padu_salary_filter_columns'));
     } catch (e) {}
 
-    const validTableSaved = (savedTableCols && Array.isArray(savedTableCols)) 
+    const hasTableSaved = (savedTableCols !== null && Array.isArray(savedTableCols));
+    const validTableSaved = hasTableSaved
         ? savedTableCols.filter(c => allSelectableColKeys.includes(c)) 
         : [];
 
@@ -864,7 +884,7 @@ function salaryPageApp(allSelectableColKeys = [], defaultTableColKeys = [], allF
     return {
         // Table Column Manager
         showColumnModal: false,
-        visibleCols: validTableSaved.length > 0 ? validTableSaved : (defaultTableColKeys.length > 0 ? defaultTableColKeys : allSelectableColKeys.slice(0, 6)),
+        visibleCols: hasTableSaved ? validTableSaved : (defaultTableColKeys.length > 0 ? defaultTableColKeys : allSelectableColKeys.slice(0, 6)),
 
         // Top Filter Header Manager
         showFilterModal: false,
@@ -876,9 +896,7 @@ function salaryPageApp(allSelectableColKeys = [], defaultTableColKeys = [], allF
 
         toggleCol(colKey) {
             if (this.visibleCols.includes(colKey)) {
-                if (this.visibleCols.length > 1) {
-                    this.visibleCols = this.visibleCols.filter(c => c !== colKey);
-                }
+                this.visibleCols = this.visibleCols.filter(c => c !== colKey);
             } else {
                 this.visibleCols.push(colKey);
             }
@@ -888,6 +906,11 @@ function salaryPageApp(allSelectableColKeys = [], defaultTableColKeys = [], allF
         showAllCols() {
             this.visibleCols = [...allSelectableColKeys];
             localStorage.setItem('padu_salary_visible_columns', JSON.stringify(this.visibleCols));
+        },
+
+        deselectAllCols() {
+            this.visibleCols = [];
+            localStorage.setItem('padu_salary_visible_columns', JSON.stringify([]));
         },
 
         resetCols() {

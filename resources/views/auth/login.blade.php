@@ -23,6 +23,13 @@
             box-sizing: border-box;
             text-decoration: none !important;
         }
+        input::-ms-reveal,
+        input::-ms-clear {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+            pointer-events: none !important;
+        }
         svg {
             max-width: 24px !important;
             max-height: 24px !important;

@@ -403,14 +403,15 @@ function dtsenDataPageApp(allColKeys = [], focusColKeys = []) {
         savedCols = JSON.parse(localStorage.getItem('padu_visible_columns'));
     } catch (e) {}
 
-    const validSavedCols = (savedCols && Array.isArray(savedCols)) 
+    const hasSaved = (savedCols !== null && Array.isArray(savedCols));
+    const validSavedCols = hasSaved
         ? savedCols.filter(c => allColKeys.includes(c)) 
         : [];
 
     const hasFocus = Array.isArray(focusColKeys) && focusColKeys.length > 0;
     const initialCols = hasFocus
         ? focusColKeys.filter(c => allColKeys.includes(c))
-        : (validSavedCols.length > 0 ? validSavedCols : [...allColKeys]);
+        : (hasSaved ? validSavedCols : [...allColKeys]);
 
     return {
         showColumnModal: false,
@@ -418,7 +419,7 @@ function dtsenDataPageApp(allColKeys = [], focusColKeys = []) {
         isFocusMode: hasFocus,
         focusCols: hasFocus ? [...focusColKeys] : [],
         allAvailableCols: [...allColKeys],
-        visibleCols: initialCols.length > 0 ? initialCols : [...allColKeys],
+        visibleCols: initialCols,
 
         // Atur Kolom Modal - Dropdown, Accordion & Filter State
         colModalSearch: '',
@@ -524,7 +525,7 @@ function dtsenDataPageApp(allColKeys = [], focusColKeys = []) {
         },
 
         isColVisible(colKey) {
-            if (!this.visibleCols || !Array.isArray(this.visibleCols) || this.visibleCols.length === 0) {
+            if (!Array.isArray(this.visibleCols)) {
                 return true;
             }
             return this.visibleCols.includes(colKey);
@@ -532,9 +533,7 @@ function dtsenDataPageApp(allColKeys = [], focusColKeys = []) {
 
         toggleCol(colKey) {
             if (this.visibleCols.includes(colKey)) {
-                if (this.visibleCols.length > 1) {
-                    this.visibleCols = this.visibleCols.filter(c => c !== colKey);
-                }
+                this.visibleCols = this.visibleCols.filter(c => c !== colKey);
             } else {
                 this.visibleCols.push(colKey);
             }
@@ -543,7 +542,14 @@ function dtsenDataPageApp(allColKeys = [], focusColKeys = []) {
 
         resetCols() {
             this.visibleCols = [...allColKeys];
+            this.isFocusMode = false;
             localStorage.setItem('padu_visible_columns', JSON.stringify(this.visibleCols));
+        },
+
+        deselectAllCols() {
+            this.visibleCols = [];
+            this.isFocusMode = false;
+            localStorage.setItem('padu_visible_columns', JSON.stringify([]));
         },
 
         deselectAllExtraCols(extraKeys = []) {

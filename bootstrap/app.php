@@ -55,6 +55,6 @@ return Application::configure(basePath: dirname(__DIR__))
                     'redirect' => route('login'),
                 ], 401);
             }
-            return redirect()->route('login')->with('warning', 'Sesi Anda telah berakhir atau belum masuk. Silakan masuk kembali.');
+            return redirect()->guest(route('login'));
         });
     })->create();

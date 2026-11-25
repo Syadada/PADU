@@ -473,6 +473,14 @@
                                 <i class="fi fi-rr-expand text-blue-600" :class="allBlocksExpanded ? 'rotate-180' : ''"></i>
                                 <span x-text="allBlocksExpanded ? 'Tutup Semua' : 'Buka Semua'"></span>
                             </button>
+
+                            <button type="button" 
+                                    @click="deselectAllCols()" 
+                                    class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
+                                    title="Sembunyikan / kosongkan seluruh pilihan variabel tabel">
+                                <i class="fi fi-rr-cross-circle text-rose-600"></i>
+                                <span>Hapus Semua Variabel</span>
+                            </button>
                         </div>
                     </div>
 
@@ -747,12 +755,18 @@
                         @endif
                     </div>
 
-                    <div class="pt-3 flex items-center justify-between border-t border-slate-100 shrink-0">
-                        <button type="button" @click="resetCols()" class="text-xs font-black hover:text-blue-800 transition-colors cursor-pointer text-blue-600">
-                            <i class="fi fi-rr-refresh"></i> Tampilkan Semua Kolom
-                        </button>
-                        <button type="button" @click="showColumnModal = false" class="px-6 py-2.5 rounded-xl font-black text-xs shadow-md transition-all cursor-pointer bg-slate-900 text-white">
-                            Selesai & Simpan
+                    <div class="pt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 shrink-0">
+                        <div class="flex items-center gap-3">
+                            <button type="button" @click="resetCols()" class="text-xs font-black hover:text-blue-800 transition-colors cursor-pointer text-blue-600 flex items-center gap-1.5">
+                                <i class="fi fi-rr-check-circle"></i> <span>Tampilkan Semua Kolom</span>
+                            </button>
+                            <span class="text-slate-300 font-bold">&bull;</span>
+                            <button type="button" @click="deselectAllCols()" class="text-xs font-black hover:text-rose-800 transition-colors cursor-pointer text-rose-600 flex items-center gap-1.5" title="Kosongkan seluruh pilihan variabel">
+                                <i class="fi fi-rr-cross-circle"></i> <span>Hapus Semua Variabel</span>
+                            </button>
+                        </div>
+                        <button type="button" @click="showColumnModal = false" class="px-6 py-2.5 rounded-xl font-black text-xs shadow-md transition-all cursor-pointer bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-1.5">
+                            <i class="fi fi-rr-check"></i> <span>Selesai & Simpan</span>
                         </button>
                     </div>
                 </div>
@@ -1028,6 +1042,24 @@
                         </div>
                     </div>
 
+                </div>
+            </div>
+
+            <!-- Notice jika seluruh variabel dinonaktifkan -->
+            <div x-show="visibleCols.length === 0" x-cloak class="p-3.5 bg-amber-50/90 border border-amber-200 rounded-xl text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm shrink-0">
+                        <i class="fi fi-rr-info"></i>
+                    </span>
+                    <span>Seluruh kolom variabel sedang dinonaktifkan/dikosongkan. Anda dapat memilih variabel yang diinginkan melalui menu <strong>Atur Kolom</strong>.</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" @click="showColumnModal = true" class="px-3 py-1.5 bg-white hover:bg-slate-50 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1">
+                        <i class="fi fi-rr-settings-sliders"></i> <span>Atur Kolom</span>
+                    </button>
+                    <button type="button" @click="resetCols()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1">
+                        <i class="fi fi-rr-check-circle"></i> <span>Tampilkan Semua Kolom</span>
+                    </button>
                 </div>
             </div>
 

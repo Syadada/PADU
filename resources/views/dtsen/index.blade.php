@@ -1004,12 +1004,18 @@
                         @endif
                     </div>
 
-                    <div class="pt-3 flex items-center justify-between border-t border-slate-100 shrink-0">
-                        <button type="button" @click="resetCols()" class="text-xs font-black hover:opacity-80 transition-opacity cursor-pointer" style="color: #2563eb !important;">
-                            <i class="fi fi-rr-refresh"></i> Tampilkan Semua Kolom
-                        </button>
-                        <button type="button" @click="showColumnModal = false" class="px-6 py-2.5 rounded-xl font-black text-xs shadow-md transition-all cursor-pointer" style="background-color: #0f172a; color: #ffffff !important;">
-                            Selesai & Simpan
+                    <div class="pt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 shrink-0">
+                        <div class="flex items-center gap-3">
+                            <button type="button" @click="resetCols()" class="text-xs font-black hover:opacity-80 transition-opacity cursor-pointer flex items-center gap-1.5" style="color: #2563eb !important;">
+                                <i class="fi fi-rr-check-circle"></i> <span>Tampilkan Semua Kolom</span>
+                            </button>
+                            <span class="text-slate-300 font-bold">&bull;</span>
+                            <button type="button" @click="deselectAllCols()" class="text-xs font-black hover:opacity-80 transition-opacity cursor-pointer flex items-center gap-1.5" style="color: #dc2626 !important;" title="Kosongkan seluruh pilihan variabel">
+                                <i class="fi fi-rr-cross-circle"></i> <span>Hapus Semua Variabel</span>
+                            </button>
+                        </div>
+                        <button type="button" @click="showColumnModal = false" class="px-6 py-2.5 rounded-xl font-black text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5" style="background-color: #0f172a; color: #ffffff !important;">
+                            <i class="fi fi-rr-check"></i> <span>Selesai & Simpan</span>
                         </button>
                     </div>
                 </div>
@@ -1820,7 +1826,7 @@ function dtsenApp() {
         },
 
         isColVisible(colKey) {
-            if (!this.visibleCols || !Array.isArray(this.visibleCols) || this.visibleCols.length === 0) {
+            if (!Array.isArray(this.visibleCols)) {
                 return true;
             }
             return this.visibleCols.includes(colKey);
@@ -1828,9 +1834,7 @@ function dtsenApp() {
 
         toggleCol(colKey) {
             if (this.visibleCols.includes(colKey)) {
-                if (this.visibleCols.length > 1) {
-                    this.visibleCols = this.visibleCols.filter(c => c !== colKey);
-                }
+                this.visibleCols = this.visibleCols.filter(c => c !== colKey);
             } else {
                 this.visibleCols.push(colKey);
             }
@@ -1840,6 +1844,11 @@ function dtsenApp() {
         resetCols() {
             this.visibleCols = [...allColKeys];
             localStorage.setItem('padu_visible_columns', JSON.stringify(this.visibleCols));
+        },
+
+        deselectAllCols() {
+            this.visibleCols = [];
+            localStorage.setItem('padu_visible_columns', JSON.stringify([]));
         },
 
         isUploading: false,
