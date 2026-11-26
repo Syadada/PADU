@@ -35,6 +35,7 @@ src-dtsen/sample_13_juta_data.csv
 src-dtsen/Hasil_Pencarian_*.csv
 database/*.duckdb
 database/active_dataset.json
+database/dataset_hashes.json
 !database/database.sqlite
 scratch/import_progress.json
 scratch/*.txt
