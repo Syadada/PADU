@@ -61,52 +61,39 @@
 
     <!-- Header Banner Modul -->
     <div class="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="p-2 rounded-xl bg-blue-50 text-blue-600 text-lg font-bold flex items-center justify-center shrink-0">
+        <div class="flex flex-wrap items-center gap-2.5">
+            <span class="p-2.5 rounded-xl bg-blue-50 text-blue-600 text-lg font-bold flex items-center justify-center shrink-0">
                 <i class="{{ $activeDatasetScopeIcon ?? 'fi fi-rr-table' }}"></i>
             </span>
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">
                 Tabel Master Data Terpadu
             </h2>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border flex items-center gap-1 shrink-0 {{ $activeDatasetScopeBadge ?? 'bg-indigo-50 text-indigo-700 border-indigo-200' }}">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1 shrink-0 {{ $activeDatasetScopeBadge ?? 'bg-indigo-50 text-indigo-700 border-indigo-200' }}">
                 <i class="{{ $activeDatasetScopeIcon ?? 'fi fi-rr-apps' }}"></i> {{ $activeDatasetScopeLabel ?? 'Set Terpadu (Keduanya)' }}
             </span>
-            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 text-xs font-bold font-mono border border-slate-200 shrink-0">
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 text-xs font-bold font-mono border border-slate-200 shrink-0">
                 {{ number_format($records->total()) }} Baris
             </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 justify-start lg:justify-end">
+        <div class="flex flex-wrap items-center gap-2 shrink-0 justify-start lg:justify-end">
             <!-- Atur Kolom -->
             <button type="button" 
                     @click="showColumnModal = true" 
-                    class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                    class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap">
                 <i class="fi fi-rr-settings-sliders"></i> <span>Atur Kolom (<span x-text="visibleCols.length"></span>/{{ count($activeColumnsMap) }})</span>
             </button>
             
-            <!-- Unduh Hasil Pencarian (Paket ZIP: CSV/Excel + Metadata) -->
-            <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'csv'])) }}" 
-               class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-               title="Unduh paket ZIP berisi data hasil pencarian (.csv) dan metadata.txt">
-                <i class="fi fi-rr-file-download text-sm"></i> <span>Unduh ZIP (CSV)</span>
+            <!-- Tombol Navigasi ke Halaman Ekspor Data -->
+            <a href="{{ route('dtsen.export-page', request()->all()) }}" 
+               class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
+               title="Buka Pusat Ekspor Data DTSEN 2026 (Paket ZIP: CSV / Excel + Metadata)">
+                <i class="fi fi-rr-download text-sm"></i> <span>Ekspor Data</span>
             </a>
-            <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'xlsx'])) }}" 
-               class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-               title="Unduh paket ZIP berisi data hasil pencarian (.xlsx) dan metadata.txt">
-                <i class="fi fi-rr-file-excel text-sm"></i> <span>Unduh ZIP (Excel)</span>
-            </a>
-
-            <!-- Ekspor Data Modal Trigger (.ZIP) -->
-            <button type="button" 
-                    @click="showExportModal = true" 
-                    class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    @if($totalRows === 0) disabled title="Belum ada data untuk diekspor" @endif>
-                <i class="fi fi-rr-upload"></i> <span>Ekspor Paket (.ZIP)</span>
-            </button>
 
             <!-- Reset Filter -->
             <a href="{{ route('dtsen.data') }}" 
-               class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+               class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                 <i class="fi fi-rr-refresh"></i> <span>Reset Filter</span>
             </a>
 
@@ -114,7 +101,7 @@
             @if(($totalSystemRows ?? $totalRows) > 0)
                 <button type="button" 
                         @click="showClearModal = true; window.dispatchEvent(new CustomEvent('open-clear-modal'))" 
-                        class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold text-xs rounded-xl border border-rose-300 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold text-xs rounded-xl border border-rose-300 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                         title="Kosongkan seluruh dataset yang sedang aktif ditampilkan dari sistem">
                     <i class="fi fi-rr-trash"></i> <span>Kosongkan Data</span>
                 </button>
@@ -224,17 +211,6 @@
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                             @endif
                         </button>
-
-                        <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'csv'])) }}" 
-                           class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                           title="Unduh paket ZIP berisi data hasil pencarian (.csv) dan metadata.txt">
-                            <i class="fi fi-rr-file-download text-sm"></i> <span>ZIP (CSV)</span>
-                        </a>
-                        <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'xlsx'])) }}" 
-                           class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                           title="Unduh paket ZIP berisi data hasil pencarian (.xlsx) dan metadata.txt">
-                            <i class="fi fi-rr-file-excel text-sm"></i> <span>ZIP (Excel)</span>
-                        </a>
                     </div>
                 </div>
 
@@ -251,12 +227,12 @@
                 @endforeach
 
                 <!-- Baris 2: Filter Cepat, Urutkan (Flexible Sorts), & Set Row Numbers -->
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-bold text-slate-500 text-[11px] uppercase tracking-wider">Filter Cepat:</span>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3.5 mt-1 border-t border-slate-200/80 text-xs">
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                        <span class="font-black text-slate-500 text-[11px] uppercase tracking-wider">Filter Cepat:</span>
                         
                         <!-- Desil Filter -->
-                        <select id="filter_desil" name="desil" onchange="document.getElementById('dataTableSearchForm').submit()" aria-label="Filter Berdasarkan Desil" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer outline-none focus:border-blue-500">
+                        <select id="filter_desil" name="desil" onchange="document.getElementById('dataTableSearchForm').submit()" aria-label="Filter Berdasarkan Desil" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs cursor-pointer outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs transition-all">
                             <option value="semua" {{ $desil === 'semua' ? 'selected' : '' }}>Semua Desil</option>
                             @for($d = 1; $d <= 10; $d++)
                                 <option value="{{ $d }}" {{ (string)$desil === (string)$d ? 'selected' : '' }}>Desil {{ $d }}</option>
@@ -264,7 +240,7 @@
                         </select>
 
                         <!-- QC Status Filter -->
-                        <select id="filter_quality_status" name="quality_status" onchange="document.getElementById('dataTableSearchForm').submit()" aria-label="Filter Berdasarkan Status Quality Check" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer outline-none focus:border-blue-500">
+                        <select id="filter_quality_status" name="quality_status" onchange="document.getElementById('dataTableSearchForm').submit()" aria-label="Filter Berdasarkan Status Quality Check" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs cursor-pointer outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs transition-all">
                             <option value="semua" {{ $qualityStatus === 'semua' ? 'selected' : '' }}>Semua Status QC</option>
                             <option value="Valid" {{ $qualityStatus === 'Valid' ? 'selected' : '' }}>Hanya Valid</option>
                             <option value="Warning" {{ $qualityStatus === 'Warning' ? 'selected' : '' }}>Hanya Warning</option>
@@ -272,11 +248,11 @@
                         </select>
 
                         <!-- Flexible Sorts Selector -->
-                        <div class="flex items-center gap-1.5 pl-1 sm:pl-3 sm:border-l border-slate-200">
-                            <span class="inline-flex items-center gap-1 font-bold text-slate-500 text-[11px] uppercase tracking-wider whitespace-nowrap">
+                        <div class="flex items-center gap-2 pl-2 sm:pl-3 sm:border-l border-slate-200">
+                            <span class="inline-flex items-center gap-1 font-black text-slate-500 text-[11px] uppercase tracking-wider whitespace-nowrap">
                                 <i class="fi fi-rr-sort-alt text-xs"></i> <span>Urutkan:</span>
                             </span>
-                            <select name="order_by" onchange="document.getElementById('dataTableSearchForm').submit()" aria-label="Urutkan Data" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer outline-none focus:border-blue-500">
+                            <select name="order_by" onchange="document.getElementById('dataTableSearchForm').submit()" aria-label="Urutkan Data" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs cursor-pointer outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs transition-all">
                                 <option value="id_desc" {{ ($orderBy ?? '') === 'id_desc' ? 'selected' : '' }}>ID / Input Terbaru</option>
                                 <option value="id_asc" {{ ($orderBy ?? '') === 'id_asc' ? 'selected' : '' }}>ID / Input Terlama</option>
                                 <option value="kk_asc" {{ ($orderBy ?? '') === 'kk_asc' ? 'selected' : '' }}>Nomor KK Sama (Per KK)</option>
@@ -296,10 +272,10 @@
 
                     <!-- Set Row Numbers (Baris Per Halaman) -->
                     <div class="flex items-center gap-1.5">
-                        <span class="inline-flex items-center gap-1 font-bold text-slate-500 text-[11px] uppercase tracking-wider whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1 font-black text-slate-500 text-[11px] uppercase tracking-wider whitespace-nowrap">
                             <i class="fi fi-rr-list text-xs"></i> <span>Baris:</span>
                         </span>
-                        <select name="per_page" onchange="document.getElementById('dataTableSearchForm').submit()" aria-label="Jumlah Baris Per Halaman" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer outline-none focus:border-blue-500">
+                        <select name="per_page" onchange="document.getElementById('dataTableSearchForm').submit()" aria-label="Jumlah Baris Per Halaman" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs cursor-pointer outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs transition-all">
                             <option value="10" {{ ($perPage ?? 15) == 10 ? 'selected' : '' }}>10 baris</option>
                             <option value="15" {{ ($perPage ?? 15) == 15 ? 'selected' : '' }}>15 baris</option>
                             <option value="25" {{ ($perPage ?? 15) == 25 ? 'selected' : '' }}>25 baris</option>

@@ -62,7 +62,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/dtsen/template', [DtsenController::class, 'downloadTemplate'])->name('dtsen.template');
     Route::get('/dtsen/export-errors', [DtsenController::class, 'exportErrors'])->name('dtsen.export-errors');
     Route::get('/dtsen/export-search', [DtsenController::class, 'exportSearch'])->name('dtsen.export-search');
-    Route::get('/dtsen/export', [DtsenController::class, 'exportCsv'])->name('dtsen.export');
+    Route::get('/dtsen/export', [DtsenController::class, 'exportPage'])->name('dtsen.export-page');
+    Route::get('/dtsen/export/process', [DtsenController::class, 'exportCsv'])->name('dtsen.export');
+    Route::get('/dtsen/export/download/{filename}', [DtsenController::class, 'downloadExportFile'])->name('dtsen.export.download');
     Route::post('/dtsen/clear', [DtsenController::class, 'clearData'])->name('dtsen.clear');
     Route::get('/dtsen/import-progress', [DtsenController::class, 'getImportProgress'])->name('dtsen.import-progress');
     Route::post('/dtsen/cancel-import', [DtsenController::class, 'cancelImport'])->name('dtsen.cancel-import');

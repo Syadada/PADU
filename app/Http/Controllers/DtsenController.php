@@ -831,7 +831,109 @@ class DtsenController extends Controller
     }
 
     /**
-     * Unduh Hasil Pencarian & Filter Terkini Langsung ke Berkas CSV
+     * Halaman Dedicated Pusat Ekspor & Pengunduhan Data (Paket ZIP: CSV/XLSX + Metadata)
+     */
+    public function exportPage(Request $request)
+    {
+        $search = trim($request->input('search', ''));
+        $searchBy = trim($request->input('search_by', 'all'));
+        $bulkSearch = trim($request->input('bulk_search', ''));
+        $bulkField = trim($request->input('bulk_field', 'nik'));
+        $qualityStatus = $request->input('quality_status', 'semua');
+        $desil = $request->input('desil', 'semua');
+        $orderBy = $request->input('order_by', 'id_desc');
+
+        // Total dataset rows
+        $totalRowsData = $this->runDuckDbQuery('total_system_rows', []);
+        $totalRows = $totalRowsData['total_rows'] ?? 0;
+
+        // Total baris yang terfilter dengan parameter pencarian saat ini
+        $filteredData = $this->runDuckDbQuery('page_data', [
+            'search' => $search,
+            'search_by' => $searchBy,
+            'bulk_search' => $bulkSearch,
+            'bulk_field' => $bulkField,
+            'quality_status' => $qualityStatus,
+            'desil' => $desil,
+            'order_by' => $orderBy,
+            'page' => 1,
+            'per_page' => 1,
+            'filters' => $request->all(),
+        ]);
+        $filteredRows = $filteredData['total_records'] ?? $totalRows;
+
+        // Membaca daftar berkas ekspor yang sudah dibuat di folder src-export/
+        $srcExportDir = base_path('src-export');
+        $exportFiles = [];
+        if (file_exists($srcExportDir)) {
+            $files = scandir($srcExportDir);
+            foreach ($files as $f) {
+                if ($f === '.' || $f === '..' || str_starts_with($f, '.')) continue;
+                $fPath = $srcExportDir . DIRECTORY_SEPARATOR . $f;
+                if (is_file($fPath)) {
+                    $bytes = filesize($fPath);
+                    $formattedSize = $bytes >= 1048576 
+                        ? round($bytes / 1048576, 2) . ' MB' 
+                        : round($bytes / 1024, 1) . ' KB';
+
+                    $exportFiles[] = [
+                        'name' => $f,
+                        'size' => $bytes,
+                        'size_formatted' => $formattedSize,
+                        'modified_at' => date('Y-m-d H:i:s', filemtime($fPath)),
+                        'ext' => strtolower(pathinfo($f, PATHINFO_EXTENSION)),
+                    ];
+                }
+            }
+            usort($exportFiles, fn($a, $b) => strcmp($b['modified_at'], $a['modified_at']));
+        }
+
+        $activeFilters = array_filter([
+            'search' => $search,
+            'search_by' => ($searchBy !== 'all' && $search) ? $searchBy : null,
+            'bulk_search' => $bulkSearch ? 'Pencarian Massal Aktif' : null,
+            'quality_status' => $qualityStatus !== 'semua' ? $qualityStatus : null,
+            'desil' => $desil !== 'semua' ? "Desil {$desil}" : null,
+        ]);
+
+        return view('dtsen.export', compact(
+            'totalRows',
+            'filteredRows',
+            'search',
+            'searchBy',
+            'bulkSearch',
+            'bulkField',
+            'qualityStatus',
+            'desil',
+            'orderBy',
+            'exportFiles',
+            'activeFilters'
+        ));
+    }
+
+    /**
+     * Unduh berkas hasil ekspor yang tersimpan di src-export/
+     */
+    public function downloadExportFile(string $filename)
+    {
+        // Sanitasi nama berkas untuk mencegah directory traversal
+        $safeName = basename($filename);
+        $filePath = base_path('src-export' . DIRECTORY_SEPARATOR . $safeName);
+
+        if (!file_exists($filePath) || !is_file($filePath)) {
+            return back()->with('error', "Berkas '{$safeName}' tidak ditemukan di folder src-export/.");
+        }
+
+        $ext = strtolower(pathinfo($safeName, PATHINFO_EXTENSION));
+        $contentType = $ext === 'zip' ? 'application/zip' : ($ext === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv');
+
+        return response()->download($filePath, $safeName, [
+            'Content-Type' => $contentType,
+        ]);
+    }
+
+    /**
+     * Unduh Hasil Pencarian & Filter Terkini Langsung ke Berkas CSV / XLSX dalam Paket ZIP
      */
     public function exportSearch(Request $request)
     {

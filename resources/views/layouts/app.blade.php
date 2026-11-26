@@ -172,13 +172,12 @@
                           x-text="isMasked ? 'MASKED' : 'UNMASKED'"></span>
                 </button>
 
-                <!-- Ekspor -->
-                <button type="button" 
-                        @click="showExportModal = true" 
-                        class="w-full sidebar-nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-pointer shadow-xs">
-                    <i class="fi fi-rr-upload text-sm"></i>
-                    <span>Ekspor</span>
-                </button>
+                <!-- Ekspor Data -->
+                <a href="{{ route('dtsen.export-page') }}" 
+                   class="w-full sidebar-nav-item flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all {{ request()->routeIs('dtsen.export*') ? 'bg-emerald-600 text-white font-black shadow-md shadow-emerald-600/30' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-xs' }}">
+                    <i class="fi fi-rr-download text-sm"></i>
+                    <span>Ekspor Data</span>
+                </a>
 
                 <!-- Unduh Format Master Template -->
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
