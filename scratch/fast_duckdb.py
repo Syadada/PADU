@@ -5,12 +5,38 @@ import base64
 import duckdb
 import re
 
+# Muat Kamus Sinonim Semantik Dinamis dari Engine Pelatihan Metadata
+DYNAMIC_SYNONYMS_MAP = {}
+try:
+    _syn_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'storage', 'app', 'bast_metadata', 'semantic_synonyms.json')
+    if os.path.exists(_syn_path):
+        with open(_syn_path, 'r', encoding='utf-8') as _sf:
+            _syn_data = json.load(_sf)
+            DYNAMIC_SYNONYMS_MAP = _syn_data.get('synonyms', {})
+except Exception:
+    pass
+
 def resolve_target_column(key, ex_cols):
     k = str(key).strip().lower()
     if k.startswith('salary_'):
         k = k[7:]
     if k in ex_cols:
         return ex_cols[k]
+
+    # 1. Cek sinonim dinamis dari engine metadata terlatih
+    if DYNAMIC_SYNONYMS_MAP:
+        k_clean = re.sub(r'[^a-zA-Z0-9_]', '_', k).strip('_')
+        for target_col, syn_list in DYNAMIC_SYNONYMS_MAP.items():
+            if target_col in ex_cols:
+                if k == target_col or k_clean == target_col or k in syn_list or k_clean in syn_list:
+                    return ex_cols[target_col]
+        # Cek jika ada token kata unik yang cocok dengan sinonim
+        for w in k.split():
+            if len(w) >= 3 and w not in ('dan', 'atau', 'per', 'yang', 'dari', 'pada'):
+                for target_col, syn_list in DYNAMIC_SYNONYMS_MAP.items():
+                    if target_col in ex_cols and w in syn_list:
+                        return ex_cols[target_col]
+
     syns = {
         'gaji': 'gaji_bulanan', 'pendapatan': 'gaji_bulanan', 'income': 'gaji_bulanan', 'salary': 'gaji_bulanan', 'penghasilan': 'gaji_bulanan', 'upah': 'gaji_bulanan', 'omzet': 'omzet_usaha_utama',
         'gaji_bulanan': 'gaji',
@@ -74,6 +100,12 @@ def parse_semantic_nlq(search_str, existing_cols, table_ref):
         for hint in hints:
             if hint in col_map:
                 return col_map[hint]
+        # Cek kecocokan sinonim semantik dari registry variabel dinamis
+        if DYNAMIC_SYNONYMS_MAP:
+            for hint in hints:
+                for target_k, synonyms_list in DYNAMIC_SYNONYMS_MAP.items():
+                    if target_k in col_map and (hint == target_k or hint in synonyms_list):
+                        return col_map[target_k]
         for hint in hints:
             for c_low, c_orig in col_map.items():
                 if hint == c_low or hint in c_low:
@@ -86,6 +118,13 @@ def parse_semantic_nlq(search_str, existing_cols, table_ref):
             for c_low, c_orig in col_map.items():
                 if (hint == c_low or hint in c_low) and c_orig not in matched:
                     matched.append(c_orig)
+        if DYNAMIC_SYNONYMS_MAP:
+            for hint in hints:
+                for target_k, synonyms_list in DYNAMIC_SYNONYMS_MAP.items():
+                    if target_k in col_map and (hint == target_k or hint in synonyms_list):
+                        c_orig = col_map[target_k]
+                        if c_orig not in matched:
+                            matched.append(c_orig)
         return matched
 
     # 0. Check for Sort / Order instructions FIRST (so 'urutkan per kk' is stripped before kk_scope check)

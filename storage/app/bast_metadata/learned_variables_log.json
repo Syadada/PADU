@@ -1,0 +1,63 @@
+[
+  {
+    "timestamp": "2026-11-26 09:02:39",
+    "event_type": "duckdb_scan",
+    "source_file": "_temp_scan_1795658559.duckdb",
+    "new_variables_count": 3,
+    "updated_count": 4,
+    "sample_new_keys": [
+      "jumlah_tki_laki_laki",
+      "status_bantuan_umkm",
+      "tingkat_kesejahteraan_komunitas"
+    ]
+  },
+  {
+    "timestamp": "2026-11-26 08:56:41",
+    "event_type": "codebook_training",
+    "source_file": "Versi_3_2026_Lampiran_BAST_Metadata_DTSEN.xlsx",
+    "new_variables_count": 0,
+    "updated_count": 100,
+    "sample_new_keys": []
+  },
+  {
+    "timestamp": "2026-11-26 08:55:56",
+    "event_type": "duckdb_scan",
+    "source_file": "dataset.duckdb",
+    "new_variables_count": 227,
+    "updated_count": 5,
+    "sample_new_keys": [
+      "r101n",
+      "r102n",
+      "r103n",
+      "r104n",
+      "status_daerah",
+      "r106b",
+      "r107a",
+      "r107b",
+      "r107c",
+      "r108c",
+      "status_pemerintahan_desa",
+      "r302",
+      "r303a",
+      "r303b",
+      "r303c"
+    ]
+  },
+  {
+    "timestamp": "2026-11-26 08:55:48",
+    "event_type": "codebook_training",
+    "source_file": "Versi_3_2026_Lampiran_BAST_Metadata_DTSEN.xlsx",
+    "new_variables_count": 8,
+    "updated_count": 100,
+    "sample_new_keys": [
+      "jumlah_record",
+      "95980577_0",
+      "290125073_0",
+      "nama_set_data",
+      "set_data_keluarga",
+      "set_data_anggota_keluarga",
+      "kode_provinsi_provinsi_kode_kabupaten_kota_kabupaten_kota_kode_kecamatan_kecamatan_kode_kelurahan_desa_kelurahan_desa_alamat_nomor_kartu_keluarga_jumlah_anggota_keluarga_nama_anggota_keluarga_desil_nasional_pbi_nasional_pbi_pemda_id_pelanggan_pln_status_kepemilikan_rumah_jenis_lantai_terluas_luas_lantai_jenis_dinding_terluas_jenis_atap_terluas_sumber_air_minum_utama_sumber_penerangan_utama_daya_terpasang_bahan_bakar_utama_memasak_fasilitas_bab_jenis_kloset_pembuangan_akhir_tinja_kepemilikan_aset_aset_bergerak_tabung_gas_aset_bergerak_lemari_es_aset_bergerak_ac_aset_bergerak_pemanas_air_aset_bergerak_telepon_rumah_aset_bergerak_tv_datar_aset_bergerak_emas_perhiasan_aset_bergerak_komputer_laptop_tablet_aset_bergerak_sepeda_motor_aset_bergerak_sepeda_aset_bergerak_mobil_aset_bergerak_perahu_aset_bergerak_kapal_perahu_motor_aset_bergerak_smartphone_aset_tidak_bergerak_lahan_lainnya_aset_tidak_bergerak_rumah_lainnya_jumlah_ternak_sapi_jumlah_ternak_kerbau_jumlah_ternak_kuda_jumlah_ternak_babi_jumlah_ternak_kambing_domba_desil_provinsi_desil_kabupaten_kota",
+      "nomor_induk_kependudukan_nomor_kartu_keluarga_nama_tanggal_lahir_jenis_kelamin_status_hubungan_keluarga_pbi_nasional_pbi_pemda_status_kawin_partisipasi_sekolah_jenjang_tertinggi_yang_diduduki_kelas_tertinggi_yang_diduduki_ijazah_tertinggi_yang_dimiliki_status_bekerja_lapangan_usaha_dari_pekerjaan_utama_status_dalam_pekerjaan_utama_kepemilikan_usaha_jumlah_usaha_lapangan_usaha_dari_usaha_utama_jumlah_pekerja_yang_dibayar_dari_usaha_utama_jumlah_pekerja_yang_tidak_dibayar_dari_usaha_utama_omzet_usaha_utama_kondisi_gizi_penglihatan_pendengaran_berjalan_atau_naik_tangga_menggunakan_tangan_jari_belajar_kemampuan_intelektual_pengendalian_perilaku_berbicara_komunikasi_mengurus_diri_mengingat_berkonsentrasi_kesedihan_depresi_penyakit_kronis_kode_provinsi_ktp_provinsi_ktp_kode_kabupaten_kota_ktp_kabupaten_kota_ktp_kode_kecamatan_ktp_kecamatan_ktp_kode_kelurahan_desa_ktp_kelurahan_desa_ktp_rt_ktp_rw_ktp_dusun_ktp_alamat_ktp_pekerjaan_ktp_pendidikan_akhir_ktp"
+    ]
+  }
+]

@@ -25,7 +25,13 @@
             </p>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <form action="{{ route('admin.metadata.scan-active') }}" method="POST" onsubmit="return confirm('Pindai database dataset aktif dan pelajari otomatis variabel baru yang belum terdaftar?');">
+                @csrf
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer">
+                    <i class="fi fi-rr-search-alt text-teal-600"></i> <span>Pindai Dataset Aktif</span>
+                </button>
+            </form>
             <a href="#simulator-section" class="px-4 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-xs border border-purple-200 transition-all flex items-center gap-1.5 shadow-xs">
                 <i class="fi fi-rr-flask"></i> <span>Uji Simulator QC</span>
             </a>
@@ -73,10 +79,14 @@
                 <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs"><i class="fi fi-rr-chart-pie-alt"></i></span>
             </div>
             <div class="text-lg font-black text-slate-900 tracking-tight">{{ $versionInfo['total_variables'] }} Variabel</div>
-            <div class="text-[11px] text-blue-700 font-semibold flex items-center gap-1.5">
+            <div class="text-[11px] text-blue-700 font-semibold flex items-center gap-1.5 flex-wrap">
                 <span>{{ $versionInfo['total_keluarga'] }} Keluarga</span>
                 <span>•</span>
                 <span>{{ $versionInfo['total_anggota'] }} Anggota</span>
+                @if(!empty($versionInfo['total_extra']) && $versionInfo['total_extra'] > 0)
+                    <span>•</span>
+                    <span class="text-purple-700 font-bold">+{{ $versionInfo['total_extra'] }} Baru Terlatih</span>
+                @endif
             </div>
         </div>
 
@@ -136,12 +146,12 @@
                 <!-- File Input -->
                 <div class="space-y-1.5">
                     <label for="metadata_file" class="block text-xs font-black uppercase tracking-wider text-slate-700">
-                        Pilih Berkas Lampiran BAST Metadata (.xlsx / .xls) <span class="text-rose-500">*</span>
+                        Pilih Berkas Codebook / BAST Metadata (.xlsx / .xls / .csv / .json) <span class="text-rose-500">*</span>
                     </label>
-                    <input type="file" id="metadata_file" name="metadata_file" aria-label="Pilih Berkas Lampiran BAST Metadata" required accept=".xlsx,.xls"
+                    <input type="file" id="metadata_file" name="metadata_file" aria-label="Pilih Berkas Lampiran BAST Metadata" required accept=".xlsx,.xls,.csv,.json"
                            class="w-full text-xs text-slate-700 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 file:cursor-pointer p-1.5 border border-slate-300 rounded-xl bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
                     <p class="text-[11px] text-slate-500">
-                        Pastikan berkas memiliki lembar <code class="font-mono font-bold text-slate-700">Set Data Keluarga</code> dan <code class="font-mono font-bold text-slate-700">Set Data Anggota Keluarga</code>.
+                        Mendukung format Excel BAST resmi, CSV kamus data, atau JSON schema dengan deteksi sheet dan pemetaan kolom adaptif.
                     </p>
                 </div>
 
@@ -184,10 +194,10 @@
 
             <!-- Filter Tabs & Pencarian -->
             <div class="flex flex-wrap items-center gap-2">
-                <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold">
+                <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold flex-wrap">
                     <a href="{{ route('admin.metadata', ['dataset' => 'all', 'search' => $search]) }}"
                        class="px-3 py-1.5 rounded-lg transition-all {{ $filterDataset === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                        Semua (100)
+                        Semua ({{ count($keluargaVars) + count($anggotaVars) + count($extraVars ?? []) }})
                     </a>
                     <a href="{{ route('admin.metadata', ['dataset' => 'keluarga', 'search' => $search]) }}"
                        class="px-3 py-1.5 rounded-lg transition-all {{ $filterDataset === 'keluarga' ? 'bg-white text-purple-700 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
@@ -197,6 +207,12 @@
                        class="px-3 py-1.5 rounded-lg transition-all {{ $filterDataset === 'anggota' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
                         Anggota ({{ count($anggotaVars) }})
                     </a>
+                    @if(!empty($extraVars) && count($extraVars) > 0)
+                        <a href="{{ route('admin.metadata', ['dataset' => 'extra', 'search' => $search]) }}"
+                           class="px-3 py-1.5 rounded-lg transition-all {{ $filterDataset === 'extra' ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                            Baru Terlatih ({{ count($extraVars) }})
+                        </a>
+                    @endif
                 </div>
 
                 <!-- Search form -->
@@ -240,8 +256,13 @@
                                     {{ $var['key'] }}
                                 </span>
                                 @if(isset($var['group']))
-                                    <div class="text-[9px] text-slate-400 font-semibold mt-0.5">
-                                        {{ $var['group'] }}
+                                    <div class="flex items-center gap-1 mt-0.5">
+                                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded {{ $var['group'] === 'Baru Terlatih' ? 'bg-teal-100 text-teal-800 border border-teal-200' : 'text-slate-400 bg-slate-50' }}">
+                                            {{ $var['group'] }}
+                                        </span>
+                                        @if(!empty($var['is_new']))
+                                            <span class="text-[8px] font-black uppercase px-1 py-0.2 rounded bg-amber-100 text-amber-800">Baru</span>
+                                        @endif
                                     </div>
                                 @endif
                             </td>

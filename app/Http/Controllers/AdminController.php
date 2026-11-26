@@ -391,6 +391,7 @@ class AdminController extends Controller
 
         $keluargaVars = $activeRules['datasets']['keluarga']['variables'] ?? [];
         $anggotaVars = $activeRules['datasets']['anggota_keluarga']['variables'] ?? [];
+        $extraVars = $activeRules['datasets']['variabel_tambahan']['variables'] ?? [];
 
         $filterDataset = $request->input('dataset', 'all');
         $search = strtolower(trim((string)$request->input('search', '')));
@@ -400,10 +401,13 @@ class AdminController extends Controller
             $displayedVars = $keluargaVars;
         } elseif ($filterDataset === 'anggota') {
             $displayedVars = $anggotaVars;
+        } elseif ($filterDataset === 'extra') {
+            $displayedVars = $extraVars;
         } else {
             $displayedVars = array_merge(
                 array_map(fn($v) => array_merge($v, ['group' => 'Keluarga']), $keluargaVars),
-                array_map(fn($v) => array_merge($v, ['group' => 'Anggota Keluarga']), $anggotaVars)
+                array_map(fn($v) => array_merge($v, ['group' => 'Anggota Keluarga']), $anggotaVars),
+                array_map(fn($v) => array_merge($v, ['group' => 'Baru Terlatih']), $extraVars)
             );
         }
 
@@ -457,6 +461,31 @@ class AdminController extends Controller
             return redirect()->route('admin.metadata')->with('success', "Aturan Kualitas BAST DTSEN Berhasil Diperbarui! Versi: {$result['version']} ({$result['total_variables']} Variabel Terlatih).");
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal memproses berkas metadata: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Pindai & Pelajari Otomatis Variabel Baru dari Dataset Aktif (DuckDB)
+     */
+    public function scanActiveDataset(Request $request)
+    {
+        try {
+            $user = Auth::user();
+            $result = BastMetadataQualityService::scanAndLearnFromActiveDataset();
+
+            if (!$result['success']) {
+                return back()->with('error', $result['message']);
+            }
+
+            AuditLogger::log(
+                'METADATA_AUTOSCAN_COMPLETED',
+                "Super Admin '{$user->name}' menjalankan auto-scan dataset aktif. Total variabel terdaftar di registry: {$result['total_variables']}.",
+                'SUCCESS'
+            );
+
+            return redirect()->route('admin.metadata')->with('success', "Pemindaian dataset aktif selesai! Registry kini memuat {$result['total_variables']} variabel terlatih.");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal memindai dataset aktif: ' . $e->getMessage());
         }
     }
 

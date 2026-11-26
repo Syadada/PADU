@@ -154,6 +154,11 @@ class DtsenController extends Controller
             $base = array_merge($base, $podesDict['flat_labels']);
         }
 
+        $regLabels = \App\Services\MetadataTranslatorService::getRegisteredLabels();
+        if (!empty($regLabels)) {
+            $base = array_merge($base, $regLabels);
+        }
+
         return $base;
     }
 

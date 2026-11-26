@@ -57,7 +57,25 @@ class BastMetadataQualityService
     {
         $rules = self::getActiveRules();
         $storagePath = storage_path('app/' . self::$rulesFilePath);
+        $registryPath = storage_path('app/bast_metadata/variable_registry.json');
         $lastModified = file_exists($storagePath) ? date('d/m/Y H:i:s', filemtime($storagePath)) : date('d/m/Y H:i:s');
+
+        $totalLearned = 0;
+        $totalOfficial = 0;
+        if (file_exists($registryPath)) {
+            try {
+                $reg = json_decode(file_get_contents($registryPath), true);
+                if (!empty($reg['variables'])) {
+                    foreach ($reg['variables'] as $v) {
+                        if (($v['source'] ?? '') === 'dataset_auto_learned' || !empty($v['is_new'])) {
+                            $totalLearned++;
+                        } else {
+                            $totalOfficial++;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
 
         return [
             'version' => $rules['metadata_info']['version'] ?? 'Versi 3/2026',
@@ -66,6 +84,8 @@ class BastMetadataQualityService
             'total_variables' => $rules['total_variables'] ?? 100,
             'total_keluarga' => $rules['total_keluarga_vars'] ?? 52,
             'total_anggota' => $rules['total_anggota_vars'] ?? 48,
+            'total_extra' => $rules['total_extra_vars'] ?? $totalLearned,
+            'total_auto_learned' => $totalLearned,
             'last_trained_at' => $rules['parsed_at'] ?? $lastModified,
             'rules_file_size' => file_exists($storagePath) ? DtsenImportService::formatBytes(filesize($storagePath)) : '0 KB',
             'excel_exists' => file_exists(storage_path('app/' . self::$defaultExcelPath))
@@ -73,13 +93,13 @@ class BastMetadataQualityService
     }
 
     /**
-     * Latih & perbarui aturan dari file Excel BAST yang diunggah
+     * Latih & perbarui aturan dari file Codebook/BAST (Excel/CSV/JSON) yang diunggah
      */
     public static function trainFromUploadedExcel(UploadedFile $file, ?string $customVersionName = null): array
     {
         $ext = strtolower($file->getClientOriginalExtension());
-        if (!in_array($ext, ['xlsx', 'xls'])) {
-            throw new \InvalidArgumentException('Format berkas harus berupa Excel (.xlsx atau .xls).');
+        if (!in_array($ext, ['xlsx', 'xls', 'csv', 'json'])) {
+            throw new \InvalidArgumentException('Format berkas harus berupa Excel (.xlsx, .xls), CSV (.csv), atau JSON (.json).');
         }
 
         $dir = storage_path('app/bast_metadata');
@@ -94,9 +114,9 @@ class BastMetadataQualityService
         $file->move($dir, $safeName);
 
         // Update default link juga jika berhasil
-        $result = self::rebuildFromExcel($targetPath);
+        $result = self::rebuildFromExcel($targetPath, $customVersionName);
         
-        if ($result['success']) {
+        if ($result['success'] && in_array($ext, ['xlsx', 'xls'])) {
             // Perbarui file default dengan yang baru
             copy($targetPath, storage_path('app/' . self::$defaultExcelPath));
         }
@@ -108,18 +128,19 @@ class BastMetadataQualityService
     }
 
     /**
-     * Jalankan parser Python untuk membedah Excel BAST ke JSON rules
+     * Jalankan scanner Python untuk membedah database DuckDB aktif dan mempelajari variabel baru
      */
-    public static function rebuildFromExcel(string $excelFullPath): array
+    public static function scanAndLearnFromActiveDataset(): array
     {
-        if (!file_exists($excelFullPath)) {
+        $duckFile = database_path('dataset.duckdb');
+        if (!file_exists($duckFile)) {
             return [
                 'success' => false,
-                'message' => 'Berkas Excel tidak ditemukan pada path: ' . $excelFullPath
+                'message' => 'Berkas database dataset aktif (dataset.duckdb) belum dimuat.'
             ];
         }
 
-        $pyScript = base_path('scratch/parse_bast_metadata.py');
+        $pyScript = base_path('scratch/metadata_trainer.py');
         $pyBin = self::getPythonBinary();
 
         if (!$pyBin) {
@@ -129,7 +150,51 @@ class BastMetadataQualityService
             ];
         }
 
-        $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($excelFullPath) . " 2>&1";
+        $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " --scan-duckdb " . escapeshellarg($duckFile) . " 2>&1";
+        $output = shell_exec($cmd);
+
+        $rulesFile = storage_path('app/' . self::$rulesFilePath);
+        $totalVars = 0;
+        if (file_exists($rulesFile)) {
+            $data = json_decode(file_get_contents($rulesFile), true);
+            $totalVars = $data['total_variables'] ?? 0;
+        }
+
+        return [
+            'success' => true,
+            'message' => 'Berhasil memindai dataset aktif dan mendaftarkan variabel baru.',
+            'total_variables' => $totalVars,
+            'output' => $output
+        ];
+    }
+
+    /**
+     * Jalankan parser Python untuk membedah Excel/CSV/JSON BAST ke JSON rules
+     */
+    public static function rebuildFromExcel(string $excelFullPath, ?string $versionNote = null): array
+    {
+        if (!file_exists($excelFullPath)) {
+            return [
+                'success' => false,
+                'message' => 'Berkas codebook tidak ditemukan pada path: ' . $excelFullPath
+            ];
+        }
+
+        $pyScript = base_path('scratch/metadata_trainer.py');
+        $pyBin = self::getPythonBinary();
+
+        if (!$pyBin) {
+            return [
+                'success' => false,
+                'message' => 'Python runtime tidak ditemukan di server.'
+            ];
+        }
+
+        $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($excelFullPath);
+        if ($versionNote) {
+            $cmd .= " --version-note " . escapeshellarg($versionNote);
+        }
+        $cmd .= " 2>&1";
         $output = shell_exec($cmd);
 
         $rulesFile = storage_path('app/' . self::$rulesFilePath);
@@ -143,6 +208,7 @@ class BastMetadataQualityService
                 'total_variables' => $data['total_variables'] ?? 0,
                 'total_keluarga' => $data['total_keluarga_vars'] ?? 0,
                 'total_anggota' => $data['total_anggota_vars'] ?? 0,
+                'total_extra' => $data['total_extra_vars'] ?? 0,
                 'output' => $output
             ];
         }

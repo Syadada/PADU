@@ -36,6 +36,48 @@ class MetadataTranslatorService
         return self::$cachedPodesDictionary;
     }
 
+    private static ?array $cachedRegisteredLabels = null;
+
+    /**
+     * Dapatkan kamus label variabel terlatih dari Master Registry (variable_registry.json)
+     */
+    public static function getRegisteredLabels(): array
+    {
+        if (self::$cachedRegisteredLabels !== null) {
+            return self::$cachedRegisteredLabels;
+        }
+
+        self::$cachedRegisteredLabels = [];
+        $regFile = storage_path('app/bast_metadata/variable_registry.json');
+        if (file_exists($regFile)) {
+            try {
+                $decoded = json_decode(file_get_contents($regFile), true);
+                if (!empty($decoded['variables'])) {
+                    foreach ($decoded['variables'] as $k => $v) {
+                        if (!empty($v['label'])) {
+                            self::$cachedRegisteredLabels[strtolower($k)] = $v['label'];
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+        return self::$cachedRegisteredLabels;
+    }
+
+    /**
+     * Dapatkan label manusiawi variabel dari seluruh kamus (PODES, BAST, & Registry Baru)
+     */
+    public static function getVariableLabel(string $code): ?string
+    {
+        $clean = strtolower(trim(explode(',', $code)[0]));
+        $regLabels = self::getRegisteredLabels();
+        if (isset($regLabels[$clean])) {
+            return $regLabels[$clean];
+        }
+
+        return self::getPodesLabel($code);
+    }
+
     /**
      * Dapatkan label manusiawi variabel PODES 2021 berdasarkan kode instrumen (misal: r803d -> "Jumlah Gereja Katolik")
      */
@@ -43,7 +85,13 @@ class MetadataTranslatorService
     {
         $clean = strtolower(trim(explode(',', $code)[0]));
         $dict = self::getPodesDictionary();
-        return $dict['flat_labels'][$clean] ?? ($dict['variables'][$clean]['label'] ?? null);
+        $pLabel = $dict['flat_labels'][$clean] ?? ($dict['variables'][$clean]['label'] ?? null);
+        if ($pLabel !== null) {
+            return $pLabel;
+        }
+
+        $regLabels = self::getRegisteredLabels();
+        return $regLabels[$clean] ?? null;
     }
 
     /**

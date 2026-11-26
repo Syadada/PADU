@@ -1,0 +1,2823 @@
+{
+  "updated_at": "2026-11-26 09:02:39",
+  "total_mapped": 335,
+  "labels": {
+    "kode_provinsi": "Kode Provinsi",
+    "provinsi": "Provinsi",
+    "kode_kabupaten_kota": "Kode Kabupaten/Kota",
+    "kabupaten_kota": "Kabupaten/Kota",
+    "kode_kecamatan": "Kode Kecamatan",
+    "kecamatan": "Kecamatan",
+    "kode_kelurahan_desa": "Kode Kelurahan/Desa",
+    "kelurahan_desa": "Kelurahan/Desa",
+    "alamat": "Alamat",
+    "nomor_kartu_keluarga": "Nomor Kartu Keluarga",
+    "jumlah_anggota_keluarga": "Jumlah Anggota Keluarga",
+    "nama_anggota_keluarga": "Nama Anggota Keluarga",
+    "desil_nasional": "Desil Nasional",
+    "desil_provinsi": "Desil Provinsi",
+    "desil_kabupaten_kota": "Desil Kabupaten/Kota",
+    "pbi_nas": "PBI Nasional",
+    "pbi_pemda": "PBI Pemda",
+    "id_pelanggan_pln": "ID Pelanggan PLN",
+    "status_kepemilikan_rumah": "Status Kepemilikan Rumah",
+    "jenis_lantai_terluas": "Jenis Lantai Terluas",
+    "luas_lantai": "Luas Lantai",
+    "jenis_dinding_terluas": "Jenis Dinding Terluas",
+    "jenis_atap_terluas": "Jenis Atap Terluas",
+    "sumber_air_minum_utama": "Sumber Air Minum Utama",
+    "sumber_penerangan_utama": "Sumber Penerangan Utama",
+    "daya_terpasang": "Daya Terpasang",
+    "bahan_bakar_utama_memasak": "Bahan Bakar Utama Memasak",
+    "fasilitas_bab": "Fasilitas BAB",
+    "jenis_kloset": "Jenis Kloset",
+    "pembuangan_akhir_tinja": "Pembuangan Akhir Tinja",
+    "kepemilikan_aset": "Kepemilikan Aset",
+    "aset_bergerak_tabung_gas": "Aset Bergerak Tabung Gas",
+    "aset_bergerak_lemari_es": "Aset Bergerak Lemari Es",
+    "aset_bergerak_ac": "Aset Bergerak AC",
+    "aset_bergerak_pemanas_air": "Aset Bergerak Pemanas Air",
+    "aset_bergerak_telepon_rumah": "Aset Bergerak Telepon Rumah",
+    "aset_bergerak_tv_datar": "Aset Bergerak TV Datar",
+    "aset_bergerak_emas_perhiasan": "Aset Bergerak Emas Perhiasan",
+    "aset_bergerak_komputer_laptop_tablet": "Aset Bergerak Komputer Laptop Tablet",
+    "aset_bergerak_sepeda_motor": "Aset Bergerak Sepeda Motor",
+    "aset_bergerak_sepeda": "Aset Bergerak Sepeda",
+    "aset_bergerak_mobil": "Aset Bergerak Mobil",
+    "aset_bergerak_perahu": "Aset Bergerak Perahu",
+    "aset_bergerak_kapal_perahu_motor": "Aset Bergerak Kapal Perahu Motor",
+    "aset_bergerak_smartphone": "Aset Bergerak Smartphone",
+    "aset_tidak_bergerak_lahan_lainnya": "Aset Tidak Bergerak Lahan Lainnya",
+    "aset_tidak_bergerak_rumah_lainnya": "Aset Tidak Bergerak Rumah Lainnya",
+    "jumlah_ternak_sapi": "Jumlah Ternak Sapi",
+    "jumlah_ternak_kerbau": "Jumlah Ternak Kerbau",
+    "jumlah_ternak_kuda": "Jumlah Ternak Kuda",
+    "jumlah_ternak_babi": "Jumlah Ternak Babi",
+    "jumlah_ternak_kambing_domba": "Jumlah Ternak Kambing Domba",
+    "nomor_induk_kependudukan": "Nomor Induk Kependudukan",
+    "nama": "Nama",
+    "tanggal_lahir": "Tanggal Lahir",
+    "jenis_kelamin": "Jenis Kelamin",
+    "status_hubungan_keluarga": "Status Hubungan Keluarga",
+    "status_kawin": "Status Kawin",
+    "partisipasi_sekolah": "Partisipasi Sekolah",
+    "jenjang_tertinggi_yang_diduduki": "Jenjang Tertinggi yang Diduduki",
+    "kelas_tertinggi_yang_diduduki": "Kelas Tertinggi yang Diduduki",
+    "ijazah_tertinggi_yang_dimiliki": "Ijazah Tertinggi yang Dimiliki",
+    "status_bekerja": "Status Bekerja",
+    "lapangan_usaha_dari_pekerjaan_utama": "Lapangan Usaha dari Pekerjaan Utama",
+    "status_dalam_pekerjaan_utama": "Status Dalam Pekerjaan Utama",
+    "kepemilikan_usaha": "Kepemilikan Usaha",
+    "jumlah_usaha": "Jumlah Usaha",
+    "lapangan_usaha_dari_usaha_utama": "Lapangan Usaha dari Usaha Utama",
+    "jumlah_pekerja_yang_dibayar_dari_usaha_utama": "Jumlah Pekerja yang Dibayar dari Usaha Utama",
+    "jumlah_pekerja_yang_tidak_dibayar_dari_usaha_utama": "Jumlah Pekerja yang Tidak Dibayar dari Usaha Utama",
+    "omzet_usaha_utama": "Omzet Usaha Utama",
+    "kondisi_gizi": "Kondisi Gizi",
+    "penglihatan": "Penglihatan",
+    "pendengaran": "Pendengaran",
+    "berjalan_atau_naik_tangga": "Berjalan atau Naik Tangga",
+    "menggunakan_tangan_jari": "Menggunakan Tangan Jari",
+    "belajar_kemampuan_intelektual": "Belajar Kemampuan Intelektual",
+    "pengendalian_perilaku": "Pengendalian Perilaku",
+    "berbicara_komunikasi": "Berbicara Komunikasi",
+    "mengurus_diri": "Mengurus Diri",
+    "mengingat_berkonsentrasi": "Mengingat Berkonsentrasi",
+    "kesedihan_depresi": "Kesedihan Depresi",
+    "penyakit_kronis": "Penyakit Kronis",
+    "kode_provinsi_ktp": "Kode Provinsi (KTP)",
+    "provinsi_ktp": "Provinsi (KTP)",
+    "kode_kabupaten_kota_ktp": "Kode Kabupaten/Kota (KTP)",
+    "kabupaten_kota_ktp": "Kabupaten/Kota (KTP)",
+    "kode_kecamatan_ktp": "Kode Kecamatan (KTP)",
+    "kecamatan_ktp": "Kecamatan (KTP)",
+    "kode_kelurahan_desa_ktp": "Kode Kelurahan/Desa (KTP)",
+    "kelurahan_desa_ktp": "Kelurahan/Desa (KTP)",
+    "rt_ktp": "RT (KTP)",
+    "rw_ktp": "RW (KTP)",
+    "dusun_ktp": "Dusun (KTP)",
+    "alamat_ktp": "Alamat (KTP)",
+    "pekerjaan_ktp": "Pekerjaan (KTP)",
+    "pendidikan_akhir_ktp": "Pendidikan Akhir (KTP)",
+    "jumlah_record": "Nama Set Data",
+    "95980577_0": "Set Data Keluarga",
+    "290125073_0": "Set Data Anggota Keluarga",
+    "nama_set_data": "Nama File",
+    "set_data_keluarga": "keluarga_dtsen",
+    "set_data_anggota_keluarga": "anggota_keluarga_dtsen",
+    "kode_provinsi_provinsi_kode_kabupaten_kota_kabupaten_kota_kode_kecamatan_kecamatan_kode_kelurahan_desa_kelurahan_desa_alamat_nomor_kartu_keluarga_jumlah_anggota_keluarga_nama_anggota_keluarga_desil_nasional_pbi_nasional_pbi_pemda_id_pelanggan_pln_status_kepemilikan_rumah_jenis_lantai_terluas_luas_lantai_jenis_dinding_terluas_jenis_atap_terluas_sumber_air_minum_utama_sumber_penerangan_utama_daya_terpasang_bahan_bakar_utama_memasak_fasilitas_bab_jenis_kloset_pembuangan_akhir_tinja_kepemilikan_aset_aset_bergerak_tabung_gas_aset_bergerak_lemari_es_aset_bergerak_ac_aset_bergerak_pemanas_air_aset_bergerak_telepon_rumah_aset_bergerak_tv_datar_aset_bergerak_emas_perhiasan_aset_bergerak_komputer_laptop_tablet_aset_bergerak_sepeda_motor_aset_bergerak_sepeda_aset_bergerak_mobil_aset_bergerak_perahu_aset_bergerak_kapal_perahu_motor_aset_bergerak_smartphone_aset_tidak_bergerak_lahan_lainnya_aset_tidak_bergerak_rumah_lainnya_jumlah_ternak_sapi_jumlah_ternak_kerbau_jumlah_ternak_kuda_jumlah_ternak_babi_jumlah_ternak_kambing_domba_desil_provinsi_desil_kabupaten_kota": "Set Data Keluarga",
+    "nomor_induk_kependudukan_nomor_kartu_keluarga_nama_tanggal_lahir_jenis_kelamin_status_hubungan_keluarga_pbi_nasional_pbi_pemda_status_kawin_partisipasi_sekolah_jenjang_tertinggi_yang_diduduki_kelas_tertinggi_yang_diduduki_ijazah_tertinggi_yang_dimiliki_status_bekerja_lapangan_usaha_dari_pekerjaan_utama_status_dalam_pekerjaan_utama_kepemilikan_usaha_jumlah_usaha_lapangan_usaha_dari_usaha_utama_jumlah_pekerja_yang_dibayar_dari_usaha_utama_jumlah_pekerja_yang_tidak_dibayar_dari_usaha_utama_omzet_usaha_utama_kondisi_gizi_penglihatan_pendengaran_berjalan_atau_naik_tangga_menggunakan_tangan_jari_belajar_kemampuan_intelektual_pengendalian_perilaku_berbicara_komunikasi_mengurus_diri_mengingat_berkonsentrasi_kesedihan_depresi_penyakit_kronis_kode_provinsi_ktp_provinsi_ktp_kode_kabupaten_kota_ktp_kabupaten_kota_ktp_kode_kecamatan_ktp_kecamatan_ktp_kode_kelurahan_desa_ktp_kelurahan_desa_ktp_rt_ktp_rw_ktp_dusun_ktp_alamat_ktp_pekerjaan_ktp_pendidikan_akhir_ktp": "Set Data Anggota Keluarga (individu)",
+    "r101n": "R101N - Nama Provinsi (R101N)",
+    "r102n": "R102N - Nama Kabupaten (R102N)",
+    "r103n": "R103N - Nama Kecamatan (R103N)",
+    "r104n": "R104N - Nama Desa (R104N)",
+    "status_daerah": "Status Daerah",
+    "r106b": "R106B - Kode Desa Permendagri (R106B)",
+    "r107a": "R107A - Ada Wilayah Desa Dengan Batas Yang Jelas (R107A)",
+    "r107b": "R107B - Ada Penduduk Yang Menetap Di Wilayah Desa (R107B)",
+    "r107c": "R107C - Ada Pemerintah Desa (R107C)",
+    "r108c": "R108C - Alamat Email Kantor Kepala Desa (R108C)",
+    "status_pemerintahan_desa": "Status Pemerintahan Desa",
+    "r302": "R302 - Ada Peta Desa Kelurahan Yang Ditetapkan Dalam Peraturan Bupati Walikota (R302)",
+    "r303a": "R303A - Keberadaan Satuan Lingkungan Setempat Sls Di Bawah Desa Kelurahan (R303A)",
+    "r303b": "R303B - Banyaknya Jenjang Sls Di Bawah Desa Kelurahan (R303B)",
+    "r303c": "R303C - Banyaknya Sls Terkecil Di Desa Kelurahan (R303C)",
+    "r305a": "R305A - Topografi Wilayah Desa Kelurahan (R305A)",
+    "r305b": "R305B - Keberadaan Permukiman Penduduk Di Lereng Puncak (R305B)",
+    "r306a": "R306A - Keberadaan Kantor Kepala Desa Lurah (R306A)",
+    "r306b": "R306B - Status Kantor Kepala Desa Lurah (R306B)",
+    "r306c": "R306C - Kondisi Kantor Kepala Desa Lurah (R306C)",
+    "r306d": "R306D - Lokasi Kantor Kepala Desa Lurah (R306D)",
+    "r307a": "R307A - Kegiatan Pemerintah Desa Kelurahan Utamanya Dilaksanakan Di (R307A)",
+    "r307b1_lat": "R307b1 LAT",
+    "r307b1_la0": "R307b1 La0",
+    "r307b1_lon": "R307b1 LON",
+    "r307b2": "R307b2",
+    "r308a": "R308A - Ada Wilayah Desa Kelurahan Yang Berbatasan Langsung Dengan Laut (R308A)",
+    "r308b1a": "R308b1a",
+    "r308b1b": "R308b1b",
+    "r308b1c": "R308b1c",
+    "r308b1d": "R308b1d",
+    "r308b1e": "R308b1e",
+    "r308b2": "R308b2",
+    "r308b3": "R308b3",
+    "r309a": "R309A - Lokasi Wilayah Desa Kelurahan Terhadap Hutan (R309A)",
+    "r309b": "R309B - Fungsi Kawasan Hutan Hutan (R309B)",
+    "r309c": "R309C - Ketergantungan Penduduk Terhadap Kawasan Hutan Hutan (R309C)",
+    "r309d": "R309D - Program Perhutanan Sosial Tahun 2020 (R309D)",
+    "r402a": "R402A - Keberadaan Warga Desa Kelurahan Yang Sedang Bekerja Sebagai Pmi Pekerja Migran Tki Di Luar Negeri (R402A)",
+    "r402b1": "R402b1",
+    "r402b2": "R402b2",
+    "r402c": "R402C - Keberadaan Agen Pengerahan Pmi Tki Ke Luar Negeri Di Desa Kelurahan (R402C)",
+    "r402d": "R402D - Keberadaan Warga Negara Asing Wna Di Desa Kelurahan (R402D)",
+    "r403a": "R403A - Sumber Penghasilan Utama Sebagian Besar Penduduk Desa Kelurahan Berasal Dari Lapangan Usaha (R403A)",
+    "r403b": "R403B - Jenis Komoditi Utama Sun Sektor Utama Sebagian Besar Penduduk Desa Kelurahan (R403B)",
+    "r403c1": "R403c1",
+    "r403c2": "R403c2",
+    "r403d1k2": "R403d1k2",
+    "r403d1k3": "R403d1k3",
+    "r403d2k2": "R403d2k2",
+    "r403d2k3": "R403d2k3",
+    "r501a1": "R501a1",
+    "r501a2": "R501a2",
+    "r501b": "R501B - Jumlah Keluarga Bukan Pengguna Listrik (R501B)",
+    "r501c": "R501C - Keluarga Yang Menggunakan Lampu Tenaga Surya (R501C)",
+    "r502a": "R502A - Penerangan Di Jalan Utama Desa Kelurahan Yang Menggunakan Lampu Tenaga Surya (R502A)",
+    "r502b": "R502B - Penerangan Di Jalan Utama Desa Kelurahan (R502B)",
+    "r502c": "R502C - Sumber Penerangan Di Jalan Utama Desa Kelurahan (R502C)",
+    "r503a1": "R503a1",
+    "r503a2": "R503a2",
+    "r503a3": "R503a3",
+    "r503a4": "R503a4",
+    "r503a5": "R503a5",
+    "r503a6": "R503a6",
+    "r503a7": "R503a7",
+    "r503a8": "R503a8",
+    "r503a9": "R503a9",
+    "r503a10": "R503a10",
+    "r503a11": "R503a11",
+    "r503b": "R503B - Bahan Bakar Untuk Memasak Yang Digunakan Oleh Sebagianbesar Keluarga (R503B)",
+    "r503c": "R503C - Cara Memperoleh Kayu Bakar Oleh Sebagian Besar Keluarga (R503C)",
+    "r504a1": "R504a1",
+    "r504a2": "R504a2",
+    "r504a3": "R504a3",
+    "r504a4": "R504a4",
+    "r504a5": "R504a5",
+    "r504b": "R504B - Tempat Buang Sampah Sebagian Besar Keluarga (R504B)",
+    "r504c": "R504C - Tempat Penampungan Sampah Sementara Tps (R504C)",
+    "r504d": "R504D - Keberadaan Bank Sampah Di Desa Kelurahan (R504D)",
+    "r505a": "R505A - Penggunaan Fasilitas Buang Air Besar Sebagian Besar Keluarga Di Desa Kelurahan (R505A)",
+    "r505b": "R505B - Tempat Pembuangan Akhir Tinja Sebagian Besar Keluarga (R505B)",
+    "r506": "R506 - Tempat Saluran Pembuangan Limbah Cair Dari Air Mandi Cuci Sebagian Besar Keluarga (R506)",
+    "r507a": "R507A - Sumber Air Untuk Minum Sebagian Besar Keluarga Berasal Dari (R507A)",
+    "r507b": "R507B - Sumber Air Untuk Mandi Cuci Sebagian Besar Keluarga Berasal Dari (R507B)",
+    "r508a": "R508A - Wilayah Desa Kelurahan Dilalui Sutet Sutt Suttas (R508A)",
+    "r508b": "R508B - Jika Dilalui Sutet Sutt Suttas Keberadaan Permukiman Dibawah Sutet Sutt Suttas (R508B)",
+    "r508c1": "R508c1",
+    "r508c2": "R508c2",
+    "r508c3": "R508c3",
+    "r509ak2": "R509ak2",
+    "r509ak3": "R509ak3",
+    "r509ak4": "R509ak4",
+    "r509ak5": "R509ak5",
+    "r509b1k2": "R509b1k2",
+    "r509b1k3": "R509b1k3",
+    "r509b1k4": "R509b1k4",
+    "r509b1k5": "R509b1k5",
+    "r509b2k2": "R509b2k2",
+    "r509b2k3": "R509b2k3",
+    "r509b2k4": "R509b2k4",
+    "r509b2k5": "R509b2k5",
+    "r509b3k2": "R509b3k2",
+    "r509b3k3": "R509b3k3",
+    "r509b3k4": "R509b3k4",
+    "r509b3k5": "R509b3k5",
+    "r509b4k2": "R509b4k2",
+    "r509b4k3": "R509b4k3",
+    "r509b4k4": "R509b4k4",
+    "r509b4k5": "R509b4k5",
+    "r509b5k2": "R509b5k2",
+    "r509b5k3": "R509b5k3",
+    "r509b5k4": "R509b5k4",
+    "r509b5k5": "R509b5k5",
+    "r509b6k2": "R509b6k2",
+    "r509b6k3": "R509b6k3",
+    "r509b6k4": "R509b6k4",
+    "r509b6k5": "R509b6k5",
+    "r509b7k2": "R509b7k2",
+    "r509b7k3": "R509b7k3",
+    "r509b7k4": "R509b7k4",
+    "r509b8k2": "R509b8k2",
+    "r509b8k3": "R509b8k3",
+    "r509b8k4": "R509b8k4",
+    "r509b8k5": "R509b8k5",
+    "r509b9k2": "R509b9k2",
+    "r509b9k4": "R509b9k4",
+    "r509b9k5": "R509b9k5",
+    "r509b10k2": "R509b10k2",
+    "r509b10k4": "R509b10k4",
+    "r509b10k5": "R509b10k5",
+    "r510a": "R510A - Keberadaan Permukiman Di Bantaran Sungai (R510A)",
+    "r510b1": "R510b1",
+    "r510b2": "R510b2",
+    "r510b3": "R510b3",
+    "r510c1": "R510c1",
+    "r510c2a": "R510c2a",
+    "r510c2b": "R510c2b",
+    "r510c2c": "R510c2c",
+    "r510c3": "R510c3",
+    "r511a": "R511A - Keberadaan Mata Air Di Desa Kelurahan (R511A)",
+    "r511b": "R511B - Jumlah Embung Di Desa Kelurahan (R511B)",
+    "r512a": "R512A - Keberadaan Permukiman Kumuh (R512A)",
+    "r512b1": "R512b1",
+    "r512b2": "R512b2",
+    "r512b3": "R512b3",
+    "r513ak2": "R513ak2",
+    "r513ak3": "R513ak3",
+    "r513ak4": "R513ak4",
+    "r513bk2": "R513bk2",
+    "r513bk3": "R513bk3",
+    "r513bk4": "R513bk4",
+    "r513ck2": "R513ck2",
+    "r513ck3": "R513ck3",
+    "r513ck4": "R513ck4",
+    "r514a": "R514A - Penanaman Pemeliharaan Pepohonan Di Lahan Kritis Penanaman Mangrove Dan Sejenisnya Oleh Masyarakat Desa Kelurahan (R514A)",
+    "r514b": "R514B - Pengolahan Daur Ulang Sampah Reuse Recycle Oleh Masyarakat Desa Kelurahan (R514B)",
+    "r515": "R515 - Kebiasaan Masyarakat Membakar Ladang Kebun Di Desa Kelurahan Untuk Proses Usaha Pertanian Selama Setahun Terakhir (R515)",
+    "r516": "R516 - Keberadaan Lokasi Penggalian Golongan C Misalnya Batu Kali Pasir Kapur Kaolin Pasir Kuarsa Tanah Liat Dll Di Desa Kelurahan (R516)",
+    "r601ak2": "R601ak2",
+    "r601ak3": "R601ak3",
+    "r601ak4": "R601ak4",
+    "r601ak5": "R601ak5",
+    "r601ak6": "R601ak6",
+    "r601bk2": "R601bk2",
+    "r601bk3": "R601bk3",
+    "r601bk4": "R601bk4",
+    "r601bk5": "R601bk5",
+    "r601bk6": "R601bk6",
+    "r601ck2": "R601ck2",
+    "r601ck3": "R601ck3",
+    "r601ck4": "R601ck4",
+    "r601ck5": "R601ck5",
+    "r601ck6": "R601ck6",
+    "r601dk2": "R601dk2",
+    "r601dk3": "R601dk3",
+    "r601dk4": "R601dk4",
+    "r601dk5": "R601dk5",
+    "r601dk6": "R601dk6",
+    "r601ek2": "R601ek2",
+    "r601ek3": "R601ek3",
+    "r601ek4": "R601ek4",
+    "r601ek5": "R601ek5",
+    "r601ek6": "R601ek6",
+    "r601fk2": "R601fk2",
+    "r601fk3": "R601fk3",
+    "r601fk4": "R601fk4",
+    "r601fk5": "R601fk5",
+    "r601fk6": "R601fk6",
+    "r601gk2": "R601gk2",
+    "r601gk3": "R601gk3",
+    "r601gk4": "R601gk4",
+    "r601gk5": "R601gk5",
+    "r601gk6": "R601gk6",
+    "r601hk2": "R601hk2",
+    "r601hk3": "R601hk3",
+    "r601hk4": "R601hk4",
+    "r601hk5": "R601hk5",
+    "r601hk6": "R601hk6",
+    "r601ik2": "R601ik2",
+    "r601ik3": "R601ik3",
+    "r601ik4": "R601ik4",
+    "r601ik5": "R601ik5",
+    "r601ik6": "R601ik6",
+    "r601jk2": "R601jk2",
+    "r601jk3": "R601jk3",
+    "r601jk4": "R601jk4",
+    "r601jk5": "R601jk5",
+    "r601jk6": "R601jk6",
+    "r601kk2": "R601kk2",
+    "r601kk3": "R601kk3",
+    "r601kk4": "R601kk4",
+    "r601kk5": "R601kk5",
+    "r601kk6": "R601kk6",
+    "r602": "R602 - Jumlah Penduduk Yang Terdampak Bencana Tahun 2020 (R602)",
+    "r603": "R603 - Luas Areal Pertanian Yang Terdampak Rusak Tahun 2020 (R603)",
+    "r604a": "R604A - Sistem Peringatan Dini Bencana Alam (R604A)",
+    "r604b": "R604B - Sistem Peringatan Dini Khusus Tsunami (R604B)",
+    "r604c": "R604C - Perlengkapan Keselamatan Perahu Karet Tenda Masker Dll (R604C)",
+    "r604d": "R604D - Rambu Rambu Dan Jalur Evakuasi Bencana (R604D)",
+    "r604e": "R604E - Pembuatan Perawatan Atau Normalisasi Sungai Kanal Tanggul Parit Drainase Waduk Pantai Dll Selama 3 Tahun Terakhir (R604E)",
+    "nik": "NIK",
+    "no_kk": "NO KK",
+    "kk": "KK",
+    "nama_lengkap": "Nama Lengkap",
+    "gaji": "Gaji",
+    "desil": "Desil Kesejahteraan",
+    "umur": "Umur",
+    "jumlah_tki_laki_laki": "Jumlah Tenaga Kerja Indonesia (TKI) Laki Laki",
+    "status_bantuan_umkm": "Status Bantuan Usaha Mikro Kecil Menengah (UMKM)",
+    "tingkat_kesejahteraan_komunitas": "Tingkat Kesejahteraan Komunitas"
+  },
+  "synonyms": {
+    "kode_provinsi": [
+      "kode",
+      "kode provinsi",
+      "kode_provinsi",
+      "provinsi"
+    ],
+    "provinsi": [
+      "provinsi"
+    ],
+    "kode_kabupaten_kota": [
+      "kabupaten",
+      "kode",
+      "kode kabupaten kota",
+      "kode_kabupaten_kota",
+      "kota"
+    ],
+    "kabupaten_kota": [
+      "kabupaten",
+      "kabupaten kota",
+      "kabupaten_kota",
+      "kota"
+    ],
+    "kode_kecamatan": [
+      "kecamatan",
+      "kode",
+      "kode kecamatan",
+      "kode_kecamatan"
+    ],
+    "kecamatan": [
+      "kecamatan"
+    ],
+    "kode_kelurahan_desa": [
+      "desa",
+      "kelurahan",
+      "kode",
+      "kode kelurahan desa",
+      "kode_kelurahan_desa"
+    ],
+    "kelurahan_desa": [
+      "desa",
+      "kelurahan",
+      "kelurahan desa",
+      "kelurahan_desa"
+    ],
+    "alamat": [
+      "alamat"
+    ],
+    "nomor_kartu_keluarga": [
+      "kartu",
+      "keluarga",
+      "nomor",
+      "nomor kartu keluarga",
+      "nomor_kartu_keluarga"
+    ],
+    "jumlah_anggota_keluarga": [
+      "anggota",
+      "jumlah",
+      "jumlah anggota keluarga",
+      "jumlah_anggota_keluarga",
+      "keluarga"
+    ],
+    "nama_anggota_keluarga": [
+      "anggota",
+      "keluarga",
+      "nama",
+      "nama anggota keluarga",
+      "nama_anggota_keluarga"
+    ],
+    "desil_nasional": [
+      "desil",
+      "desil kesejahteraan",
+      "desil nasional",
+      "desil_nasional",
+      "nasional"
+    ],
+    "desil_provinsi": [
+      "desil",
+      "desil kesejahteraan",
+      "desil provinsi",
+      "desil_provinsi",
+      "provinsi"
+    ],
+    "desil_kabupaten_kota": [
+      "desil",
+      "desil kabupaten kota",
+      "desil kesejahteraan",
+      "desil_kabupaten_kota",
+      "kabupaten",
+      "kota"
+    ],
+    "pbi_nas": [
+      "bpjs",
+      "gizi",
+      "kesehatan",
+      "kronis",
+      "nas",
+      "nasional",
+      "pbi",
+      "pbi nasional",
+      "pbi_nas",
+      "penerima bantuan iuran (pbi)",
+      "penyakit",
+      "stunting"
+    ],
+    "pbi_pemda": [
+      "bpjs",
+      "gizi",
+      "kesehatan",
+      "kronis",
+      "pbi",
+      "pbi pemda",
+      "pbi_pemda",
+      "pemda",
+      "penerima bantuan iuran (pbi)",
+      "penyakit",
+      "stunting"
+    ],
+    "id_pelanggan_pln": [
+      "id pelanggan pln",
+      "id_pelanggan_pln",
+      "pelanggan",
+      "pelanggan listrik pln",
+      "pln"
+    ],
+    "status_kepemilikan_rumah": [
+      "aset",
+      "kepemilikan",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "status",
+      "status kepemilikan rumah",
+      "status_kepemilikan_rumah",
+      "tabung",
+      "ternak"
+    ],
+    "jenis_lantai_terluas": [
+      "jenis",
+      "jenis lantai terluas",
+      "jenis_lantai_terluas",
+      "lantai",
+      "terluas"
+    ],
+    "luas_lantai": [
+      "lantai",
+      "luas",
+      "luas lantai",
+      "luas_lantai"
+    ],
+    "jenis_dinding_terluas": [
+      "dinding",
+      "jenis",
+      "jenis dinding terluas",
+      "jenis_dinding_terluas",
+      "terluas"
+    ],
+    "jenis_atap_terluas": [
+      "atap",
+      "jenis",
+      "jenis atap terluas",
+      "jenis_atap_terluas",
+      "terluas"
+    ],
+    "sumber_air_minum_utama": [
+      "air",
+      "minum",
+      "sumber",
+      "sumber air minum utama",
+      "sumber_air_minum_utama",
+      "utama"
+    ],
+    "sumber_penerangan_utama": [
+      "penerangan",
+      "sumber",
+      "sumber penerangan utama",
+      "sumber_penerangan_utama",
+      "utama"
+    ],
+    "daya_terpasang": [
+      "daya",
+      "daya terpasang",
+      "daya_terpasang",
+      "terpasang"
+    ],
+    "bahan_bakar_utama_memasak": [
+      "bahan",
+      "bahan bakar utama memasak",
+      "bahan_bakar_utama_memasak",
+      "bakar",
+      "memasak",
+      "utama"
+    ],
+    "fasilitas_bab": [
+      "bab",
+      "fasilitas",
+      "fasilitas bab",
+      "fasilitas_bab"
+    ],
+    "jenis_kloset": [
+      "jenis",
+      "jenis kloset",
+      "jenis_kloset",
+      "kloset"
+    ],
+    "pembuangan_akhir_tinja": [
+      "akhir",
+      "pembuangan",
+      "pembuangan akhir tinja",
+      "pembuangan_akhir_tinja",
+      "tinja"
+    ],
+    "kepemilikan_aset": [
+      "aset",
+      "kepemilikan",
+      "kepemilikan aset",
+      "kepemilikan_aset",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_tabung_gas": [
+      "aset",
+      "aset bergerak tabung gas",
+      "aset_bergerak_tabung_gas",
+      "bergerak",
+      "gas",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_lemari_es": [
+      "aset",
+      "aset bergerak lemari es",
+      "aset_bergerak_lemari_es",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "lemari",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_ac": [
+      "aset",
+      "aset bergerak ac",
+      "aset_bergerak_ac",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_pemanas_air": [
+      "air",
+      "aset",
+      "aset bergerak pemanas air",
+      "aset_bergerak_pemanas_air",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "pemanas",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_telepon_rumah": [
+      "aset",
+      "aset bergerak telepon rumah",
+      "aset_bergerak_telepon_rumah",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "telepon",
+      "ternak"
+    ],
+    "aset_bergerak_tv_datar": [
+      "aset",
+      "aset bergerak tv datar",
+      "aset_bergerak_tv_datar",
+      "bergerak",
+      "datar",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_emas_perhiasan": [
+      "aset",
+      "aset bergerak emas perhiasan",
+      "aset_bergerak_emas_perhiasan",
+      "bergerak",
+      "emas",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "perhiasan",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_komputer_laptop_tablet": [
+      "aset",
+      "aset bergerak komputer laptop tablet",
+      "aset_bergerak_komputer_laptop_tablet",
+      "bergerak",
+      "komputer",
+      "kulkas",
+      "lahan",
+      "laptop",
+      "mobil",
+      "motor",
+      "rumah",
+      "tablet",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_sepeda_motor": [
+      "aset",
+      "aset bergerak sepeda motor",
+      "aset_bergerak_sepeda_motor",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "sepeda",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_sepeda": [
+      "aset",
+      "aset bergerak sepeda",
+      "aset_bergerak_sepeda",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "sepeda",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_mobil": [
+      "aset",
+      "aset bergerak mobil",
+      "aset_bergerak_mobil",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_perahu": [
+      "aset",
+      "aset bergerak perahu",
+      "aset_bergerak_perahu",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "perahu",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_kapal_perahu_motor": [
+      "aset",
+      "aset bergerak kapal perahu motor",
+      "aset_bergerak_kapal_perahu_motor",
+      "bergerak",
+      "kapal",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "perahu",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "aset_bergerak_smartphone": [
+      "aset",
+      "aset bergerak smartphone",
+      "aset_bergerak_smartphone",
+      "bergerak",
+      "ijazah",
+      "kuliah",
+      "kulkas",
+      "lahan",
+      "lulusan",
+      "mobil",
+      "motor",
+      "pendidikan",
+      "rumah",
+      "sarjana",
+      "sd",
+      "sekolah",
+      "sma",
+      "smartphone",
+      "smp",
+      "tabung",
+      "ternak"
+    ],
+    "aset_tidak_bergerak_lahan_lainnya": [
+      "aset",
+      "aset tidak bergerak lahan lainnya",
+      "aset_tidak_bergerak_lahan_lainnya",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "lainnya",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak",
+      "tidak"
+    ],
+    "aset_tidak_bergerak_rumah_lainnya": [
+      "aset",
+      "aset tidak bergerak rumah lainnya",
+      "aset_tidak_bergerak_rumah_lainnya",
+      "bergerak",
+      "kulkas",
+      "lahan",
+      "lainnya",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak",
+      "tidak"
+    ],
+    "jumlah_ternak_sapi": [
+      "aset",
+      "jumlah",
+      "jumlah ternak sapi",
+      "jumlah_ternak_sapi",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "sapi",
+      "tabung",
+      "ternak"
+    ],
+    "jumlah_ternak_kerbau": [
+      "aset",
+      "jumlah",
+      "jumlah ternak kerbau",
+      "jumlah_ternak_kerbau",
+      "kerbau",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "jumlah_ternak_kuda": [
+      "aset",
+      "jumlah",
+      "jumlah ternak kuda",
+      "jumlah_ternak_kuda",
+      "kuda",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "jumlah_ternak_babi": [
+      "aset",
+      "babi",
+      "jumlah",
+      "jumlah ternak babi",
+      "jumlah_ternak_babi",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "jumlah_ternak_kambing_domba": [
+      "aset",
+      "domba",
+      "jumlah",
+      "jumlah ternak kambing domba",
+      "jumlah_ternak_kambing_domba",
+      "kambing",
+      "kulkas",
+      "lahan",
+      "mobil",
+      "motor",
+      "rumah",
+      "tabung",
+      "ternak"
+    ],
+    "nomor_induk_kependudukan": [
+      "induk",
+      "kependudukan",
+      "nomor",
+      "nomor induk kependudukan",
+      "nomor_induk_kependudukan"
+    ],
+    "nama": [
+      "nama"
+    ],
+    "tanggal_lahir": [
+      "lahir",
+      "tanggal",
+      "tanggal lahir",
+      "tanggal_lahir"
+    ],
+    "jenis_kelamin": [
+      "gender",
+      "jenis",
+      "jenis kelamin",
+      "jenis_kelamin",
+      "kelamin",
+      "laki-laki",
+      "perempuan",
+      "pria",
+      "wanita"
+    ],
+    "status_hubungan_keluarga": [
+      "hubungan",
+      "keluarga",
+      "status",
+      "status hubungan keluarga",
+      "status_hubungan_keluarga"
+    ],
+    "status_kawin": [
+      "kawin",
+      "status",
+      "status kawin",
+      "status_kawin"
+    ],
+    "partisipasi_sekolah": [
+      "ijazah",
+      "kuliah",
+      "lulusan",
+      "partisipasi",
+      "partisipasi sekolah",
+      "partisipasi_sekolah",
+      "pendidikan",
+      "sarjana",
+      "sd",
+      "sekolah",
+      "sma",
+      "smp"
+    ],
+    "jenjang_tertinggi_yang_diduduki": [
+      "diduduki",
+      "jenjang",
+      "jenjang tertinggi yang diduduki",
+      "jenjang_tertinggi_yang_diduduki",
+      "tertinggi",
+      "yang"
+    ],
+    "kelas_tertinggi_yang_diduduki": [
+      "diduduki",
+      "kelas",
+      "kelas tertinggi yang diduduki",
+      "kelas_tertinggi_yang_diduduki",
+      "tertinggi",
+      "yang"
+    ],
+    "ijazah_tertinggi_yang_dimiliki": [
+      "dimiliki",
+      "ijazah",
+      "ijazah tertinggi yang dimiliki",
+      "ijazah_tertinggi_yang_dimiliki",
+      "kuliah",
+      "lulusan",
+      "pendidikan",
+      "sarjana",
+      "sd",
+      "sekolah",
+      "sma",
+      "smp",
+      "tertinggi",
+      "yang"
+    ],
+    "status_bekerja": [
+      "bekerja",
+      "buruh",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "status",
+      "status bekerja",
+      "status_bekerja",
+      "tani",
+      "usaha"
+    ],
+    "lapangan_usaha_dari_pekerjaan_utama": [
+      "bekerja",
+      "buruh",
+      "dari",
+      "lapangan",
+      "lapangan usaha dari pekerjaan utama",
+      "lapangan_usaha_dari_pekerjaan_utama",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "tani",
+      "usaha",
+      "utama"
+    ],
+    "status_dalam_pekerjaan_utama": [
+      "bekerja",
+      "buruh",
+      "dalam",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "status",
+      "status dalam pekerjaan utama",
+      "status_dalam_pekerjaan_utama",
+      "tani",
+      "usaha",
+      "utama"
+    ],
+    "kepemilikan_usaha": [
+      "bekerja",
+      "buruh",
+      "kepemilikan",
+      "kepemilikan usaha",
+      "kepemilikan_usaha",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "tani",
+      "usaha"
+    ],
+    "jumlah_usaha": [
+      "bekerja",
+      "buruh",
+      "jumlah",
+      "jumlah usaha",
+      "jumlah_usaha",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "tani",
+      "usaha"
+    ],
+    "lapangan_usaha_dari_usaha_utama": [
+      "bekerja",
+      "buruh",
+      "dari",
+      "lapangan",
+      "lapangan usaha dari usaha utama",
+      "lapangan_usaha_dari_usaha_utama",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "tani",
+      "usaha",
+      "utama"
+    ],
+    "jumlah_pekerja_yang_dibayar_dari_usaha_utama": [
+      "bekerja",
+      "buruh",
+      "dari",
+      "dibayar",
+      "jumlah",
+      "jumlah pekerja yang dibayar dari usaha utama",
+      "jumlah_pekerja_yang_dibayar_dari_usaha_utama",
+      "omzet",
+      "pekerja",
+      "pekerjaan",
+      "profesi",
+      "tani",
+      "usaha",
+      "utama",
+      "yang"
+    ],
+    "jumlah_pekerja_yang_tidak_dibayar_dari_usaha_utama": [
+      "bekerja",
+      "buruh",
+      "dari",
+      "dibayar",
+      "jumlah",
+      "jumlah pekerja yang tidak dibayar dari usaha utama",
+      "jumlah_pekerja_yang_tidak_dibayar_dari_usaha_utama",
+      "omzet",
+      "pekerja",
+      "pekerjaan",
+      "profesi",
+      "tani",
+      "tidak",
+      "usaha",
+      "utama",
+      "yang"
+    ],
+    "omzet_usaha_utama": [
+      "bekerja",
+      "buruh",
+      "omzet",
+      "omzet usaha utama",
+      "omzet_usaha_utama",
+      "pekerjaan",
+      "profesi",
+      "tani",
+      "usaha",
+      "utama"
+    ],
+    "kondisi_gizi": [
+      "bpjs",
+      "gizi",
+      "kesehatan",
+      "kondisi",
+      "kondisi gizi",
+      "kondisi_gizi",
+      "kronis",
+      "pbi",
+      "penyakit",
+      "stunting"
+    ],
+    "penglihatan": [
+      "penglihatan"
+    ],
+    "pendengaran": [
+      "pendengaran"
+    ],
+    "berjalan_atau_naik_tangga": [
+      "atau",
+      "berjalan",
+      "berjalan atau naik tangga",
+      "berjalan_atau_naik_tangga",
+      "naik",
+      "tangga"
+    ],
+    "menggunakan_tangan_jari": [
+      "jari",
+      "menggunakan",
+      "menggunakan tangan jari",
+      "menggunakan_tangan_jari",
+      "tangan"
+    ],
+    "belajar_kemampuan_intelektual": [
+      "belajar",
+      "belajar kemampuan intelektual",
+      "belajar_kemampuan_intelektual",
+      "intelektual",
+      "kemampuan"
+    ],
+    "pengendalian_perilaku": [
+      "pengendalian",
+      "pengendalian perilaku",
+      "pengendalian_perilaku",
+      "perilaku"
+    ],
+    "berbicara_komunikasi": [
+      "berbicara",
+      "berbicara komunikasi",
+      "berbicara_komunikasi",
+      "komunikasi"
+    ],
+    "mengurus_diri": [
+      "diri",
+      "mengurus",
+      "mengurus diri",
+      "mengurus_diri"
+    ],
+    "mengingat_berkonsentrasi": [
+      "berkonsentrasi",
+      "mengingat",
+      "mengingat berkonsentrasi",
+      "mengingat_berkonsentrasi"
+    ],
+    "kesedihan_depresi": [
+      "depresi",
+      "kesedihan",
+      "kesedihan depresi",
+      "kesedihan_depresi"
+    ],
+    "penyakit_kronis": [
+      "bpjs",
+      "gizi",
+      "kesehatan",
+      "kronis",
+      "pbi",
+      "penyakit",
+      "penyakit kronis",
+      "penyakit_kronis",
+      "stunting"
+    ],
+    "kode_provinsi_ktp": [
+      "kode",
+      "kode provinsi  ktp",
+      "kode_provinsi_ktp",
+      "ktp",
+      "provinsi"
+    ],
+    "provinsi_ktp": [
+      "ktp",
+      "provinsi",
+      "provinsi  ktp",
+      "provinsi_ktp"
+    ],
+    "kode_kabupaten_kota_ktp": [
+      "kabupaten",
+      "kode",
+      "kode kabupaten kota  ktp",
+      "kode_kabupaten_kota_ktp",
+      "kota",
+      "ktp"
+    ],
+    "kabupaten_kota_ktp": [
+      "kabupaten",
+      "kabupaten kota  ktp",
+      "kabupaten_kota_ktp",
+      "kota",
+      "ktp"
+    ],
+    "kode_kecamatan_ktp": [
+      "kecamatan",
+      "kode",
+      "kode kecamatan  ktp",
+      "kode_kecamatan_ktp",
+      "ktp"
+    ],
+    "kecamatan_ktp": [
+      "kecamatan",
+      "kecamatan  ktp",
+      "kecamatan_ktp",
+      "ktp"
+    ],
+    "kode_kelurahan_desa_ktp": [
+      "desa",
+      "kelurahan",
+      "kode",
+      "kode kelurahan desa  ktp",
+      "kode_kelurahan_desa_ktp",
+      "ktp"
+    ],
+    "kelurahan_desa_ktp": [
+      "desa",
+      "kelurahan",
+      "kelurahan desa  ktp",
+      "kelurahan_desa_ktp",
+      "ktp"
+    ],
+    "rt_ktp": [
+      "ktp",
+      "rt  ktp",
+      "rt_ktp",
+      "rukun tetangga (rt)"
+    ],
+    "rw_ktp": [
+      "ktp",
+      "rukun warga (rw)",
+      "rw  ktp",
+      "rw_ktp"
+    ],
+    "dusun_ktp": [
+      "dusun",
+      "dusun  ktp",
+      "dusun_ktp",
+      "ktp"
+    ],
+    "alamat_ktp": [
+      "alamat",
+      "alamat  ktp",
+      "alamat_ktp",
+      "ktp"
+    ],
+    "pekerjaan_ktp": [
+      "bekerja",
+      "buruh",
+      "ktp",
+      "omzet",
+      "pekerjaan",
+      "pekerjaan  ktp",
+      "pekerjaan_ktp",
+      "profesi",
+      "tani",
+      "usaha"
+    ],
+    "pendidikan_akhir_ktp": [
+      "akhir",
+      "ijazah",
+      "ktp",
+      "kuliah",
+      "lulusan",
+      "pendidikan",
+      "pendidikan akhir  ktp",
+      "pendidikan_akhir_ktp",
+      "sarjana",
+      "sd",
+      "sekolah",
+      "sma",
+      "smp"
+    ],
+    "jumlah_record": [
+      "data",
+      "jumlah",
+      "jumlah record",
+      "jumlah_record",
+      "nama",
+      "nama set data",
+      "record",
+      "set"
+    ],
+    "95980577_0": [
+      "95980577",
+      "95980577.0",
+      "95980577_0",
+      "data",
+      "keluarga",
+      "set",
+      "set data keluarga"
+    ],
+    "290125073_0": [
+      "290125073",
+      "290125073.0",
+      "290125073_0",
+      "anggota",
+      "data",
+      "keluarga",
+      "set",
+      "set data anggota keluarga"
+    ],
+    "nama_set_data": [
+      "data",
+      "file",
+      "nama",
+      "nama file",
+      "nama set data",
+      "nama_set_data",
+      "set"
+    ],
+    "set_data_keluarga": [
+      "data",
+      "dtsen",
+      "keluarga",
+      "keluarga dtsen",
+      "set",
+      "set data keluarga",
+      "set_data_keluarga"
+    ],
+    "set_data_anggota_keluarga": [
+      "anggota",
+      "anggota keluarga dtsen",
+      "data",
+      "dtsen",
+      "keluarga",
+      "set",
+      "set data anggota keluarga",
+      "set_data_anggota_keluarga"
+    ],
+    "kode_provinsi_provinsi_kode_kabupaten_kota_kabupaten_kota_kode_kecamatan_kecamatan_kode_kelurahan_desa_kelurahan_desa_alamat_nomor_kartu_keluarga_jumlah_anggota_keluarga_nama_anggota_keluarga_desil_nasional_pbi_nasional_pbi_pemda_id_pelanggan_pln_status_kepemilikan_rumah_jenis_lantai_terluas_luas_lantai_jenis_dinding_terluas_jenis_atap_terluas_sumber_air_minum_utama_sumber_penerangan_utama_daya_terpasang_bahan_bakar_utama_memasak_fasilitas_bab_jenis_kloset_pembuangan_akhir_tinja_kepemilikan_aset_aset_bergerak_tabung_gas_aset_bergerak_lemari_es_aset_bergerak_ac_aset_bergerak_pemanas_air_aset_bergerak_telepon_rumah_aset_bergerak_tv_datar_aset_bergerak_emas_perhiasan_aset_bergerak_komputer_laptop_tablet_aset_bergerak_sepeda_motor_aset_bergerak_sepeda_aset_bergerak_mobil_aset_bergerak_perahu_aset_bergerak_kapal_perahu_motor_aset_bergerak_smartphone_aset_tidak_bergerak_lahan_lainnya_aset_tidak_bergerak_rumah_lainnya_jumlah_ternak_sapi_jumlah_ternak_kerbau_jumlah_ternak_kuda_jumlah_ternak_babi_jumlah_ternak_kambing_domba_desil_provinsi_desil_kabupaten_kota": [
+      "air",
+      "akhir",
+      "alamat",
+      "anggota",
+      "aset",
+      "atap",
+      "bab",
+      "babi",
+      "bahan",
+      "bakar",
+      "bergerak",
+      "data",
+      "datar",
+      "daya",
+      "desa",
+      "desil",
+      "desil kesejahteraan",
+      "dinding",
+      "domba",
+      "emas",
+      "fasilitas",
+      "gas",
+      "jenis",
+      "jumlah",
+      "kabupaten",
+      "kambing",
+      "kapal",
+      "kartu",
+      "kecamatan",
+      "keluarga",
+      "kelurahan",
+      "kepemilikan",
+      "kerbau",
+      "kloset",
+      "kode",
+      "kode provinsi, provinsi, kode kabupaten/kota, kabupaten/kota, kode kecamatan, kecamatan, kode kelurahan/desa, kelurahan/desa, alamat, nomor kartu keluarga, jumlah anggota keluarga, nama anggota keluarga, desil nasional, pbi nasional, pbi pemda, id pelanggan pln, status kepemilikan rumah, jenis lantai terluas, luas lantai, jenis dinding terluas, jenis atap terluas, sumber air minum utama, sumber penerangan utama, daya terpasang, bahan bakar utama memasak, fasilitas bab, jenis kloset, pembuangan akhir tinja, kepemilikan aset, aset bergerak tabung gas, aset bergerak lemari es, aset bergerak ac, aset bergerak pemanas air, aset bergerak telepon rumah, aset bergerak tv datar, aset bergerak emas perhiasan, aset bergerak komputer laptop tablet, aset bergerak sepeda motor, aset bergerak sepeda, aset bergerak mobil, aset bergerak perahu, aset bergerak kapal perahu motor, aset bergerak smartphone, aset tidak bergerak lahan lainnya, aset tidak bergerak rumah lainnya, jumlah ternak sapi, jumlah ternak kerbau, jumlah ternak kuda, jumlah ternak babi, jumlah ternak kambing domba, desil provinsi, desil kabupaten/kota.",
+      "kode_provinsi_provinsi_kode_kabupaten_kota_kabupaten_kota_kode_kecamatan_kecamatan_kode_kelurahan_desa_kelurahan_desa_alamat_nomor_kartu_keluarga_jumlah_anggota_keluarga_nama_anggota_keluarga_desil_nasional_pbi_nasional_pbi_pemda_id_pelanggan_pln_status_kepemilikan_rumah_jenis_lantai_terluas_luas_lantai_jenis_dinding_terluas_jenis_atap_terluas_sumber_air_minum_utama_sumber_penerangan_utama_daya_terpasang_bahan_bakar_utama_memasak_fasilitas_bab_jenis_kloset_pembuangan_akhir_tinja_kepemilikan_aset_aset_bergerak_tabung_gas_aset_bergerak_lemari_es_aset_bergerak_ac_aset_bergerak_pemanas_air_aset_bergerak_telepon_rumah_aset_bergerak_tv_datar_aset_bergerak_emas_perhiasan_aset_bergerak_komputer_laptop_tablet_aset_bergerak_sepeda_motor_aset_bergerak_sepeda_aset_bergerak_mobil_aset_bergerak_perahu_aset_bergerak_kapal_perahu_motor_aset_bergerak_smartphone_aset_tidak_bergerak_lahan_lainnya_aset_tidak_bergerak_rumah_lainnya_jumlah_ternak_sapi_jumlah_ternak_kerbau_jumlah_ternak_kuda_jumlah_ternak_babi_jumlah_ternak_kambing_domba_desil_provinsi_desil_kabupaten_kota",
+      "komputer",
+      "kota",
+      "kuda",
+      "kulkas",
+      "lahan",
+      "lainnya",
+      "lantai",
+      "laptop",
+      "lemari",
+      "luas",
+      "memasak",
+      "minum",
+      "mobil",
+      "motor",
+      "nama",
+      "nasional",
+      "nomor",
+      "pbi",
+      "pelanggan",
+      "pelanggan listrik pln",
+      "pemanas",
+      "pembuangan",
+      "pemda",
+      "penerangan",
+      "penerima bantuan iuran (pbi)",
+      "perahu",
+      "perhiasan",
+      "pln",
+      "provinsi",
+      "rumah",
+      "sapi",
+      "sepeda",
+      "set",
+      "set data keluarga",
+      "smartphone",
+      "status",
+      "sumber",
+      "tablet",
+      "tabung",
+      "telepon",
+      "terluas",
+      "ternak",
+      "terpasang",
+      "tidak",
+      "tinja",
+      "utama"
+    ],
+    "nomor_induk_kependudukan_nomor_kartu_keluarga_nama_tanggal_lahir_jenis_kelamin_status_hubungan_keluarga_pbi_nasional_pbi_pemda_status_kawin_partisipasi_sekolah_jenjang_tertinggi_yang_diduduki_kelas_tertinggi_yang_diduduki_ijazah_tertinggi_yang_dimiliki_status_bekerja_lapangan_usaha_dari_pekerjaan_utama_status_dalam_pekerjaan_utama_kepemilikan_usaha_jumlah_usaha_lapangan_usaha_dari_usaha_utama_jumlah_pekerja_yang_dibayar_dari_usaha_utama_jumlah_pekerja_yang_tidak_dibayar_dari_usaha_utama_omzet_usaha_utama_kondisi_gizi_penglihatan_pendengaran_berjalan_atau_naik_tangga_menggunakan_tangan_jari_belajar_kemampuan_intelektual_pengendalian_perilaku_berbicara_komunikasi_mengurus_diri_mengingat_berkonsentrasi_kesedihan_depresi_penyakit_kronis_kode_provinsi_ktp_provinsi_ktp_kode_kabupaten_kota_ktp_kabupaten_kota_ktp_kode_kecamatan_ktp_kecamatan_ktp_kode_kelurahan_desa_ktp_kelurahan_desa_ktp_rt_ktp_rw_ktp_dusun_ktp_alamat_ktp_pekerjaan_ktp_pendidikan_akhir_ktp": [
+      "akhir",
+      "alamat",
+      "anggota",
+      "atau",
+      "bekerja",
+      "belajar",
+      "berbicara",
+      "berjalan",
+      "berkonsentrasi",
+      "buruh",
+      "dalam",
+      "dari",
+      "data",
+      "depresi",
+      "desa",
+      "dibayar",
+      "diduduki",
+      "dimiliki",
+      "diri",
+      "dusun",
+      "gender",
+      "gizi",
+      "hubungan",
+      "ijazah",
+      "individu",
+      "induk",
+      "intelektual",
+      "jari",
+      "jenis",
+      "jenis kelamin",
+      "jenjang",
+      "jumlah",
+      "kabupaten",
+      "kartu",
+      "kawin",
+      "kecamatan",
+      "kelamin",
+      "kelas",
+      "keluarga",
+      "kelurahan",
+      "kemampuan",
+      "kepemilikan",
+      "kependudukan",
+      "kesedihan",
+      "kode",
+      "komunikasi",
+      "kondisi",
+      "kota",
+      "kronis",
+      "ktp",
+      "kuliah",
+      "lahir",
+      "laki-laki",
+      "lapangan",
+      "lulusan",
+      "menggunakan",
+      "mengingat",
+      "mengurus",
+      "naik",
+      "nama",
+      "nasional",
+      "nomor",
+      "nomor induk kependudukan, nomor kartu keluarga, nama, tanggal lahir, jenis kelamin, status hubungan keluarga, pbi nasional, pbi pemda, status kawin, partisipasi sekolah, jenjang tertinggi yang diduduki, kelas tertinggi yang diduduki, ijazah tertinggi yang dimiliki, status bekerja, lapangan usaha dari pekerjaan utama, status dalam pekerjaan utama, kepemilikan usaha, jumlah usaha, lapangan usaha dari usaha utama, jumlah pekerja yang dibayar dari usaha utama, jumlah pekerja yang tidak dibayar dari usaha utama, omzet usaha utama, kondisi gizi, penglihatan, pendengaran, berjalan atau naik tangga, menggunakan tangan jari, belajar kemampuan intelektual, pengendalian perilaku, berbicara komunikasi, mengurus diri, mengingat berkonsentrasi, kesedihan depresi, penyakit kronis, kode provinsi (ktp), provinsi (ktp), kode kabupaten/kota (ktp), kabupaten/kota (ktp), kode kecamatan (ktp), kecamatan (ktp), kode kelurahan/desa (ktp), kelurahan/desa (ktp), rt (ktp), rw (ktp), dusun (ktp), alamat (ktp), pekerjaan (ktp), pendidikan akhir (ktp).",
+      "nomor_induk_kependudukan_nomor_kartu_keluarga_nama_tanggal_lahir_jenis_kelamin_status_hubungan_keluarga_pbi_nasional_pbi_pemda_status_kawin_partisipasi_sekolah_jenjang_tertinggi_yang_diduduki_kelas_tertinggi_yang_diduduki_ijazah_tertinggi_yang_dimiliki_status_bekerja_lapangan_usaha_dari_pekerjaan_utama_status_dalam_pekerjaan_utama_kepemilikan_usaha_jumlah_usaha_lapangan_usaha_dari_usaha_utama_jumlah_pekerja_yang_dibayar_dari_usaha_utama_jumlah_pekerja_yang_tidak_dibayar_dari_usaha_utama_omzet_usaha_utama_kondisi_gizi_penglihatan_pendengaran_berjalan_atau_naik_tangga_menggunakan_tangan_jari_belajar_kemampuan_intelektual_pengendalian_perilaku_berbicara_komunikasi_mengurus_diri_mengingat_berkonsentrasi_kesedihan_depresi_penyakit_kronis_kode_provinsi_ktp_provinsi_ktp_kode_kabupaten_kota_ktp_kabupaten_kota_ktp_kode_kecamatan_ktp_kecamatan_ktp_kode_kelurahan_desa_ktp_kelurahan_desa_ktp_rt_ktp_rw_ktp_dusun_ktp_alamat_ktp_pekerjaan_ktp_pendidikan_akhir_ktp",
+      "omzet",
+      "partisipasi",
+      "pbi",
+      "pekerja",
+      "pekerjaan",
+      "pemda",
+      "pendengaran",
+      "pendidikan",
+      "penerima bantuan iuran (pbi)",
+      "pengendalian",
+      "penglihatan",
+      "penyakit",
+      "perempuan",
+      "perilaku",
+      "pria",
+      "profesi",
+      "provinsi",
+      "rukun tetangga (rt)",
+      "rukun warga (rw)",
+      "sarjana",
+      "sd",
+      "sekolah",
+      "set",
+      "set data anggota keluarga  individu",
+      "sma",
+      "smp",
+      "status",
+      "tangan",
+      "tangga",
+      "tanggal",
+      "tani",
+      "tertinggi",
+      "tidak",
+      "usaha",
+      "utama",
+      "wanita",
+      "yang"
+    ],
+    "r101n": [
+      "nama",
+      "provinsi",
+      "r101n",
+      "r101n   nama provinsi  r101n"
+    ],
+    "r102n": [
+      "kabupaten",
+      "nama",
+      "r102n",
+      "r102n   nama kabupaten  r102n"
+    ],
+    "r103n": [
+      "kecamatan",
+      "nama",
+      "r103n",
+      "r103n   nama kecamatan  r103n"
+    ],
+    "r104n": [
+      "desa",
+      "nama",
+      "r104n",
+      "r104n   nama desa  r104n"
+    ],
+    "status_daerah": [
+      "daerah",
+      "status",
+      "status daerah",
+      "status_daerah"
+    ],
+    "r106b": [
+      "desa",
+      "kode",
+      "permendagri",
+      "r106b",
+      "r106b   kode desa permendagri  r106b"
+    ],
+    "r107a": [
+      "ada",
+      "batas",
+      "dengan",
+      "desa",
+      "jelas",
+      "r107a",
+      "r107a   ada wilayah desa dengan batas yang jelas  r107a",
+      "wilayah",
+      "yang"
+    ],
+    "r107b": [
+      "ada",
+      "desa",
+      "menetap",
+      "penduduk",
+      "r107b",
+      "r107b   ada penduduk yang menetap di wilayah desa  r107b",
+      "wilayah",
+      "yang"
+    ],
+    "r107c": [
+      "ada",
+      "desa",
+      "pemerintah",
+      "r107c",
+      "r107c   ada pemerintah desa  r107c"
+    ],
+    "r108c": [
+      "alamat",
+      "desa",
+      "email",
+      "kantor",
+      "kepala",
+      "r108c",
+      "r108c   alamat email kantor kepala desa  r108c"
+    ],
+    "status_pemerintahan_desa": [
+      "desa",
+      "pemerintahan",
+      "status",
+      "status pemerintahan desa",
+      "status_pemerintahan_desa"
+    ],
+    "r302": [
+      "ada",
+      "bupati",
+      "dalam",
+      "desa",
+      "ditetapkan",
+      "kelurahan",
+      "peraturan",
+      "peta",
+      "r302",
+      "r302   ada peta desa kelurahan yang ditetapkan dalam peraturan bupati walikota  r302",
+      "walikota",
+      "yang"
+    ],
+    "r303a": [
+      "bawah",
+      "desa",
+      "keberadaan",
+      "kelurahan",
+      "lingkungan",
+      "r303a",
+      "r303a   keberadaan satuan lingkungan setempat sls di bawah desa kelurahan  r303a",
+      "satuan",
+      "setempat",
+      "sls"
+    ],
+    "r303b": [
+      "banyaknya",
+      "bawah",
+      "desa",
+      "jenjang",
+      "kelurahan",
+      "r303b",
+      "r303b   banyaknya jenjang sls di bawah desa kelurahan  r303b",
+      "sls"
+    ],
+    "r303c": [
+      "banyaknya",
+      "desa",
+      "kelurahan",
+      "r303c",
+      "r303c   banyaknya sls terkecil di desa kelurahan  r303c",
+      "sls",
+      "terkecil"
+    ],
+    "r305a": [
+      "desa",
+      "kelurahan",
+      "r305a",
+      "r305a   topografi wilayah desa kelurahan  r305a",
+      "topografi",
+      "wilayah"
+    ],
+    "r305b": [
+      "keberadaan",
+      "lereng",
+      "penduduk",
+      "permukiman",
+      "puncak",
+      "r305b",
+      "r305b   keberadaan permukiman penduduk di lereng puncak  r305b"
+    ],
+    "r306a": [
+      "desa",
+      "kantor",
+      "keberadaan",
+      "kepala",
+      "lurah",
+      "r306a",
+      "r306a   keberadaan kantor kepala desa lurah  r306a"
+    ],
+    "r306b": [
+      "desa",
+      "kantor",
+      "kepala",
+      "lurah",
+      "r306b",
+      "r306b   status kantor kepala desa lurah  r306b",
+      "status"
+    ],
+    "r306c": [
+      "desa",
+      "kantor",
+      "kepala",
+      "kondisi",
+      "lurah",
+      "r306c",
+      "r306c   kondisi kantor kepala desa lurah  r306c"
+    ],
+    "r306d": [
+      "desa",
+      "kantor",
+      "kepala",
+      "lokasi",
+      "lurah",
+      "r306d",
+      "r306d   lokasi kantor kepala desa lurah  r306d"
+    ],
+    "r307a": [
+      "anak",
+      "balita",
+      "desa",
+      "dilaksanakan",
+      "kegiatan",
+      "kelurahan",
+      "lansia",
+      "pemerintah",
+      "r307a",
+      "r307a   kegiatan pemerintah desa kelurahan utamanya dilaksanakan di  r307a",
+      "remaja",
+      "umur",
+      "usia",
+      "utamanya"
+    ],
+    "r307b1_lat": [
+      "lat",
+      "r307b1",
+      "r307b1 lat",
+      "r307b1_lat"
+    ],
+    "r307b1_la0": [
+      "la0",
+      "r307b1",
+      "r307b1 la0",
+      "r307b1_la0"
+    ],
+    "r307b1_lon": [
+      "lon",
+      "r307b1",
+      "r307b1 lon",
+      "r307b1_lon"
+    ],
+    "r307b2": [
+      "r307b2"
+    ],
+    "r308a": [
+      "ada",
+      "berbatasan",
+      "dengan",
+      "desa",
+      "kelurahan",
+      "langsung",
+      "laut",
+      "r308a",
+      "r308a   ada wilayah desa kelurahan yang berbatasan langsung dengan laut  r308a",
+      "wilayah",
+      "yang"
+    ],
+    "r308b1a": [
+      "r308b1a"
+    ],
+    "r308b1b": [
+      "r308b1b"
+    ],
+    "r308b1c": [
+      "r308b1c"
+    ],
+    "r308b1d": [
+      "r308b1d"
+    ],
+    "r308b1e": [
+      "r308b1e"
+    ],
+    "r308b2": [
+      "r308b2"
+    ],
+    "r308b3": [
+      "r308b3"
+    ],
+    "r309a": [
+      "desa",
+      "hutan",
+      "kelurahan",
+      "lokasi",
+      "r309a",
+      "r309a   lokasi wilayah desa kelurahan terhadap hutan  r309a",
+      "terhadap",
+      "wilayah"
+    ],
+    "r309b": [
+      "fungsi",
+      "hutan",
+      "kawasan",
+      "r309b",
+      "r309b   fungsi kawasan hutan hutan  r309b"
+    ],
+    "r309c": [
+      "hutan",
+      "kawasan",
+      "ketergantungan",
+      "penduduk",
+      "r309c",
+      "r309c   ketergantungan penduduk terhadap kawasan hutan hutan  r309c",
+      "terhadap"
+    ],
+    "r309d": [
+      "2020",
+      "perhutanan",
+      "program",
+      "r309d",
+      "r309d   program perhutanan sosial tahun 2020  r309d",
+      "sosial",
+      "tahun"
+    ],
+    "r402a": [
+      "bekerja",
+      "buruh",
+      "desa",
+      "keberadaan",
+      "kelurahan",
+      "luar",
+      "migran",
+      "negeri",
+      "omzet",
+      "pekerja",
+      "pekerja luar negeri",
+      "pekerjaan",
+      "pmi",
+      "profesi",
+      "r402a",
+      "r402a   keberadaan warga desa kelurahan yang sedang bekerja sebagai pmi pekerja migran tki di luar negeri  r402a",
+      "sebagai",
+      "sedang",
+      "tani",
+      "tenaga kerja",
+      "tki",
+      "tkw",
+      "usaha",
+      "warga",
+      "yang"
+    ],
+    "r402b1": [
+      "r402b1"
+    ],
+    "r402b2": [
+      "r402b2"
+    ],
+    "r402c": [
+      "agen",
+      "desa",
+      "keberadaan",
+      "kelurahan",
+      "luar",
+      "migran",
+      "negeri",
+      "pekerja luar negeri",
+      "pengerahan",
+      "pmi",
+      "r402c",
+      "r402c   keberadaan agen pengerahan pmi tki ke luar negeri di desa kelurahan  r402c",
+      "tenaga kerja",
+      "tki",
+      "tkw"
+    ],
+    "r402d": [
+      "asing",
+      "desa",
+      "keberadaan",
+      "kelurahan",
+      "negara",
+      "r402d",
+      "r402d   keberadaan warga negara asing wna di desa kelurahan  r402d",
+      "warga",
+      "wna"
+    ],
+    "r403a": [
+      "bekerja",
+      "berasal",
+      "besar",
+      "buruh",
+      "dari",
+      "desa",
+      "gaji",
+      "income",
+      "kelurahan",
+      "lapangan",
+      "omzet",
+      "pekerjaan",
+      "pendapatan",
+      "penduduk",
+      "penghasilan",
+      "profesi",
+      "r403a",
+      "r403a   sumber penghasilan utama sebagian besar penduduk desa kelurahan berasal dari lapangan usaha  r403a",
+      "salary",
+      "sebagian",
+      "sumber",
+      "tani",
+      "upah",
+      "usaha",
+      "utama"
+    ],
+    "r403b": [
+      "besar",
+      "desa",
+      "jenis",
+      "kelurahan",
+      "komoditi",
+      "penduduk",
+      "r403b",
+      "r403b   jenis komoditi utama sun sektor utama sebagian besar penduduk desa kelurahan  r403b",
+      "sebagian",
+      "sektor",
+      "sun",
+      "utama"
+    ],
+    "r403c1": [
+      "r403c1"
+    ],
+    "r403c2": [
+      "r403c2"
+    ],
+    "r403d1k2": [
+      "r403d1k2"
+    ],
+    "r403d1k3": [
+      "r403d1k3"
+    ],
+    "r403d2k2": [
+      "r403d2k2"
+    ],
+    "r403d2k3": [
+      "r403d2k3"
+    ],
+    "r501a1": [
+      "r501a1"
+    ],
+    "r501a2": [
+      "r501a2"
+    ],
+    "r501b": [
+      "bukan",
+      "jumlah",
+      "keluarga",
+      "listrik",
+      "pengguna",
+      "r501b",
+      "r501b   jumlah keluarga bukan pengguna listrik  r501b"
+    ],
+    "r501c": [
+      "keluarga",
+      "lampu",
+      "menggunakan",
+      "r501c",
+      "r501c   keluarga yang menggunakan lampu tenaga surya  r501c",
+      "surya",
+      "tenaga",
+      "yang"
+    ],
+    "r502a": [
+      "desa",
+      "jalan",
+      "kelurahan",
+      "lampu",
+      "menggunakan",
+      "penerangan",
+      "r502a",
+      "r502a   penerangan di jalan utama desa kelurahan yang menggunakan lampu tenaga surya  r502a",
+      "surya",
+      "tenaga",
+      "utama",
+      "yang"
+    ],
+    "r502b": [
+      "desa",
+      "jalan",
+      "kelurahan",
+      "penerangan",
+      "r502b",
+      "r502b   penerangan di jalan utama desa kelurahan  r502b",
+      "utama"
+    ],
+    "r502c": [
+      "desa",
+      "jalan",
+      "kelurahan",
+      "penerangan",
+      "r502c",
+      "r502c   sumber penerangan di jalan utama desa kelurahan  r502c",
+      "sumber",
+      "utama"
+    ],
+    "r503a1": [
+      "r503a1"
+    ],
+    "r503a2": [
+      "r503a2"
+    ],
+    "r503a3": [
+      "r503a3"
+    ],
+    "r503a4": [
+      "r503a4"
+    ],
+    "r503a5": [
+      "r503a5"
+    ],
+    "r503a6": [
+      "r503a6"
+    ],
+    "r503a7": [
+      "r503a7"
+    ],
+    "r503a8": [
+      "r503a8"
+    ],
+    "r503a9": [
+      "r503a9"
+    ],
+    "r503a10": [
+      "r503a10"
+    ],
+    "r503a11": [
+      "r503a11"
+    ],
+    "r503b": [
+      "bahan",
+      "bakar",
+      "digunakan",
+      "keluarga",
+      "memasak",
+      "oleh",
+      "r503b",
+      "r503b   bahan bakar untuk memasak yang digunakan oleh sebagianbesar keluarga  r503b",
+      "sebagianbesar",
+      "untuk",
+      "yang"
+    ],
+    "r503c": [
+      "bakar",
+      "besar",
+      "cara",
+      "kayu",
+      "keluarga",
+      "memperoleh",
+      "oleh",
+      "r503c",
+      "r503c   cara memperoleh kayu bakar oleh sebagian besar keluarga  r503c",
+      "sebagian"
+    ],
+    "r504a1": [
+      "r504a1"
+    ],
+    "r504a2": [
+      "r504a2"
+    ],
+    "r504a3": [
+      "r504a3"
+    ],
+    "r504a4": [
+      "r504a4"
+    ],
+    "r504a5": [
+      "r504a5"
+    ],
+    "r504b": [
+      "besar",
+      "buang",
+      "keluarga",
+      "r504b",
+      "r504b   tempat buang sampah sebagian besar keluarga  r504b",
+      "sampah",
+      "sebagian",
+      "tempat"
+    ],
+    "r504c": [
+      "penampungan",
+      "r504c",
+      "r504c   tempat penampungan sampah sementara tps  r504c",
+      "sampah",
+      "sementara",
+      "tempat",
+      "tps"
+    ],
+    "r504d": [
+      "bank",
+      "desa",
+      "keberadaan",
+      "kelurahan",
+      "r504d",
+      "r504d   keberadaan bank sampah di desa kelurahan  r504d",
+      "sampah"
+    ],
+    "r505a": [
+      "air",
+      "besar",
+      "buang",
+      "desa",
+      "fasilitas",
+      "keluarga",
+      "kelurahan",
+      "penggunaan",
+      "r505a",
+      "r505a   penggunaan fasilitas buang air besar sebagian besar keluarga di desa kelurahan  r505a",
+      "sebagian"
+    ],
+    "r505b": [
+      "akhir",
+      "besar",
+      "keluarga",
+      "pembuangan",
+      "r505b",
+      "r505b   tempat pembuangan akhir tinja sebagian besar keluarga  r505b",
+      "sebagian",
+      "tempat",
+      "tinja"
+    ],
+    "r506": [
+      "air",
+      "besar",
+      "cair",
+      "cuci",
+      "dari",
+      "keluarga",
+      "limbah",
+      "mandi",
+      "pembuangan",
+      "r506",
+      "r506   tempat saluran pembuangan limbah cair dari air mandi cuci sebagian besar keluarga  r506",
+      "saluran",
+      "sebagian",
+      "tempat"
+    ],
+    "r507a": [
+      "air",
+      "berasal",
+      "besar",
+      "dari",
+      "keluarga",
+      "minum",
+      "r507a",
+      "r507a   sumber air untuk minum sebagian besar keluarga berasal dari  r507a",
+      "sebagian",
+      "sumber",
+      "untuk"
+    ],
+    "r507b": [
+      "air",
+      "berasal",
+      "besar",
+      "cuci",
+      "dari",
+      "keluarga",
+      "mandi",
+      "r507b",
+      "r507b   sumber air untuk mandi cuci sebagian besar keluarga berasal dari  r507b",
+      "sebagian",
+      "sumber",
+      "untuk"
+    ],
+    "r508a": [
+      "desa",
+      "dilalui",
+      "kelurahan",
+      "r508a",
+      "r508a   wilayah desa kelurahan dilalui sutet sutt suttas  r508a",
+      "sutet",
+      "sutt",
+      "suttas",
+      "wilayah"
+    ],
+    "r508b": [
+      "dibawah",
+      "dilalui",
+      "jika",
+      "keberadaan",
+      "permukiman",
+      "r508b",
+      "r508b   jika dilalui sutet sutt suttas keberadaan permukiman dibawah sutet sutt suttas  r508b",
+      "sutet",
+      "sutt",
+      "suttas"
+    ],
+    "r508c1": [
+      "r508c1"
+    ],
+    "r508c2": [
+      "r508c2"
+    ],
+    "r508c3": [
+      "r508c3"
+    ],
+    "r509ak2": [
+      "r509ak2"
+    ],
+    "r509ak3": [
+      "r509ak3"
+    ],
+    "r509ak4": [
+      "r509ak4"
+    ],
+    "r509ak5": [
+      "r509ak5"
+    ],
+    "r509b1k2": [
+      "r509b1k2"
+    ],
+    "r509b1k3": [
+      "r509b1k3"
+    ],
+    "r509b1k4": [
+      "r509b1k4"
+    ],
+    "r509b1k5": [
+      "r509b1k5"
+    ],
+    "r509b2k2": [
+      "r509b2k2"
+    ],
+    "r509b2k3": [
+      "r509b2k3"
+    ],
+    "r509b2k4": [
+      "r509b2k4"
+    ],
+    "r509b2k5": [
+      "r509b2k5"
+    ],
+    "r509b3k2": [
+      "r509b3k2"
+    ],
+    "r509b3k3": [
+      "r509b3k3"
+    ],
+    "r509b3k4": [
+      "r509b3k4"
+    ],
+    "r509b3k5": [
+      "r509b3k5"
+    ],
+    "r509b4k2": [
+      "r509b4k2"
+    ],
+    "r509b4k3": [
+      "r509b4k3"
+    ],
+    "r509b4k4": [
+      "r509b4k4"
+    ],
+    "r509b4k5": [
+      "r509b4k5"
+    ],
+    "r509b5k2": [
+      "r509b5k2"
+    ],
+    "r509b5k3": [
+      "r509b5k3"
+    ],
+    "r509b5k4": [
+      "r509b5k4"
+    ],
+    "r509b5k5": [
+      "r509b5k5"
+    ],
+    "r509b6k2": [
+      "r509b6k2"
+    ],
+    "r509b6k3": [
+      "r509b6k3"
+    ],
+    "r509b6k4": [
+      "r509b6k4"
+    ],
+    "r509b6k5": [
+      "r509b6k5"
+    ],
+    "r509b7k2": [
+      "r509b7k2"
+    ],
+    "r509b7k3": [
+      "r509b7k3"
+    ],
+    "r509b7k4": [
+      "r509b7k4"
+    ],
+    "r509b8k2": [
+      "r509b8k2"
+    ],
+    "r509b8k3": [
+      "r509b8k3"
+    ],
+    "r509b8k4": [
+      "r509b8k4"
+    ],
+    "r509b8k5": [
+      "r509b8k5"
+    ],
+    "r509b9k2": [
+      "r509b9k2"
+    ],
+    "r509b9k4": [
+      "r509b9k4"
+    ],
+    "r509b9k5": [
+      "r509b9k5"
+    ],
+    "r509b10k2": [
+      "r509b10k2"
+    ],
+    "r509b10k4": [
+      "r509b10k4"
+    ],
+    "r509b10k5": [
+      "r509b10k5"
+    ],
+    "r510a": [
+      "bantaran",
+      "keberadaan",
+      "permukiman",
+      "r510a",
+      "r510a   keberadaan permukiman di bantaran sungai  r510a",
+      "sungai"
+    ],
+    "r510b1": [
+      "r510b1"
+    ],
+    "r510b2": [
+      "r510b2"
+    ],
+    "r510b3": [
+      "r510b3"
+    ],
+    "r510c1": [
+      "r510c1"
+    ],
+    "r510c2a": [
+      "r510c2a"
+    ],
+    "r510c2b": [
+      "r510c2b"
+    ],
+    "r510c2c": [
+      "r510c2c"
+    ],
+    "r510c3": [
+      "r510c3"
+    ],
+    "r511a": [
+      "air",
+      "desa",
+      "keberadaan",
+      "kelurahan",
+      "mata",
+      "r511a",
+      "r511a   keberadaan mata air di desa kelurahan  r511a"
+    ],
+    "r511b": [
+      "desa",
+      "embung",
+      "jumlah",
+      "kelurahan",
+      "r511b",
+      "r511b   jumlah embung di desa kelurahan  r511b"
+    ],
+    "r512a": [
+      "keberadaan",
+      "kumuh",
+      "permukiman",
+      "r512a",
+      "r512a   keberadaan permukiman kumuh  r512a"
+    ],
+    "r512b1": [
+      "r512b1"
+    ],
+    "r512b2": [
+      "r512b2"
+    ],
+    "r512b3": [
+      "r512b3"
+    ],
+    "r513ak2": [
+      "r513ak2"
+    ],
+    "r513ak3": [
+      "r513ak3"
+    ],
+    "r513ak4": [
+      "r513ak4"
+    ],
+    "r513bk2": [
+      "r513bk2"
+    ],
+    "r513bk3": [
+      "r513bk3"
+    ],
+    "r513bk4": [
+      "r513bk4"
+    ],
+    "r513ck2": [
+      "r513ck2"
+    ],
+    "r513ck3": [
+      "r513ck3"
+    ],
+    "r513ck4": [
+      "r513ck4"
+    ],
+    "r514a": [
+      "aset",
+      "dan",
+      "desa",
+      "kelurahan",
+      "kritis",
+      "kulkas",
+      "lahan",
+      "mangrove",
+      "masyarakat",
+      "mobil",
+      "motor",
+      "oleh",
+      "pemeliharaan",
+      "penanaman",
+      "pepohonan",
+      "r514a",
+      "r514a   penanaman pemeliharaan pepohonan di lahan kritis penanaman mangrove dan sejenisnya oleh masyarakat desa kelurahan  r514a",
+      "rumah",
+      "sejenisnya",
+      "tabung",
+      "ternak"
+    ],
+    "r514b": [
+      "aset",
+      "daur",
+      "desa",
+      "kelurahan",
+      "kulkas",
+      "lahan",
+      "masyarakat",
+      "mobil",
+      "motor",
+      "oleh",
+      "pengolahan",
+      "r514b",
+      "r514b   pengolahan daur ulang sampah reuse recycle oleh masyarakat desa kelurahan  r514b",
+      "recycle",
+      "reuse",
+      "rumah",
+      "sampah",
+      "tabung",
+      "ternak",
+      "ulang"
+    ],
+    "r515": [
+      "bekerja",
+      "buruh",
+      "desa",
+      "kebiasaan",
+      "kebun",
+      "kelurahan",
+      "ladang",
+      "masyarakat",
+      "membakar",
+      "omzet",
+      "pekerjaan",
+      "pertanian",
+      "profesi",
+      "proses",
+      "r515",
+      "r515   kebiasaan masyarakat membakar ladang kebun di desa kelurahan untuk proses usaha pertanian selama setahun terakhir  r515",
+      "selama",
+      "setahun",
+      "tani",
+      "terakhir",
+      "untuk",
+      "usaha"
+    ],
+    "r516": [
+      "batu",
+      "desa",
+      "dll",
+      "golongan",
+      "kali",
+      "kaolin",
+      "kapur",
+      "keberadaan",
+      "kelurahan",
+      "kuarsa",
+      "liat",
+      "lokasi",
+      "misalnya",
+      "pasir",
+      "penggalian",
+      "r516",
+      "r516   keberadaan lokasi penggalian golongan c misalnya batu kali pasir kapur kaolin pasir kuarsa tanah liat dll di desa kelurahan  r516",
+      "tanah"
+    ],
+    "r601ak2": [
+      "r601ak2"
+    ],
+    "r601ak3": [
+      "r601ak3"
+    ],
+    "r601ak4": [
+      "r601ak4"
+    ],
+    "r601ak5": [
+      "r601ak5"
+    ],
+    "r601ak6": [
+      "r601ak6"
+    ],
+    "r601bk2": [
+      "r601bk2"
+    ],
+    "r601bk3": [
+      "r601bk3"
+    ],
+    "r601bk4": [
+      "r601bk4"
+    ],
+    "r601bk5": [
+      "r601bk5"
+    ],
+    "r601bk6": [
+      "r601bk6"
+    ],
+    "r601ck2": [
+      "r601ck2"
+    ],
+    "r601ck3": [
+      "r601ck3"
+    ],
+    "r601ck4": [
+      "r601ck4"
+    ],
+    "r601ck5": [
+      "r601ck5"
+    ],
+    "r601ck6": [
+      "r601ck6"
+    ],
+    "r601dk2": [
+      "r601dk2"
+    ],
+    "r601dk3": [
+      "r601dk3"
+    ],
+    "r601dk4": [
+      "r601dk4"
+    ],
+    "r601dk5": [
+      "r601dk5"
+    ],
+    "r601dk6": [
+      "r601dk6"
+    ],
+    "r601ek2": [
+      "r601ek2"
+    ],
+    "r601ek3": [
+      "r601ek3"
+    ],
+    "r601ek4": [
+      "r601ek4"
+    ],
+    "r601ek5": [
+      "r601ek5"
+    ],
+    "r601ek6": [
+      "r601ek6"
+    ],
+    "r601fk2": [
+      "r601fk2"
+    ],
+    "r601fk3": [
+      "r601fk3"
+    ],
+    "r601fk4": [
+      "r601fk4"
+    ],
+    "r601fk5": [
+      "r601fk5"
+    ],
+    "r601fk6": [
+      "r601fk6"
+    ],
+    "r601gk2": [
+      "r601gk2"
+    ],
+    "r601gk3": [
+      "r601gk3"
+    ],
+    "r601gk4": [
+      "r601gk4"
+    ],
+    "r601gk5": [
+      "r601gk5"
+    ],
+    "r601gk6": [
+      "r601gk6"
+    ],
+    "r601hk2": [
+      "r601hk2"
+    ],
+    "r601hk3": [
+      "r601hk3"
+    ],
+    "r601hk4": [
+      "r601hk4"
+    ],
+    "r601hk5": [
+      "r601hk5"
+    ],
+    "r601hk6": [
+      "r601hk6"
+    ],
+    "r601ik2": [
+      "r601ik2"
+    ],
+    "r601ik3": [
+      "r601ik3"
+    ],
+    "r601ik4": [
+      "r601ik4"
+    ],
+    "r601ik5": [
+      "r601ik5"
+    ],
+    "r601ik6": [
+      "r601ik6"
+    ],
+    "r601jk2": [
+      "r601jk2"
+    ],
+    "r601jk3": [
+      "r601jk3"
+    ],
+    "r601jk4": [
+      "r601jk4"
+    ],
+    "r601jk5": [
+      "r601jk5"
+    ],
+    "r601jk6": [
+      "r601jk6"
+    ],
+    "r601kk2": [
+      "r601kk2"
+    ],
+    "r601kk3": [
+      "r601kk3"
+    ],
+    "r601kk4": [
+      "r601kk4"
+    ],
+    "r601kk5": [
+      "r601kk5"
+    ],
+    "r601kk6": [
+      "r601kk6"
+    ],
+    "r602": [
+      "2020",
+      "bencana",
+      "jumlah",
+      "penduduk",
+      "r602",
+      "r602   jumlah penduduk yang terdampak bencana tahun 2020  r602",
+      "tahun",
+      "terdampak",
+      "yang"
+    ],
+    "r603": [
+      "2020",
+      "areal",
+      "bekerja",
+      "buruh",
+      "luas",
+      "omzet",
+      "pekerjaan",
+      "pertanian",
+      "profesi",
+      "r603",
+      "r603   luas areal pertanian yang terdampak rusak tahun 2020  r603",
+      "rusak",
+      "tahun",
+      "tani",
+      "terdampak",
+      "usaha",
+      "yang"
+    ],
+    "r604a": [
+      "alam",
+      "bencana",
+      "dini",
+      "peringatan",
+      "r604a",
+      "r604a   sistem peringatan dini bencana alam  r604a",
+      "sistem"
+    ],
+    "r604b": [
+      "dini",
+      "khusus",
+      "peringatan",
+      "r604b",
+      "r604b   sistem peringatan dini khusus tsunami  r604b",
+      "sistem",
+      "tsunami"
+    ],
+    "r604c": [
+      "dll",
+      "karet",
+      "keselamatan",
+      "masker",
+      "perahu",
+      "perlengkapan",
+      "r604c",
+      "r604c   perlengkapan keselamatan perahu karet tenda masker dll  r604c",
+      "tenda"
+    ],
+    "r604d": [
+      "bencana",
+      "dan",
+      "evakuasi",
+      "jalur",
+      "r604d",
+      "r604d   rambu rambu dan jalur evakuasi bencana  r604d",
+      "rambu"
+    ],
+    "r604e": [
+      "atau",
+      "dll",
+      "drainase",
+      "kanal",
+      "normalisasi",
+      "pantai",
+      "parit",
+      "pembuatan",
+      "perawatan",
+      "r604e",
+      "r604e   pembuatan perawatan atau normalisasi sungai kanal tanggul parit drainase waduk pantai dll selama 3 tahun terakhir  r604e",
+      "selama",
+      "sungai",
+      "tahun",
+      "tanggul",
+      "terakhir",
+      "waduk"
+    ],
+    "nik": [
+      "nik"
+    ],
+    "no_kk": [
+      "no kk",
+      "no_kk"
+    ],
+    "kk": [
+      "kk"
+    ],
+    "nama_lengkap": [
+      "lengkap",
+      "nama",
+      "nama lengkap",
+      "nama_lengkap"
+    ],
+    "gaji": [
+      "gaji",
+      "income",
+      "pendapatan",
+      "penghasilan",
+      "salary",
+      "upah"
+    ],
+    "desil": [
+      "desil",
+      "desil kesejahteraan",
+      "kesejahteraan"
+    ],
+    "umur": [
+      "anak",
+      "balita",
+      "lansia",
+      "remaja",
+      "umur",
+      "usia"
+    ],
+    "jumlah_tki_laki_laki": [
+      "indonesia",
+      "jumlah",
+      "jumlah tenaga kerja indonesia  tki  laki laki",
+      "jumlah_tki_laki_laki",
+      "kerja",
+      "laki",
+      "migran",
+      "pekerja luar negeri",
+      "tenaga",
+      "tenaga kerja",
+      "tenaga kerja indonesia (tki)",
+      "tki",
+      "tkw"
+    ],
+    "status_bantuan_umkm": [
+      "bansos",
+      "bantuan",
+      "bekerja",
+      "blt",
+      "bpnt",
+      "buruh",
+      "kecil",
+      "menengah",
+      "mikro",
+      "omzet",
+      "pekerjaan",
+      "pkh",
+      "profesi",
+      "sembako",
+      "status",
+      "status bantuan usaha mikro kecil menengah  umkm",
+      "status_bantuan_umkm",
+      "tani",
+      "umkm",
+      "usaha",
+      "usaha mikro kecil menengah (umkm)"
+    ],
+    "tingkat_kesejahteraan_komunitas": [
+      "kesejahteraan",
+      "komunitas",
+      "tingkat",
+      "tingkat kesejahteraan komunitas",
+      "tingkat_kesejahteraan_komunitas"
+    ]
+  }
+}
