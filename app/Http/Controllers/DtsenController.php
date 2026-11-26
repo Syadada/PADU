@@ -844,7 +844,7 @@ class DtsenController extends Controller
         $bulkField = trim($request->input('bulk_field', 'nik'));
         $qualityStatus = $request->input('quality_status', 'semua');
         $orderBy = $request->input('order_by', 'id_desc');
-        $format = strtolower(trim($request->input('format', 'csv')));
+        $format = strtolower(trim($request->input('format', 'xlsx')));
         $isExcel = in_array($format, ['xlsx', 'xls', 'excel']);
         $fileExt = $isExcel ? 'xlsx' : 'csv';
 
@@ -853,8 +853,9 @@ class DtsenController extends Controller
             @mkdir($srcExportDir, 0777, true);
         }
 
-        $fileName = 'Hasil_Pencarian_DTSEN_' . date('Ymd_His') . '.' . $fileExt;
-        $exportPath = $srcExportDir . DIRECTORY_SEPARATOR . $fileName;
+        $timestamp = date('Ymd_His');
+        $dataFileName = 'Hasil_Pencarian_DTSEN_' . $timestamp . '.' . $fileExt;
+        $exportPath = $srcExportDir . DIRECTORY_SEPARATOR . $dataFileName;
 
         $exportResult = $this->runDuckDbQuery('export_search_csv', [
             'search' => $search,
@@ -870,16 +871,59 @@ class DtsenController extends Controller
 
         clearstatcache(true, $exportPath);
         if (file_exists($exportPath) && filesize($exportPath) > 0) {
-            $fileSize = filesize($exportPath);
-            self::logActivity('SUCCESS', "Hasil pencarian berhasil diekspor ke berkas 'src-export/{$fileName}' (" . number_format($fileSize) . " bytes).");
+            $dataFileSize = filesize($exportPath);
+
+            // Siapkan metadata.txt untuk disertakan ke dalam paket ZIP
+            $totalExportedRows = $exportResult['rows'] ?? 0;
+            $metadataContent = "================================================================================\n" .
+                "           METADATA AUDIT & INFORMASI PENCARIAN DATA DTSEN 2026                 \n" .
+                "================================================================================\n" .
+                "Waktu Ekspor           : " . date('Y-m-d H:i:s') . "\n" .
+                "Format Berkas Data     : " . strtoupper($fileExt) . " (." . $fileExt . ")\n" .
+                "Nama Berkas Data       : " . $dataFileName . "\n" .
+                "Total Baris Diekspor   : " . number_format($totalExportedRows) . " Baris Data\n" .
+                "Kata Kunci Pencarian   : " . ($search ? "'{$search}' (Kolom: {$searchBy})" : '(Semua data terfilter)') . "\n";
+
+            if (!empty($bulkSearch)) {
+                $bulkCount = count(array_filter(array_map('trim', preg_split('/[\r\n,]+/', $bulkSearch))));
+                $metadataContent .= "Pencarian Massal (Bulk): {$bulkCount} entri ({$bulkField})\n";
+            }
+
+            $metadataContent .= "Filter Status Validasi : " . ($qualityStatus !== 'semua' ? $qualityStatus : 'Semua Status Kualitas') . "\n" .
+                "Urutan Data (Order)    : {$orderBy}\n" .
+                "Paket Berkas Hasil     : ZIP Archive (.ZIP) memuat Berkas Data + Metadata.txt\n" .
+                "--------------------------------------------------------------------------------\n" .
+                "Catatan Kepatuhan: Berkas diekspor otomatis sesuai regulasi tata kelola BSSN\n" .
+                "dan UU Pelindungan Data Pribadi (UU PDP No. 27/2022).\n" .
+                "================================================================================\n";
+
+            // Buat paket ZIP yang memuat file data (CSV / XLSX) + metadata.txt
+            $zipName = 'Hasil_Pencarian_DTSEN_' . $timestamp . '.zip';
+            $zipPath = $srcExportDir . DIRECTORY_SEPARATOR . $zipName;
+
+            $zip = new \ZipArchive();
+            if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
+                $zip->addFile($exportPath, $dataFileName);
+                $zip->addFromString('metadata.txt', $metadataContent);
+                $zip->close();
+            }
+
+            // Hapus file data uncompressed sementara, sisakan paket ZIP
+            @unlink($exportPath);
+
+            clearstatcache(true, $zipPath);
+            $zipSize = file_exists($zipPath) ? filesize($zipPath) : 0;
+
+            self::logActivity('SUCCESS', "Hasil pencarian berhasil diekspor ke paket ZIP 'src-export/{$zipName}' (" . number_format($zipSize) . " bytes).");
 
             \App\Services\TransactionLogger::record(
-                'EKSPOR_DATA',
-                "Ekspor hasil pencarian berhasil disimpan: 'src-export/{$fileName}'",
+                'EKSPOR_DATA_ZIP',
+                "Ekspor hasil pencarian berhasil disimpan dalam paket ZIP: 'src-export/{$zipName}'",
                 [
-                    'berkas' => $fileName,
-                    'format' => strtoupper($fileExt),
-                    'ukuran' => number_format($fileSize) . ' bytes',
+                    'paket_zip' => $zipName,
+                    'format_data' => strtoupper($fileExt),
+                    'total_baris' => $totalExportedRows,
+                    'ukuran' => number_format($zipSize) . ' bytes',
                     'kata_kunci' => $search ?: '(Semua data terfilter)',
                     'urutan' => $orderBy,
                 ]
@@ -889,19 +933,15 @@ class DtsenController extends Controller
                 gc_collect_cycles();
             }
 
-            $contentType = $isExcel
-                ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-                : 'text/csv; charset=UTF-8';
-
-            return response()->streamDownload(function () use ($exportPath) {
-                $stream = fopen($exportPath, 'rb');
+            return response()->streamDownload(function () use ($zipPath) {
+                $stream = fopen($zipPath, 'rb');
                 if ($stream) {
                     fpassthru($stream);
                     fclose($stream);
                 }
-            }, $fileName, [
-                'Content-Type' => $contentType,
-                'Content-Length' => $fileSize,
+            }, $zipName, [
+                'Content-Type' => 'application/zip',
+                'Content-Length' => $zipSize,
             ]);
         }
 

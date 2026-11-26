@@ -84,24 +84,24 @@
                 <i class="fi fi-rr-settings-sliders"></i> <span>Atur Kolom (<span x-text="visibleCols.length"></span>/{{ count($activeColumnsMap) }})</span>
             </button>
             
-            <!-- Unduh Hasil Pencarian (.CSV & .XLSX) -->
+            <!-- Unduh Hasil Pencarian (Paket ZIP: CSV/Excel + Metadata) -->
             <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'csv'])) }}" 
                class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-               title="Unduh hasil pencarian dan filter ke berkas CSV">
-                <i class="fi fi-rr-file-download text-sm"></i> <span>Unduh CSV</span>
+               title="Unduh paket ZIP berisi data hasil pencarian (.csv) dan metadata.txt">
+                <i class="fi fi-rr-file-download text-sm"></i> <span>Unduh ZIP (CSV)</span>
             </a>
             <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'xlsx'])) }}" 
                class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-               title="Unduh hasil pencarian dan filter ke berkas Excel (.xlsx)">
-                <i class="fi fi-rr-file-excel text-sm"></i> <span>Unduh Excel</span>
+               title="Unduh paket ZIP berisi data hasil pencarian (.xlsx) dan metadata.txt">
+                <i class="fi fi-rr-file-excel text-sm"></i> <span>Unduh ZIP (Excel)</span>
             </a>
 
-            <!-- Ekspor Data Modal Trigger (.CSV / .XLSX) -->
+            <!-- Ekspor Data Modal Trigger (.ZIP) -->
             <button type="button" 
                     @click="showExportModal = true" 
                     class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     @if($totalRows === 0) disabled title="Belum ada data untuk diekspor" @endif>
-                <i class="fi fi-rr-upload"></i> <span>Ekspor Data (.CSV / .XLSX)</span>
+                <i class="fi fi-rr-upload"></i> <span>Ekspor Paket (.ZIP)</span>
             </button>
 
             <!-- Reset Filter -->
@@ -227,13 +227,13 @@
 
                         <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'csv'])) }}" 
                            class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                           title="Unduh hasil pencarian dan filter ke berkas CSV">
-                            <i class="fi fi-rr-file-download text-sm"></i> <span>CSV</span>
+                           title="Unduh paket ZIP berisi data hasil pencarian (.csv) dan metadata.txt">
+                            <i class="fi fi-rr-file-download text-sm"></i> <span>ZIP (CSV)</span>
                         </a>
                         <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'xlsx'])) }}" 
                            class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                           title="Unduh hasil pencarian dan filter ke berkas Excel (.xlsx)">
-                            <i class="fi fi-rr-file-excel text-sm"></i> <span>XLSX</span>
+                           title="Unduh paket ZIP berisi data hasil pencarian (.xlsx) dan metadata.txt">
+                            <i class="fi fi-rr-file-excel text-sm"></i> <span>ZIP (Excel)</span>
                         </a>
                     </div>
                 </div>
