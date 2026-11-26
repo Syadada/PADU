@@ -147,7 +147,7 @@
                                     <div class="flex items-center justify-between gap-2">
                                         <div class="flex items-center gap-2 min-w-0">
                                             <span class="text-base shrink-0">
-                                                @if($f['extension'] === 'csv' || $f['extension'] === 'txt') <i class="fi fi-rr-file-spreadsheet text-blue-500"></i> @elseif($f['extension'] === 'xlsx' || $f['extension'] === 'xls') <i class="fi fi-rr-file-excel text-emerald-600"></i> @else <i class="fi fi-rr-folder text-amber-500"></i> @endif
+                                                @if($f['extension'] === 'csv' || $f['extension'] === 'txt') <i class="fi fi-rr-file-spreadsheet text-blue-500"></i> @elseif($f['extension'] === 'xlsx' || $f['extension'] === 'xls') <i class="fi fi-rr-file-excel text-emerald-600"></i> @elseif($f['extension'] === 'zip') <i class="fi fi-rr-box text-purple-600"></i> @else <i class="fi fi-rr-folder text-amber-500"></i> @endif
                                             </span>
                                             <strong class="text-xs font-black truncate block {{ $isActiveThisFile ? 'text-emerald-950 font-black' : 'text-slate-900' }}" title="{{ $f['name'] }}">
                                                 {{ $f['name'] }}
@@ -170,7 +170,11 @@
 
                                     <!-- Badges: Scope Set Data & Hash Kriptografis SHA-256 -->
                                     <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                        @if(!empty($f['scope_label']))
+                                        @if($f['extension'] === 'zip')
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 bg-purple-50 text-purple-700 border-purple-200">
+                                                <i class="fi fi-rr-box"></i> Arsip ZIP (Auto-Ekstrak & Latih)
+                                            </span>
+                                        @elseif(!empty($f['scope_label']))
                                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 {{ $f['scope_badge'] }}">
                                                 <i class="{{ $f['scope_icon'] }}"></i> {{ $f['scope_label'] }}
                                             </span>
@@ -213,7 +217,7 @@
                     </div>
 
                     <button type="submit" :disabled="isProcessing" class="w-full sm:w-auto px-8 py-3 rounded-xl text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 bg-emerald-600 hover:bg-emerald-700">
-                        <span x-show="!isProcessing">Mulai Impor & Injeksi Data</span>
+                        <span x-show="!isProcessing" x-text="selectedFile.toLowerCase().endsWith('.zip') ? '📦 Ekstrak & Muat Arsip ZIP' : 'Mulai Impor & Injeksi Data'">Mulai Impor & Injeksi Data</span>
                         <span x-show="isProcessing" class="flex items-center gap-2" style="display: none;">
                             <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

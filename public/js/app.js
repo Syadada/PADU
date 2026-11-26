@@ -420,6 +420,36 @@ function dtsenDataPageApp(allColKeys = [], focusColKeys = []) {
         focusCols: hasFocus ? [...focusColKeys] : [],
         allAvailableCols: [...allColKeys],
         visibleCols: initialCols,
+        trainingLoading: false,
+
+        async trainNewColumns() {
+            if (this.trainingLoading) return;
+            if (!confirm('Jalankan deteksi & pelatihan otomatis untuk kolom baru ini? Sistem akan menganalisis tipe data, sebaran nilai, dan mendaftarkannya ke kamus metadata resmi.')) {
+                return;
+            }
+            this.trainingLoading = true;
+            try {
+                const res = await fetch('/dtsen/train-active-columns', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                        'Accept': 'application/json'
+                    }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert('✅ ' + (data.message || 'Variabel baru berhasil dipelajari & didaftarkan ke kamus metadata!'));
+                    window.location.reload();
+                } else {
+                    alert('⚠️ ' + (data.message || 'Gagal melatih variabel baru.'));
+                }
+            } catch (e) {
+                alert('Terjadi kesalahan koneksi saat melatih variabel: ' + e.message);
+            } finally {
+                this.trainingLoading = false;
+            }
+        },
 
         // Atur Kolom Modal - Dropdown, Accordion & Filter State
         colModalSearch: '',

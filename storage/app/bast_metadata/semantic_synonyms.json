@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-11-26 09:02:39",
-  "total_mapped": 335,
+  "updated_at": "2026-11-26 09:42:24",
+  "total_mapped": 336,
   "labels": {
     "kode_provinsi": "Kode Provinsi",
     "provinsi": "Provinsi",
     "kode_kabupaten_kota": "Kode Kabupaten/Kota",
-    "kabupaten_kota": "Kabupaten/Kota",
+    "kabupaten_kota": "Kabupaten Kota",
     "kode_kecamatan": "Kode Kecamatan",
     "kecamatan": "Kecamatan",
     "kode_kelurahan_desa": "Kode Kelurahan/Desa",
-    "kelurahan_desa": "Kelurahan/Desa",
+    "kelurahan_desa": "Kelurahan Desa",
     "alamat": "Alamat",
     "nomor_kartu_keluarga": "Nomor Kartu Keluarga",
     "jumlah_anggota_keluarga": "Jumlah Anggota Keluarga",
@@ -336,7 +336,8 @@
     "umur": "Umur",
     "jumlah_tki_laki_laki": "Jumlah Tenaga Kerja Indonesia (TKI) Laki Laki",
     "status_bantuan_umkm": "Status Bantuan Usaha Mikro Kecil Menengah (UMKM)",
-    "tingkat_kesejahteraan_komunitas": "Tingkat Kesejahteraan Komunitas"
+    "tingkat_kesejahteraan_komunitas": "Tingkat Kesejahteraan Komunitas",
+    "r999_variabel_baru": "R999 Variabel Baru"
   },
   "synonyms": {
     "kode_provinsi": [
@@ -2818,6 +2819,13 @@
       "tingkat",
       "tingkat kesejahteraan komunitas",
       "tingkat_kesejahteraan_komunitas"
+    ],
+    "r999_variabel_baru": [
+      "baru",
+      "r999",
+      "r999 variabel baru",
+      "r999_variabel_baru",
+      "variabel"
     ]
   }
 }

@@ -10,6 +10,13 @@ class MetadataTranslatorService
     private static ?array $aliasMap = null;
     private static ?array $cachedPodesDictionary = null;
 
+    public static function clearCache(): void
+    {
+        self::$cachedDictionary = null;
+        self::$aliasMap = null;
+        self::$cachedPodesDictionary = null;
+    }
+
     /**
      * Dapatkan kamus metadata PODES 2021 resmi (853 variabel BPS)
      */

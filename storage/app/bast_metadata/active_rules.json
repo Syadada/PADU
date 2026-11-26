@@ -1,31 +1,14 @@
 {
   "metadata_info": {
-    "version": "3/2026",
-    "title": "Surat DTSEN Versi 3/2026 BPS-Bappenas [2026.07.10] B-531 01000 ES 2026.pdf",
+    "version": "Versi Revisi Terbaru",
+    "title": "Codebook kamus_metadata_tambahan.csv",
     "source": "BPS-Bappenas & PADU Dynamic Trainer",
-    "last_sync": "2026-11-26 09:02:39"
+    "last_sync": "2026-11-26 09:42:24"
   },
   "datasets": {
     "keluarga": {
       "title": "Set Data Keluarga",
       "variables": [
-        {
-          "no": 0,
-          "key": "alamat",
-          "label": "Alamat",
-          "definition": "Alamat domisili",
-          "datatype": "varchar(500)",
-          "keterangan": "alamat lengkap domisili keluarga",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": false,
-            "max_length": 500,
-            "datatype": "varchar(500)",
-            "allowed_codes": [],
-            "error_type": "Warning"
-          }
-        },
         {
           "no": 0,
           "key": "alamat_ktp",
@@ -1405,43 +1388,9 @@
         },
         {
           "no": 0,
-          "key": "kabupaten_kota",
-          "label": "Kabupaten/Kota",
-          "definition": "Nama kabupaten/kota",
-          "datatype": "varchar(100)",
-          "keterangan": "",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": false,
-            "max_length": 100,
-            "datatype": "varchar(100)",
-            "allowed_codes": [],
-            "error_type": "Warning"
-          }
-        },
-        {
-          "no": 0,
           "key": "kabupaten_kota_ktp",
           "label": "Kabupaten/Kota (KTP)",
           "definition": "Nama kabupaten/kota yang tercatat di Dukcapil",
-          "datatype": "varchar(100)",
-          "keterangan": "",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": false,
-            "max_length": 100,
-            "datatype": "varchar(100)",
-            "allowed_codes": [],
-            "error_type": "Warning"
-          }
-        },
-        {
-          "no": 0,
-          "key": "kecamatan",
-          "label": "Kecamatan",
-          "definition": "Nama kecamatan",
           "datatype": "varchar(100)",
           "keterangan": "",
           "is_new": false,
@@ -1484,23 +1433,6 @@
             "required": false,
             "max_length": 2,
             "datatype": "varchar(2)",
-            "allowed_codes": [],
-            "error_type": "Warning"
-          }
-        },
-        {
-          "no": 0,
-          "key": "kelurahan_desa",
-          "label": "Kelurahan/Desa",
-          "definition": "Nama kelurahan/desa",
-          "datatype": "varchar(100)",
-          "keterangan": "",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": false,
-            "max_length": 100,
-            "datatype": "varchar(100)",
             "allowed_codes": [],
             "error_type": "Warning"
           }
@@ -2160,25 +2092,6 @@
         },
         {
           "no": 0,
-          "key": "nomor_induk_kependudukan",
-          "label": "Nomor Induk Kependudukan",
-          "definition": "Nomor induk kependudukan yang tercatat di Dukcapil",
-          "datatype": "varchar(16)",
-          "keterangan": "16 digit nomor induk kependudukan yang tercatat di Dukcapil",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": true,
-            "max_length": 16,
-            "datatype": "varchar(16)",
-            "allowed_codes": [],
-            "error_type": "Critical",
-            "exact_length": 16,
-            "regex": "^[0-9]{16}$"
-          }
-        },
-        {
-          "no": 0,
           "key": "nomor_kartu_keluarga",
           "label": "Nomor Kartu Keluarga",
           "definition": "Nomor kartu keluarga yang tercatat di Dukcapil",
@@ -2593,23 +2506,6 @@
                 "label": "Lainnya"
               }
             ],
-            "error_type": "Warning"
-          }
-        },
-        {
-          "no": 0,
-          "key": "provinsi",
-          "label": "Provinsi",
-          "definition": "Nama provinsi",
-          "datatype": "varchar(100)",
-          "keterangan": "",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": false,
-            "max_length": 100,
-            "datatype": "varchar(100)",
-            "allowed_codes": [],
             "error_type": "Warning"
           }
         },
@@ -3036,12 +2932,28 @@
         },
         {
           "no": 0,
+          "key": "alamat",
+          "label": "Alamat",
+          "definition": "Variabel Alamat terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 25",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
+          }
+        },
+        {
+          "no": 0,
           "key": "desil",
           "label": "Desil Kesejahteraan",
           "definition": "Variabel Desil Kesejahteraan terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
           "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3059,13 +2971,13 @@
           "key": "gaji",
           "label": "Gaji",
           "definition": "Variabel Gaji terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 3",
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 1",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -3126,12 +3038,110 @@
         },
         {
           "no": 0,
+          "key": "kabupaten_kota",
+          "label": "Kabupaten Kota",
+          "definition": "Variabel Kabupaten Kota terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "integer",
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 8",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "integer",
+            "allowed_codes": [],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "kecamatan",
+          "label": "Kecamatan",
+          "definition": "Variabel Kecamatan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "10",
+                "label": "Kategori 10"
+              },
+              {
+                "code": "20",
+                "label": "Kategori 20"
+              }
+            ],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "kelurahan_desa",
+          "label": "Kelurahan Desa",
+          "definition": "Variabel Kelurahan Desa terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "int_code(7)",
+          "keterangan": "Tipe inferensi: int_code(7), Sampel unik: 7",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "int_code(7)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              }
+            ],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
           "key": "kk",
           "label": "KK",
           "definition": "Variabel KK terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(16)",
-          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 8",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 25",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3169,7 +3179,7 @@
           "label": "Nama",
           "definition": "Variabel Nama terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(100)",
-          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 3",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
@@ -3184,14 +3194,23 @@
           "key": "nama_lengkap",
           "label": "Nama Lengkap",
           "definition": "Variabel Nama Lengkap terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Ya"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -3222,7 +3241,7 @@
           "label": "NIK",
           "definition": "Variabel NIK terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(16)",
-          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 3",
+          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 25",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
@@ -3240,7 +3259,25 @@
           "label": "NO KK",
           "definition": "Variabel NO KK terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(16)",
-          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 1",
+          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 25",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(16)",
+            "allowed_codes": [],
+            "error_type": "Warning",
+            "exact_length": 16,
+            "regex": "^[0-9]{16}$"
+          }
+        },
+        {
+          "no": 0,
+          "key": "nomor_induk_kependudukan",
+          "label": "Nomor Induk Kependudukan",
+          "definition": "Variabel Nomor Induk Kependudukan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(16)",
+          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 2",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
@@ -3271,12 +3308,32 @@
         },
         {
           "no": 0,
+          "key": "provinsi",
+          "label": "Provinsi",
+          "definition": "Variabel Provinsi terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "integer",
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "integer",
+            "allowed_codes": [],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
           "key": "r101n",
           "label": "R101N - Nama Provinsi (R101N)",
           "definition": "Variabel R101N - Nama Provinsi (R101N) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(100)",
           "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 1",
-          "is_new": true,
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3291,8 +3348,8 @@
           "label": "R102N - Nama Kabupaten (R102N)",
           "definition": "Variabel R102N - Nama Kabupaten (R102N) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(100)",
-          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 6",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3307,8 +3364,8 @@
           "label": "R103N - Nama Kecamatan (R103N)",
           "definition": "Variabel R103N - Nama Kecamatan (R103N) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(100)",
-          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 25",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3323,8 +3380,8 @@
           "label": "R104N - Nama Desa (R104N)",
           "definition": "Variabel R104N - Nama Desa (R104N) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(100)",
-          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 8",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 25",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3339,8 +3396,8 @@
           "label": "R106B - Kode Desa Permendagri (R106B)",
           "definition": "Variabel R106B - Kode Desa Permendagri (R106B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 8",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3360,7 +3417,7 @@
           "definition": "Variabel R107A - Ada Wilayah Desa Dengan Batas Yang Jelas (R107A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
           "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3378,14 +3435,23 @@
           "key": "r107b",
           "label": "R107B - Ada Penduduk Yang Menetap Di Wilayah Desa (R107B)",
           "definition": "Variabel R107B - Ada Penduduk Yang Menetap Di Wilayah Desa (R107B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Ya"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -3398,14 +3464,23 @@
           "key": "r107c",
           "label": "R107C - Ada Pemerintah Desa (R107C)",
           "definition": "Variabel R107C - Ada Pemerintah Desa (R107C) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Ya"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -3419,8 +3494,8 @@
           "label": "R108C - Alamat Email Kantor Kepala Desa (R108C)",
           "definition": "Variabel R108C - Alamat Email Kantor Kepala Desa (R108C) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(100)",
-          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 8",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 25",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3463,14 +3538,23 @@
           "key": "r303a",
           "label": "R303A - Keberadaan Satuan Lingkungan Setempat Sls Di Bawah Desa Kelurahan (R303A)",
           "definition": "Variabel R303A - Keberadaan Satuan Lingkungan Setempat Sls Di Bawah Desa Kelurahan (R303A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Ya"
+              },
+              {
+                "code": "18",
+                "label": "Kategori 18"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -3485,7 +3569,7 @@
           "definition": "Variabel R303B - Banyaknya Jenjang Sls Di Bawah Desa Kelurahan (R303B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
           "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3548,14 +3632,27 @@
           "key": "r305a",
           "label": "R305A - Topografi Wilayah Desa Kelurahan (R305A)",
           "definition": "Variabel R305A - Topografi Wilayah Desa Kelurahan (R305A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -3568,13 +3665,13 @@
           "key": "r305b",
           "label": "R305B - Keberadaan Permukiman Penduduk Di Lereng Puncak (R305B)",
           "definition": "Variabel R305B - Keberadaan Permukiman Penduduk Di Lereng Puncak (R305B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -3588,14 +3685,27 @@
           "key": "r306a",
           "label": "R306A - Keberadaan Kantor Kepala Desa Lurah (R306A)",
           "definition": "Variabel R306A - Keberadaan Kantor Kepala Desa Lurah (R306A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -3608,13 +3718,13 @@
           "key": "r306b",
           "label": "R306B - Status Kantor Kepala Desa Lurah (R306B)",
           "definition": "Variabel R306B - Status Kantor Kepala Desa Lurah (R306B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 8",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -3628,13 +3738,13 @@
           "key": "r306c",
           "label": "R306C - Kondisi Kantor Kepala Desa Lurah (R306C)",
           "definition": "Variabel R306C - Kondisi Kantor Kepala Desa Lurah (R306C) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -3677,13 +3787,13 @@
           "key": "r307a",
           "label": "R307A - Kegiatan Pemerintah Desa Kelurahan Utamanya Dilaksanakan Di (R307A)",
           "definition": "Variabel R307A - Kegiatan Pemerintah Desa Kelurahan Utamanya Dilaksanakan Di (R307A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 7",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -3697,13 +3807,13 @@
           "key": "r307b1_la0",
           "label": "R307b1 La0",
           "definition": "Variabel R307b1 La0 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 6",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -3718,8 +3828,8 @@
           "label": "R307b1 LAT",
           "definition": "Variabel R307b1 LAT terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "double",
-          "keterangan": "Tipe inferensi: double, Sampel unik: 8",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: double, Sampel unik: 25",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3738,8 +3848,8 @@
           "label": "R307b1 LON",
           "definition": "Variabel R307b1 LON terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "double",
-          "keterangan": "Tipe inferensi: double, Sampel unik: 8",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: double, Sampel unik: 25",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3758,8 +3868,8 @@
           "label": "R307b2",
           "definition": "Variabel R307b2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "double",
-          "keterangan": "Tipe inferensi: double, Sampel unik: 6",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: double, Sampel unik: 25",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -3777,14 +3887,31 @@
           "key": "r308a",
           "label": "R308A - Ada Wilayah Desa Kelurahan Yang Berbatasan Langsung Dengan Laut (R308A)",
           "definition": "Variabel R308A - Ada Wilayah Desa Kelurahan Yang Berbatasan Langsung Dengan Laut (R308A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -3797,14 +3924,35 @@
           "key": "r308b1a",
           "label": "R308b1a",
           "definition": "Variabel R308b1a terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -3846,14 +3994,27 @@
           "key": "r308b1c",
           "label": "R308b1c",
           "definition": "Variabel R308b1c terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4135,13 +4296,13 @@
           "key": "r402b1",
           "label": "R402b1",
           "definition": "Variabel R402b1 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -4188,13 +4349,13 @@
           "key": "r402c",
           "label": "R402C - Keberadaan Agen Pengerahan Pmi Tki Ke Luar Negeri Di Desa Kelurahan (R402C)",
           "definition": "Variabel R402C - Keberadaan Agen Pengerahan Pmi Tki Ke Luar Negeri Di Desa Kelurahan (R402C) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -4209,8 +4370,8 @@
           "label": "R402D - Keberadaan Warga Negara Asing Wna Di Desa Kelurahan (R402D)",
           "definition": "Variabel R402D - Keberadaan Warga Negara Asing Wna Di Desa Kelurahan (R402D) terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -4228,14 +4389,31 @@
           "key": "r403a",
           "label": "R403A - Sumber Penghasilan Utama Sebagian Besar Penduduk Desa Kelurahan Berasal Dari Lapangan Usaha (R403A)",
           "definition": "Variabel R403A - Sumber Penghasilan Utama Sebagian Besar Penduduk Desa Kelurahan Berasal Dari Lapangan Usaha (R403A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4343,14 +4521,35 @@
           "key": "r403d1k2",
           "label": "R403d1k2",
           "definition": "Variabel R403d1k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4363,14 +4562,35 @@
           "key": "r403d1k3",
           "label": "R403d1k3",
           "definition": "Variabel R403d1k3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "double",
-          "keterangan": "Tipe inferensi: double, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "double",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4383,14 +4603,35 @@
           "key": "r403d2k2",
           "label": "R403d2k2",
           "definition": "Variabel R403d2k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4403,14 +4644,35 @@
           "key": "r403d2k3",
           "label": "R403d2k3",
           "definition": "Variabel R403d2k3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "double",
-          "keterangan": "Tipe inferensi: double, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "double",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4423,14 +4685,35 @@
           "key": "r501a1",
           "label": "R501a1",
           "definition": "Variabel R501a1 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 8",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4443,14 +4726,35 @@
           "key": "r501a2",
           "label": "R501a2",
           "definition": "Variabel R501a2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4463,14 +4767,35 @@
           "key": "r501b",
           "label": "R501B - Jumlah Keluarga Bukan Pengguna Listrik (R501B)",
           "definition": "Variabel R501B - Jumlah Keluarga Bukan Pengguna Listrik (R501B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4483,14 +4808,39 @@
           "key": "r501c",
           "label": "R501C - Keluarga Yang Menggunakan Lampu Tenaga Surya (R501C)",
           "definition": "Variabel R501C - Keluarga Yang Menggunakan Lampu Tenaga Surya (R501C) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(6)",
+          "keterangan": "Tipe inferensi: int_code(6), Sampel unik: 6",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(6)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4619,14 +4969,35 @@
           "key": "r503a10",
           "label": "R503a10",
           "definition": "Variabel R503a10 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4639,14 +5010,35 @@
           "key": "r503a11",
           "label": "R503a11",
           "definition": "Variabel R503a11 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4659,14 +5051,35 @@
           "key": "r503a2",
           "label": "R503a2",
           "definition": "Variabel R503a2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              },
+              {
+                "code": "10",
+                "label": "Kategori 10"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4708,14 +5121,39 @@
           "key": "r503a4",
           "label": "R503a4",
           "definition": "Variabel R503a4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(6)",
+          "keterangan": "Tipe inferensi: int_code(6), Sampel unik: 6",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(6)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4728,14 +5166,31 @@
           "key": "r503a5",
           "label": "R503a5",
           "definition": "Variabel R503a5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4748,14 +5203,27 @@
           "key": "r503a6",
           "label": "R503a6",
           "definition": "Variabel R503a6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4768,14 +5236,27 @@
           "key": "r503a7",
           "label": "R503a7",
           "definition": "Variabel R503a7 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4788,14 +5269,31 @@
           "key": "r503a8",
           "label": "R503a8",
           "definition": "Variabel R503a8 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4808,14 +5306,35 @@
           "key": "r503a9",
           "label": "R503a9",
           "definition": "Variabel R503a9 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(5)",
+          "keterangan": "Tipe inferensi: int_code(5), Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(5)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4886,14 +5405,31 @@
           "key": "r504a1",
           "label": "R504a1",
           "definition": "Variabel R504a1 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -4906,14 +5442,27 @@
           "key": "r504a2",
           "label": "R504a2",
           "definition": "Variabel R504a2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5265,14 +5814,27 @@
           "key": "r508a",
           "label": "R508A - Wilayah Desa Kelurahan Dilalui Sutet Sutt Suttas (R508A)",
           "definition": "Variabel R508A - Wilayah Desa Kelurahan Dilalui Sutet Sutt Suttas (R508A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5285,14 +5847,27 @@
           "key": "r508b",
           "label": "R508B - Jika Dilalui Sutet Sutt Suttas Keberadaan Permukiman Dibawah Sutet Sutt Suttas (R508B)",
           "definition": "Variabel R508B - Jika Dilalui Sutet Sutt Suttas Keberadaan Permukiman Dibawah Sutet Sutt Suttas (R508B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5305,14 +5880,23 @@
           "key": "r508c1",
           "label": "R508c1",
           "definition": "Variabel R508c1 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5325,14 +5909,27 @@
           "key": "r508c2",
           "label": "R508c2",
           "definition": "Variabel R508c2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5345,14 +5942,27 @@
           "key": "r508c3",
           "label": "R508c3",
           "definition": "Variabel R508c3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5365,14 +5975,23 @@
           "key": "r509ak2",
           "label": "R509ak2",
           "definition": "Variabel R509ak2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5385,14 +6004,23 @@
           "key": "r509ak3",
           "label": "R509ak3",
           "definition": "Variabel R509ak3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5405,14 +6033,27 @@
           "key": "r509ak4",
           "label": "R509ak4",
           "definition": "Variabel R509ak4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5425,14 +6066,23 @@
           "key": "r509ak5",
           "label": "R509ak5",
           "definition": "Variabel R509ak5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5445,14 +6095,27 @@
           "key": "r509b10k2",
           "label": "R509b10k2",
           "definition": "Variabel R509b10k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "9",
+                "label": "Kategori 9"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5465,14 +6128,31 @@
           "key": "r509b10k4",
           "label": "R509b10k4",
           "definition": "Variabel R509b10k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "9",
+                "label": "Kategori 9"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5485,14 +6165,23 @@
           "key": "r509b10k5",
           "label": "R509b10k5",
           "definition": "Variabel R509b10k5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5505,14 +6194,23 @@
           "key": "r509b1k2",
           "label": "R509b1k2",
           "definition": "Variabel R509b1k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5554,14 +6252,23 @@
           "key": "r509b1k4",
           "label": "R509b1k4",
           "definition": "Variabel R509b1k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5574,14 +6281,27 @@
           "key": "r509b1k5",
           "label": "R509b1k5",
           "definition": "Variabel R509b1k5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5594,14 +6314,23 @@
           "key": "r509b2k2",
           "label": "R509b2k2",
           "definition": "Variabel R509b2k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5643,14 +6372,39 @@
           "key": "r509b2k4",
           "label": "R509b2k4",
           "definition": "Variabel R509b2k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(6)",
+          "keterangan": "Tipe inferensi: int_code(6), Sampel unik: 6",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(6)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              },
+              {
+                "code": "22",
+                "label": "Kategori 22"
+              },
+              {
+                "code": "23",
+                "label": "Kategori 23"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5664,8 +6418,8 @@
           "label": "R509b2k5",
           "definition": "Variabel R509b2k5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 6",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -5684,8 +6438,8 @@
           "label": "R509b3k2",
           "definition": "Variabel R509b3k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -5733,8 +6487,8 @@
           "label": "R509b3k4",
           "definition": "Variabel R509b3k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -5752,14 +6506,27 @@
           "key": "r509b3k5",
           "label": "R509b3k5",
           "definition": "Variabel R509b3k5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5772,14 +6539,27 @@
           "key": "r509b4k2",
           "label": "R509b4k2",
           "definition": "Variabel R509b4k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5792,14 +6572,27 @@
           "key": "r509b4k3",
           "label": "R509b4k3",
           "definition": "Variabel R509b4k3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5812,14 +6605,23 @@
           "key": "r509b4k4",
           "label": "R509b4k4",
           "definition": "Variabel R509b4k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5861,14 +6663,23 @@
           "key": "r509b5k2",
           "label": "R509b5k2",
           "definition": "Variabel R509b5k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5881,14 +6692,27 @@
           "key": "r509b5k3",
           "label": "R509b5k3",
           "definition": "Variabel R509b5k3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5901,14 +6725,27 @@
           "key": "r509b5k4",
           "label": "R509b5k4",
           "definition": "Variabel R509b5k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5921,14 +6758,27 @@
           "key": "r509b5k5",
           "label": "R509b5k5",
           "definition": "Variabel R509b5k5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -5999,14 +6849,31 @@
           "key": "r509b6k4",
           "label": "R509b6k4",
           "definition": "Variabel R509b6k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6048,14 +6915,23 @@
           "key": "r509b7k2",
           "label": "R509b7k2",
           "definition": "Variabel R509b7k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6068,14 +6944,27 @@
           "key": "r509b7k3",
           "label": "R509b7k3",
           "definition": "Variabel R509b7k3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6088,14 +6977,27 @@
           "key": "r509b7k4",
           "label": "R509b7k4",
           "definition": "Variabel R509b7k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6108,14 +7010,27 @@
           "key": "r509b8k2",
           "label": "R509b8k2",
           "definition": "Variabel R509b8k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6128,14 +7043,27 @@
           "key": "r509b8k3",
           "label": "R509b8k3",
           "definition": "Variabel R509b8k3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6148,14 +7076,27 @@
           "key": "r509b8k4",
           "label": "R509b8k4",
           "definition": "Variabel R509b8k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "9",
+                "label": "Kategori 9"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6168,14 +7109,31 @@
           "key": "r509b8k5",
           "label": "R509b8k5",
           "definition": "Variabel R509b8k5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "9",
+                "label": "Kategori 9"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6188,14 +7146,23 @@
           "key": "r509b9k2",
           "label": "R509b9k2",
           "definition": "Variabel R509b9k2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6208,14 +7175,27 @@
           "key": "r509b9k4",
           "label": "R509b9k4",
           "definition": "Variabel R509b9k4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6228,14 +7208,31 @@
           "key": "r509b9k5",
           "label": "R509b9k5",
           "definition": "Variabel R509b9k5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(4)",
+          "keterangan": "Tipe inferensi: int_code(4), Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(4)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "9",
+                "label": "Kategori 9"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6322,14 +7319,23 @@
           "key": "r510b2",
           "label": "R510b2",
           "definition": "Variabel R510b2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 7",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6342,14 +7348,23 @@
           "key": "r510b3",
           "label": "R510b3",
           "definition": "Variabel R510b3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 6",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6362,14 +7377,23 @@
           "key": "r510c1",
           "label": "R510c1",
           "definition": "Variabel R510c1 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6383,8 +7407,8 @@
           "label": "R510c2a",
           "definition": "Variabel R510c2a terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -6402,13 +7426,13 @@
           "key": "r510c2b",
           "label": "R510c2b",
           "definition": "Variabel R510c2b terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -6422,14 +7446,23 @@
           "key": "r510c2c",
           "label": "R510c2c",
           "definition": "Variabel R510c2c terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "0",
+                "label": "Kategori 0"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6443,8 +7476,8 @@
           "label": "R510c3",
           "definition": "Variabel R510c3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -6495,13 +7528,13 @@
           "key": "r511b",
           "label": "R511B - Jumlah Embung Di Desa Kelurahan (R511B)",
           "definition": "Variabel R511B - Jumlah Embung Di Desa Kelurahan (R511B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -6515,13 +7548,13 @@
           "key": "r512a",
           "label": "R512A - Keberadaan Permukiman Kumuh (R512A)",
           "definition": "Variabel R512A - Keberadaan Permukiman Kumuh (R512A) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -6536,8 +7569,8 @@
           "label": "R512b1",
           "definition": "Variabel R512b1 terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 6",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -6555,13 +7588,13 @@
           "key": "r512b2",
           "label": "R512b2",
           "definition": "Variabel R512b2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 6",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -6575,13 +7608,13 @@
           "key": "r512b3",
           "label": "R512b3",
           "definition": "Variabel R512b3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 5",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -6595,13 +7628,13 @@
           "key": "r513ak2",
           "label": "R513ak2",
           "definition": "Variabel R513ak2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 4",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "double",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -6615,14 +7648,27 @@
           "key": "r513ak3",
           "label": "R513ak3",
           "definition": "Variabel R513ak3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6635,14 +7681,27 @@
           "key": "r513ak4",
           "label": "R513ak4",
           "definition": "Variabel R513ak4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6655,14 +7714,27 @@
           "key": "r513bk2",
           "label": "R513bk2",
           "definition": "Variabel R513bk2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(3)",
+          "keterangan": "Tipe inferensi: int_code(3), Sampel unik: 3",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(3)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6675,14 +7747,23 @@
           "key": "r513bk3",
           "label": "R513bk3",
           "definition": "Variabel R513bk3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "2",
+                "label": "Tidak"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -6697,7 +7778,7 @@
           "definition": "Variabel R513bk4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
           "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -6715,19 +7796,15 @@
           "key": "r513ck2",
           "label": "R513ck2",
           "definition": "Variabel R513ck2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -6735,19 +7812,15 @@
           "key": "r513ck3",
           "label": "R513ck3",
           "definition": "Variabel R513ck3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -6755,19 +7828,15 @@
           "key": "r513ck4",
           "label": "R513ck4",
           "definition": "Variabel R513ck4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -6804,19 +7873,15 @@
           "key": "r514b",
           "label": "R514B - Pengolahan Daur Ulang Sampah Reuse Recycle Oleh Masyarakat Desa Kelurahan (R514B)",
           "definition": "Variabel R514B - Pengolahan Daur Ulang Sampah Reuse Recycle Oleh Masyarakat Desa Kelurahan (R514B) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -6882,19 +7947,15 @@
           "key": "r601ak2",
           "label": "R601ak2",
           "definition": "Variabel R601ak2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -6902,19 +7963,15 @@
           "key": "r601ak3",
           "label": "R601ak3",
           "definition": "Variabel R601ak3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -6922,19 +7979,15 @@
           "key": "r601ak4",
           "label": "R601ak4",
           "definition": "Variabel R601ak4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -6942,19 +7995,15 @@
           "key": "r601ak5",
           "label": "R601ak5",
           "definition": "Variabel R601ak5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -6962,19 +8011,15 @@
           "key": "r601ak6",
           "label": "R601ak6",
           "definition": "Variabel R601ak6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7044,19 +8089,15 @@
           "key": "r601bk4",
           "label": "R601bk4",
           "definition": "Variabel R601bk4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7093,19 +8134,15 @@
           "key": "r601bk6",
           "label": "R601bk6",
           "definition": "Variabel R601bk6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7113,19 +8150,15 @@
           "key": "r601ck2",
           "label": "R601ck2",
           "definition": "Variabel R601ck2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7133,19 +8166,15 @@
           "key": "r601ck3",
           "label": "R601ck3",
           "definition": "Variabel R601ck3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7153,19 +8182,15 @@
           "key": "r601ck4",
           "label": "R601ck4",
           "definition": "Variabel R601ck4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7173,19 +8198,15 @@
           "key": "r601ck5",
           "label": "R601ck5",
           "definition": "Variabel R601ck5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7193,19 +8214,15 @@
           "key": "r601ck6",
           "label": "R601ck6",
           "definition": "Variabel R601ck6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7275,19 +8292,15 @@
           "key": "r601dk4",
           "label": "R601dk4",
           "definition": "Variabel R601dk4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7328,19 +8341,15 @@
           "key": "r601dk6",
           "label": "R601dk6",
           "definition": "Variabel R601dk6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7348,19 +8357,15 @@
           "key": "r601ek2",
           "label": "R601ek2",
           "definition": "Variabel R601ek2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7368,19 +8373,15 @@
           "key": "r601ek3",
           "label": "R601ek3",
           "definition": "Variabel R601ek3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7388,19 +8389,15 @@
           "key": "r601ek4",
           "label": "R601ek4",
           "definition": "Variabel R601ek4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7408,19 +8405,15 @@
           "key": "r601ek5",
           "label": "R601ek5",
           "definition": "Variabel R601ek5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7428,19 +8421,15 @@
           "key": "r601ek6",
           "label": "R601ek6",
           "definition": "Variabel R601ek6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7506,19 +8495,15 @@
           "key": "r601fk4",
           "label": "R601fk4",
           "definition": "Variabel R601fk4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7526,19 +8511,15 @@
           "key": "r601fk5",
           "label": "R601fk5",
           "definition": "Variabel R601fk5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7546,19 +8527,15 @@
           "key": "r601fk6",
           "label": "R601fk6",
           "definition": "Variabel R601fk6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7624,19 +8601,15 @@
           "key": "r601gk4",
           "label": "R601gk4",
           "definition": "Variabel R601gk4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7644,19 +8617,15 @@
           "key": "r601gk5",
           "label": "R601gk5",
           "definition": "Variabel R601gk5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7664,19 +8633,15 @@
           "key": "r601gk6",
           "label": "R601gk6",
           "definition": "Variabel R601gk6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7684,19 +8649,15 @@
           "key": "r601hk2",
           "label": "R601hk2",
           "definition": "Variabel R601hk2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7704,19 +8665,15 @@
           "key": "r601hk3",
           "label": "R601hk3",
           "definition": "Variabel R601hk3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7724,19 +8681,15 @@
           "key": "r601hk4",
           "label": "R601hk4",
           "definition": "Variabel R601hk4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7744,19 +8697,15 @@
           "key": "r601hk5",
           "label": "R601hk5",
           "definition": "Variabel R601hk5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7764,19 +8713,15 @@
           "key": "r601hk6",
           "label": "R601hk6",
           "definition": "Variabel R601hk6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7784,19 +8729,15 @@
           "key": "r601ik2",
           "label": "R601ik2",
           "definition": "Variabel R601ik2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7804,19 +8745,15 @@
           "key": "r601ik3",
           "label": "R601ik3",
           "definition": "Variabel R601ik3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7824,19 +8761,15 @@
           "key": "r601ik4",
           "label": "R601ik4",
           "definition": "Variabel R601ik4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7844,19 +8777,15 @@
           "key": "r601ik5",
           "label": "R601ik5",
           "definition": "Variabel R601ik5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7864,19 +8793,15 @@
           "key": "r601ik6",
           "label": "R601ik6",
           "definition": "Variabel R601ik6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7884,19 +8809,15 @@
           "key": "r601jk2",
           "label": "R601jk2",
           "definition": "Variabel R601jk2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7904,19 +8825,15 @@
           "key": "r601jk3",
           "label": "R601jk3",
           "definition": "Variabel R601jk3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7924,19 +8841,15 @@
           "key": "r601jk4",
           "label": "R601jk4",
           "definition": "Variabel R601jk4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7944,19 +8857,15 @@
           "key": "r601jk5",
           "label": "R601jk5",
           "definition": "Variabel R601jk5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7964,19 +8873,15 @@
           "key": "r601jk6",
           "label": "R601jk6",
           "definition": "Variabel R601jk6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -7984,19 +8889,15 @@
           "key": "r601kk2",
           "label": "R601kk2",
           "definition": "Variabel R601kk2 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -8004,19 +8905,15 @@
           "key": "r601kk3",
           "label": "R601kk3",
           "definition": "Variabel R601kk3 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -8024,19 +8921,15 @@
           "key": "r601kk4",
           "label": "R601kk4",
           "definition": "Variabel R601kk4 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -8044,19 +8937,15 @@
           "key": "r601kk5",
           "label": "R601kk5",
           "definition": "Variabel R601kk5 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -8064,19 +8953,15 @@
           "key": "r601kk6",
           "label": "R601kk6",
           "definition": "Variabel R601kk6 terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -8084,19 +8969,15 @@
           "key": "r602",
           "label": "R602 - Jumlah Penduduk Yang Terdampak Bencana Tahun 2020 (R602)",
           "definition": "Variabel R602 - Jumlah Penduduk Yang Terdampak Bencana Tahun 2020 (R602) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 7",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -8104,19 +8985,15 @@
           "key": "r603",
           "label": "R603 - Luas Areal Pertanian Yang Terdampak Rusak Tahun 2020 (R603)",
           "definition": "Variabel R603 - Luas Areal Pertanian Yang Terdampak Rusak Tahun 2020 (R603) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "double",
-          "keterangan": "Tipe inferensi: double, Sampel unik: 3",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "double",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -8182,19 +9059,15 @@
           "key": "r604c",
           "label": "R604C - Perlengkapan Keselamatan Perahu Karet Tenda Masker Dll (R604C)",
           "definition": "Variabel R604C - Perlengkapan Keselamatan Perahu Karet Tenda Masker Dll (R604C) terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -8231,9 +9104,25 @@
           "key": "r604e",
           "label": "R604E - Pembuatan Perawatan Atau Normalisasi Sungai Kanal Tanggul Parit Drainase Waduk Pantai Dll Selama 3 Tahun Terakhir (R604E)",
           "definition": "Variabel R604E - Pembuatan Perawatan Atau Normalisasi Sungai Kanal Tanggul Parit Drainase Waduk Pantai Dll Selama 3 Tahun Terakhir (R604E) terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 0",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
+          }
+        },
+        {
+          "no": 0,
+          "key": "r999_variabel_baru",
+          "label": "R999 Variabel Baru",
+          "definition": "Variabel R999 Variabel Baru terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -8314,14 +9203,23 @@
           "key": "status_daerah",
           "label": "Status Daerah",
           "definition": "Variabel Status Daerah terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Ya"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -8334,14 +9232,23 @@
           "key": "status_pemerintahan_desa",
           "label": "Status Pemerintahan Desa",
           "definition": "Variabel Status Pemerintahan Desa terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "datatype": "int_code(2)",
+          "keterangan": "Tipe inferensi: int_code(2), Sampel unik: 2",
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
-            "allowed_codes": [],
+            "datatype": "int_code(2)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Ya"
+              },
+              {
+                "code": "2",
+                "label": "Tidak"
+              }
+            ],
             "error_type": "Warning",
             "range": [
               0,
@@ -8385,7 +9292,7 @@
           "definition": "Variabel Umur terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
           "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-          "is_new": true,
+          "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
@@ -8401,9 +9308,9 @@
       ]
     }
   },
-  "total_variables": 335,
-  "total_keluarga_vars": 96,
+  "total_variables": 336,
+  "total_keluarga_vars": 90,
   "total_anggota_vars": 0,
-  "total_extra_vars": 239,
-  "parsed_at": "2026-11-26 09:02:39"
+  "total_extra_vars": 246,
+  "parsed_at": "2026-11-26 09:42:24"
 }

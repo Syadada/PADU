@@ -1,6 +1,6 @@
 {
     "version": "2.5",
-    "updated_at": "2026-11-26 09:02:55",
+    "updated_at": "2026-11-26 09:41:55",
     "users_count": 1,
     "users": [
         {
@@ -8,10 +8,10 @@
             "name": "PADU",
             "email": "padu@local.id",
             "email_verified_at": null,
-            "password": "$2y$12$bk8aZc.Bir00kvmj5APq3ubx2i/trAmAUnkDDGeemHDKfc8RMEtS.",
+            "password": "$2y$12$CPiorOZNuv4hx1b5XKMFbOzHpIWH36hwc1LxbKKIYlAyBbqbVwAkm",
             "remember_token": null,
             "created_at": "2026-11-23 21:30:35",
-            "updated_at": "2026-11-24 12:31:04",
+            "updated_at": "2026-11-26 09:27:34",
             "role": "superadmin",
             "first_login": 0,
             "failed_login_attempts": 0,

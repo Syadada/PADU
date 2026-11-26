@@ -7,6 +7,58 @@
 </script>
 <div class="space-y-6" x-data="dtsenDataPageApp(window.PADU_ALL_COL_KEYS, window.PADU_FOCUS_COLS)">
     
+    <!-- BAR PENGALIH & PEMBACA DATASET LANGSUNG (TERMASUK EKSTRAKSI OTOMATIS ARSIP ZIP) -->
+    <div class="p-3.5 sm:p-4 bg-slate-50 border border-slate-200/90 rounded-2xl flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-2xs">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-100/90 text-blue-900 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shrink-0">
+                <i class="fi fi-rr-database"></i> Dataset Aktif
+            </span>
+            <div class="text-xs font-bold text-slate-700 truncate max-w-xs" title="{{ $activeDatasetFile ?? 'Belum ada dataset yang dimuat' }}">
+                <span class="font-mono text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200 inline-block truncate max-w-full">
+                    {{ $activeDatasetFile ?? 'Belum Dimuat' }}
+                </span>
+            </div>
+            @if(!empty($srcDtsenFiles) && count($srcDtsenFiles) > 0)
+                <form action="{{ route('dtsen.import-local') }}" method="POST" class="inline-flex items-center gap-1.5" id="quickDatasetForm">
+                    @csrf
+                    <select name="selected_file" 
+                            onchange="if(confirm('Muat dataset ini ke Data Master? (Jika berkas ZIP, sistem akan otomatis mengekstrak & melatih metadata)')) { this.form.submit(); }"
+                            aria-label="Pilih Dataset dari src-dtsen" 
+                            class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs cursor-pointer outline-none focus:border-blue-500 shadow-2xs transition-all">
+                        <option value="" disabled {{ empty($activeDatasetFile) ? 'selected' : '' }}>-- Ganti Dataset dari src-dtsen/ --</option>
+                        @foreach($srcDtsenFiles as $f)
+                            <option value="{{ $f['name'] }}" {{ ($activeDatasetFile ?? '') === $f['name'] ? 'selected' : '' }}>
+                                {{ $f['extension'] === 'zip' ? '📦 [ZIP] ' : '📄 ' }}{{ $f['name'] }} ({{ $f['size_formatted'] }})
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <!-- Form Upload Berkas Cepat (CSV, XLSX, ZIP) Langsung di Halaman Ini -->
+            <form action="{{ route('dtsen.upload') }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center" id="quickUploadForm">
+                @csrf
+                <input type="hidden" name="source" value="data">
+                <input type="file" name="dataset_file" id="quickFileInput" class="hidden" accept=".csv,.xlsx,.xls,.dbf,.zip" onchange="if(this.files[0]) { document.getElementById('quickUploadForm').submit(); }">
+                <button type="button" 
+                        onclick="document.getElementById('quickFileInput').click()" 
+                        class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                        title="Unggah berkas CSV, Excel, atau ZIP. Sistem akan otomatis mengekstrak ZIP dan memuat dataset langsung!">
+                    <i class="fi fi-rr-cloud-upload text-sm"></i>
+                    <span>Unggah Berkas / Arsip (.ZIP)</span>
+                </button>
+            </form>
+
+            <a href="{{ route('dtsen.files') }}" 
+               class="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 shadow-2xs transition-all flex items-center gap-1"
+               title="Buka Manajemen Berkas Lengkap di Folder src-dtsen/">
+                <i class="fi fi-rr-folder"></i> <span>Folder src-dtsen</span>
+            </a>
+        </div>
+    </div>
+
     <!-- Header Banner Modul -->
     <div class="p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
         <div class="flex flex-wrap items-center gap-2">
@@ -67,17 +119,46 @@
 
     @if(($totalSystemRows ?? $totalRows) === 0)
         <!-- Keadaan Kosong (Belum Ada Data) -->
-        <div class="p-12 bg-white rounded-2xl border-2 border-dashed border-slate-200 text-center space-y-4">
-            <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mx-auto font-bold shadow-xs"><i class="fi fi-rr-folder"></i></div>
-            <div class="space-y-1">
-                <h3 class="font-extrabold text-slate-900 text-base">Belum Ada Dataset yang Dimuat</h3>
-                <p class="text-xs text-slate-500 max-w-md mx-auto">
-                    Silakan buka menu <strong><i class="fi fi-rr-folder"></i> 1. DATA</strong> di sidebar kiri untuk memilih dan mengimpor file CSV/Excel dari folder <code>src-dtsen/</code>.
+        <div class="p-8 sm:p-12 bg-white rounded-2xl border-2 border-dashed border-slate-300 text-center space-y-5">
+            <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mx-auto font-bold shadow-xs">
+                <i class="fi fi-rr-folder-open"></i>
+            </div>
+            <div class="space-y-1.5 max-w-lg mx-auto">
+                <h3 class="font-extrabold text-slate-900 text-lg">Belum Ada Dataset yang Dimuat ke Sistem</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Pilih berkas yang sudah ada di folder <code class="font-mono bg-slate-100 text-blue-700 px-1.5 py-0.5 rounded border border-slate-200">src-dtsen/</code> atau unggah langsung berkas dataset/arsip <strong>.ZIP</strong> baru di bawah. Sistem akan otomatis mengekstrak berkas, melatih kamus variabel, dan memuat tabel seketika!
                 </p>
             </div>
-            <div class="pt-2">
-                <a href="{{ route('dtsen.files') }}" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all inline-flex items-center gap-2 cursor-pointer">
-                    <i class="fi fi-rr-bolt"></i> <span>Buka 1. DATA</span>
+
+            @if(!empty($srcDtsenFiles) && count($srcDtsenFiles) > 0)
+                <div class="max-w-md mx-auto p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3 text-left">
+                    <label class="block text-xs font-black text-slate-800 uppercase tracking-wider">
+                        <i class="fi fi-rr-database text-blue-600"></i> Pilih Berkas dari folder src-dtsen/ ({{ count($srcDtsenFiles) }} Berkas Tersedia):
+                    </label>
+                    <form action="{{ route('dtsen.import-local') }}" method="POST" class="space-y-2.5">
+                        @csrf
+                        <select name="selected_file" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs">
+                            @foreach($srcDtsenFiles as $f)
+                                <option value="{{ $f['name'] }}">
+                                    {{ $f['extension'] === 'zip' ? '📦 [ZIP] ' : '📄 ' }}{{ $f['name'] }} ({{ $f['size_formatted'] }})
+                                </option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fi fi-rr-bolt"></i> <span>Muat Dataset Terpilih Langsung</span>
+                        </button>
+                    </form>
+                </div>
+            @endif
+
+            <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+                <button type="button" 
+                        onclick="document.getElementById('quickFileInput').click()" 
+                        class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md transition-all inline-flex items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-cloud-upload"></i> <span>Unggah Berkas Baru (.CSV, .XLSX, .ZIP)</span>
+                </button>
+                <a href="{{ route('dtsen.files') }}" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-300 shadow-xs transition-all inline-flex items-center gap-2 cursor-pointer">
+                    <i class="fi fi-rr-folder"></i> <span>Buka Manajemen Berkas 1. DATA</span>
                 </a>
             </div>
         </div>
@@ -1496,6 +1577,46 @@
                     </tbody>
                 </table>
             </div>
+
+            <!-- FALLBACK CARD UNTUK VARIABEL BARU YANG BELUM TERLATIH -->
+            @if(!empty($untrainedColumns) && count($untrainedColumns) > 0)
+                <div class="mt-4 p-4 sm:p-5 bg-amber-50/70 border border-amber-200/90 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-2xs">
+                    <div class="space-y-1.5 flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-black shrink-0">
+                                <i class="fi fi-rr-triangle-warning"></i>
+                            </span>
+                            <h4 class="text-xs sm:text-sm font-extrabold text-amber-950 tracking-tight">
+                                Variabel Baru Terdeteksi (Fallback Kolom): Ditemukan {{ count($untrainedColumns) }} Kolom Belum Terlatih
+                            </h4>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-200/90 text-amber-900 text-[10px] font-black uppercase tracking-wider">
+                                {{ count($untrainedColumns) }} Kolom Baru
+                            </span>
+                        </div>
+                        <p class="text-xs text-amber-800 leading-relaxed">
+                            Kolom-kolom berikut belum terdaftar pada kamus metadata resmi BAST/PODES. Sistem saat ini menampilkan label cadangan (<em>fallback</em>) dari nama berkas asli. Anda dapat melatih dan mendaftarkannya ke kamus sistem secara otomatis dengan 1-klik di samping.
+                        </p>
+                        <div class="flex flex-wrap gap-1.5 pt-1 max-h-28 overflow-y-auto pr-1">
+                            @foreach($untrainedColumns as $uKey => $uLabel)
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-900 text-[11px] font-mono shadow-2xs">
+                                    <span class="font-bold text-amber-700">{{ $uKey }}</span>
+                                    <span class="text-slate-300 font-sans">&bull;</span>
+                                    <span class="text-slate-600 font-sans truncate max-w-[200px]" title="{{ $uLabel }}">{{ $uLabel }}</span>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="shrink-0 w-full md:w-auto">
+                        <button type="button" 
+                                @click="trainNewColumns()" 
+                                :disabled="trainingLoading"
+                                class="w-full md:w-auto px-4 py-2.5 bg-amber-700 hover:bg-amber-800 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+                            <i class="fi" :class="trainingLoading ? 'fi-rr-spinner animate-spin' : 'fi-rr-bolt'"></i>
+                            <span x-text="trainingLoading ? 'Mempelajari Variabel...' : '⚡ Pelajari & Daftarkan Variabel Baru Ini'"></span>
+                        </button>
+                    </div>
+                </div>
+            @endif
 
             <!-- PAGINATION -->
             <div class="flex flex-col lg:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-200/80">

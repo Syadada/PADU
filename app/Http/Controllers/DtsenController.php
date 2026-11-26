@@ -344,6 +344,7 @@ class DtsenController extends Controller
 
         if ($totalSystemRows === 0) {
             $activeColumnsMap = [];
+            $untrainedColumns = [];
         } else {
             $masterDict = self::getAllOfficialVariables();
             $duckDbCols = $duckPageData['db_columns'] ?? session('uploaded_headers', []);
@@ -361,6 +362,7 @@ class DtsenController extends Controller
                 'kd_prov_nama', 'kd_kab_nama', 'kd_kec_nama', 'kd_desa_nama'
             ];
             $activeColumnsMap = [];
+            $untrainedColumns = [];
 
             if (!empty($duckDbCols)) {
                 foreach ($duckDbCols as $k => $v) {
@@ -377,6 +379,8 @@ class DtsenController extends Controller
                         } else {
                             $label = (is_string($v) && !is_numeric($k) && !empty($v)) ? $v : ucwords(str_replace(['_', '-'], ' ', $colKey));
                             $activeColumnsMap[$colKey] = $label ?: "Kolom " . $colKey;
+                            // Variabel belum terdaftar di kamus resmi BAST/PODES (perlu dilatih)
+                            $untrainedColumns[$colKey] = $activeColumnsMap[$colKey];
                         }
                     }
                 }
@@ -800,7 +804,8 @@ class DtsenController extends Controller
             'activeKeluargaCols',
             'activeExtraCols',
             'isPodesDataset',
-            'podesCategoryGroups'
+            'podesCategoryGroups',
+            'untrainedColumns'
         );
 
         return $viewData;
@@ -1170,8 +1175,30 @@ class DtsenController extends Controller
             $shaShort = !empty($dupCheck['sha256']) ? substr($dupCheck['sha256'], 0, 12) : '';
 
             $file->move($srcDtsenDir, $safeName);
+            $savedFullPath = $srcDtsenDir . DIRECTORY_SEPARATOR . $safeName;
 
             $userName = \Illuminate\Support\Facades\Auth::check() ? \Illuminate\Support\Facades\Auth::user()->name : 'Pengguna';
+
+            // Jika berkas yang diunggah berformat ZIP, ekstrak langsung ke src-dtsen, latih codebook, dan muat dataset utama!
+            if ($ext === 'zip') {
+                $zipMsg = null;
+                $zipRes = $this->processZipArchive($savedFullPath, $zipMsg);
+
+                \App\Services\AuditLogger::log(
+                    'DATASET_ZIP_UPLOADED_EXTRACTED',
+                    "Pengguna '{$userName}' mengunggah & mengekstrak arsip ZIP '{$safeName}' ({$zipRes['extracted_count']} berkas) ke folder src-dtsen/.",
+                    'SUCCESS'
+                );
+
+                \App\Services\TransactionLogger::record(
+                    'EKSTRAK_ZIP_DATASET',
+                    "Unggah & ekstraksi otomatis ZIP: '{$safeName}'",
+                    ['berkas' => $safeName, 'hasil' => $zipRes]
+                );
+
+                $redirectRoute = ($request->input('source') === 'data') ? 'dtsen.data' : 'dtsen.data';
+                return redirect()->route($redirectRoute)->with('success', "Arsip ZIP '{$safeName}' berhasil diunggah & langsung diekstrak ke src-dtsen/! {$zipMsg}");
+            }
 
             if (!empty($dupCheck['is_duplicate'])) {
                 \App\Services\AuditLogger::log(
@@ -1180,7 +1207,8 @@ class DtsenController extends Controller
                     'WARNING'
                 );
 
-                return redirect()->route('dtsen.files')->with('warning', "Peringatan Duplikasi: Berkas '{$safeName}' berhasil disimpan, namun terdeteksi memiliki isi identik (SHA-256: {$shaShort}...) dengan berkas '{$dupCheck['matching_file']}' yang sudah ada di folder src-dtsen/.");
+                $redirectRoute = ($request->input('source') === 'data') ? 'dtsen.data' : 'dtsen.files';
+                return redirect()->route($redirectRoute)->with('warning', "Peringatan Duplikasi: Berkas '{$safeName}' berhasil disimpan, namun terdeteksi memiliki isi identik (SHA-256: {$shaShort}...) dengan berkas '{$dupCheck['matching_file']}' yang sudah ada di folder src-dtsen/.");
             }
 
             \App\Services\AuditLogger::log(
@@ -1199,9 +1227,215 @@ class DtsenController extends Controller
                 gc_collect_cycles();
             }
 
-            return redirect()->route('dtsen.files')->with('success', "Berkas '{$safeName}' (SHA-256: {$shaShort}...) berhasil disimpan ke folder src-dtsen/ dan siap untuk diproses!");
+            $redirectRoute = ($request->input('source') === 'data') ? 'dtsen.data' : 'dtsen.files';
+            return redirect()->route($redirectRoute)->with('success', "Berkas '{$safeName}' (SHA-256: {$shaShort}...) berhasil disimpan ke folder src-dtsen/ dan siap untuk diproses!");
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal mengunggah berkas: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Ekstraksi & Pemrosesan Otomatis Paket Arsip ZIP ke src-dtsen/
+     * - Mengekstrak seluruh berkas data (CSV, XLSX, XLS, DBF)
+     * - Mendeteksi & melatih metadata BAST/PODES otomatis jika ada berkas codebook
+     * - Memuat dataset data utama langsung ke Data Master tanpa perlu kerja dua kali
+     */
+    public function processZipArchive(string $zipPath, ?string &$message = null): array
+    {
+        if (!class_exists('ZipArchive')) {
+            $message = 'Ekstensi PHP ZipArchive tidak aktif pada server ini.';
+            return ['success' => false, 'message' => $message];
+        }
+
+        $zip = new \ZipArchive();
+        $res = $zip->open($zipPath);
+        if ($res !== true) {
+            $message = "Gagal membuka arsip ZIP (Kode status: {$res}).";
+            return ['success' => false, 'message' => $message];
+        }
+
+        $srcDtsenDir = base_path('src-dtsen');
+        if (!is_dir($srcDtsenDir)) {
+            @mkdir($srcDtsenDir, 0777, true);
+        }
+
+        $extractedFiles = [];
+        $dataFiles = [];
+        $codebookFiles = [];
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            $entryName = $stat['name'] ?? '';
+
+            // Abaikan folder, file macOS __MACOSX, dan file tersembunyi
+            if (empty($entryName) || str_ends_with($entryName, '/') || str_starts_with($entryName, '__MACOSX') || str_contains($entryName, '/.') || str_starts_with($entryName, '.')) {
+                continue;
+            }
+
+            // Keamanan zip-slip: buang traversal
+            $cleanName = basename($entryName);
+            if (empty($cleanName) || $cleanName === '.' || $cleanName === '..') {
+                continue;
+            }
+            $cleanName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '_', $cleanName);
+
+            $ext = strtolower(pathinfo($cleanName, PATHINFO_EXTENSION));
+            $targetExtractedPath = $srcDtsenDir . DIRECTORY_SEPARATOR . $cleanName;
+
+            // Ekstrak isi file
+            $stream = $zip->getStream($entryName);
+            if ($stream) {
+                file_put_contents($targetExtractedPath, stream_get_contents($stream));
+                fclose($stream);
+                $extractedFiles[] = $cleanName;
+
+                // Deteksi file kamus/metadata
+                $lowerName = strtolower($cleanName);
+                if (
+                    str_contains($lowerName, 'variabel') || 
+                    str_contains($lowerName, 'metadata') || 
+                    str_contains($lowerName, 'codebook') || 
+                    str_contains($lowerName, 'kamus') ||
+                    str_contains($lowerName, 'katalog')
+                ) {
+                    $codebookFiles[] = $targetExtractedPath;
+                } elseif (in_array($ext, ['csv', 'xlsx', 'xls', 'dbf', 'txt'])) {
+                    $dataFiles[] = $targetExtractedPath;
+                }
+            }
+        }
+        $zip->close();
+
+        if (empty($extractedFiles)) {
+            $message = 'Arsip ZIP kosong atau tidak memuat berkas yang valid.';
+            return ['success' => false, 'message' => $message];
+        }
+
+        // 1. Latih Metadata Otomatis jika terdapat berkas codebook/kamus
+        $trainedCount = 0;
+        $pyBin = $this->getPythonBinary();
+        $trainerScript = base_path('scratch/metadata_trainer.py');
+
+        if (!empty($codebookFiles) && file_exists($trainerScript) && $pyBin) {
+            foreach ($codebookFiles as $cbPath) {
+                $cmd = "{$pyBin} " . escapeshellarg($trainerScript) . " " . escapeshellarg($cbPath) . " 2>&1";
+                @shell_exec($cmd);
+                $trainedCount++;
+            }
+            \App\Services\MetadataTranslatorService::clearCache();
+        }
+
+        // 2. Tentukan berkas data utama yang akan langsung dimuat
+        $primaryDataPath = null;
+        if (!empty($dataFiles)) {
+            // Urutkan prioritas: prefer CSV > XLSX > XLS > DBF
+            usort($dataFiles, function($a, $b) {
+                $extA = strtolower(pathinfo($a, PATHINFO_EXTENSION));
+                $extB = strtolower(pathinfo($b, PATHINFO_EXTENSION));
+                $scoreA = ($extA === 'csv') ? 10 : (($extA === 'xlsx') ? 8 : 5);
+                $scoreB = ($extB === 'csv') ? 10 : (($extB === 'xlsx') ? 8 : 5);
+                return $scoreB <=> $scoreA;
+            });
+            $primaryDataPath = $dataFiles[0];
+        }
+
+        $primaryName = $primaryDataPath ? basename($primaryDataPath) : null;
+        $loadedRows = 0;
+
+        // 3. Muat berkas utama langsung ke DuckDB jika ada data
+        if ($primaryDataPath && file_exists($primaryDataPath)) {
+            $ext = strtolower(pathinfo($primaryDataPath, PATHINFO_EXTENSION));
+            $fSize = filesize($primaryDataPath);
+            
+            if (in_array($ext, ['csv', 'txt', 'dbf']) && $pyBin) {
+                $fastScript = base_path('scratch/fast_import.py');
+                $dbPath = database_path('database.sqlite');
+                if (file_exists($fastScript)) {
+                    $cmd = "{$pyBin} " . escapeshellarg($fastScript) . " " . escapeshellarg($primaryDataPath) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($primaryName) . " 2>&1";
+                    $out = @shell_exec($cmd);
+                    if ($out && str_contains($out, '[SUCCESS]')) {
+                        $this->processImportOutput($out, $primaryName, $fSize);
+                        if (preg_match('/Impor\s+([0-9.,]+)\s+baris/', $out, $matches)) {
+                            $loadedRows = (int)str_replace(['.', ','], '', $matches[1]);
+                        }
+                    }
+                }
+            } else {
+                try {
+                    $res = \App\Services\DtsenImportService::parseAndImportFile($primaryDataPath, $ext, $primaryName, $fSize);
+                    $loadedRows = $res['total_rows'] ?? 0;
+                    session(['active_dataset_file' => $primaryName]);
+                    \Illuminate\Support\Facades\Cache::forever('active_dataset_file', $primaryName);
+                    @file_put_contents(database_path('active_dataset.json'), json_encode([
+                        'active_dataset_file' => $primaryName,
+                        'total_rows' => $loadedRows,
+                        'imported_at' => date('Y-m-d H:i:s')
+                    ]));
+                } catch (\Throwable $e) {}
+            }
+        }
+
+        $detailMsg = count($extractedFiles) . " berkas diekstrak ke folder src-dtsen/.";
+        if ($trainedCount > 0) {
+            $detailMsg .= " {$trainedCount} berkas kamus metadata otomatis dilatih.";
+        }
+        if ($primaryName) {
+            $detailMsg .= " Dataset '{$primaryName}' langsung dimuat ke Data Master (" . number_format($loadedRows) . " baris).";
+        }
+
+        $message = $detailMsg;
+        return [
+            'success' => true,
+            'extracted_count' => count($extractedFiles),
+            'extracted_files' => $extractedFiles,
+            'data_files' => array_map('basename', $dataFiles),
+            'codebook_files' => array_map('basename', $codebookFiles),
+            'primary_file' => $primaryName,
+            'loaded_rows' => $loadedRows,
+            'message' => $detailMsg,
+        ];
+    }
+
+    /**
+     * Pelajari dan Daftarkan Variabel Baru dari Dataset Aktif ke Kamus Metadata Resmi
+     */
+    public function trainActiveColumns(Request $request)
+    {
+        try {
+            $pyBin = $this->getPythonBinary();
+            $trainerScript = base_path('scratch/metadata_trainer.py');
+            if (!$pyBin || !file_exists($trainerScript)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Python atau script metadata_trainer.py tidak ditemukan di server.'
+                ], 500);
+            }
+
+            // Jalankan deteksi & pelatihan otomatis via DuckDB dataset aktif
+            $cmd = "{$pyBin} " . escapeshellarg($trainerScript) . " --scan-duckdb 2>&1";
+            $output = shell_exec($cmd);
+
+            // Bersihkan cache translator agar label baru langsung terbaca di sistem
+            \App\Services\MetadataTranslatorService::clearCache();
+
+            // Ambil statistik terkini
+            $statsCmd = "{$pyBin} " . escapeshellarg($trainerScript) . " --stats 2>&1";
+            $statsOut = shell_exec($statsCmd);
+            $stats = @json_decode($statsOut, true) ?? [];
+
+            self::logActivity('SUCCESS', "Melatih & mendaftarkan variabel baru dari dataset aktif ke kamus metadata.");
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Seluruh variabel baru berhasil dipelajari, diklasifikasikan, dan didaftarkan ke kamus metadata!',
+                'output' => $output,
+                'stats' => $stats
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal melatih variabel: ' . $e->getMessage()
+            ], 500);
         }
     }
 
@@ -1457,6 +1691,30 @@ class DtsenController extends Controller
         $fileSize = filesize($fullPath);
 
         self::logActivity('INFO', "Memulai pemrosesan & injeksi dataset 'src-dtsen/{$fileName}' (" . DtsenImportService::formatBytes($fileSize) . ")...");
+
+        // Jika berkas adalah arsip .ZIP, ekstrak langsung ke src-dtsen, latih codebook, dan muat dataset utama!
+        if ($extension === 'zip') {
+            $zipMsg = null;
+            $zipRes = $this->processZipArchive($fullPath, $zipMsg);
+            if ($zipRes['success']) {
+                self::logActivity('SUCCESS', $zipMsg);
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => $zipMsg,
+                        'data' => $zipRes
+                    ]);
+                }
+                return redirect()->route('dtsen.data')->with('success', $zipMsg);
+            } else {
+                $errMsg = "Gagal mengekstrak berkas ZIP '{$fileName}': " . ($zipMsg ?: 'Terjadi kesalahan tidak terduga.');
+                self::logActivity('ERROR', $errMsg);
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => $errMsg], 500);
+                }
+                return redirect()->route('dtsen.data')->with('error', $errMsg);
+            }
+        }
 
         // Jika file CSV/TXT/DBF, gunakan High-Speed Python Engine jika ada, atau fallback ke PHP
         $pyBin = $this->getPythonBinary();
