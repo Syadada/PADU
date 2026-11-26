@@ -41,11 +41,11 @@
             <form action="{{ route('dtsen.upload') }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center" id="quickUploadForm">
                 @csrf
                 <input type="hidden" name="source" value="data">
-                <input type="file" name="dataset_file" id="quickFileInput" class="hidden" accept=".csv,.xlsx,.xls,.dbf,.zip" onchange="if(this.files[0]) { document.getElementById('quickUploadForm').submit(); }">
+                <input type="file" name="dataset_file" id="quickFileInput" class="hidden" accept=".csv,.xlsx,.xls,.parquet,.pq,.json,.jsonl,.ndjson,.tsv,.txt,.dat,.ods,.dbf,.zip" onchange="if(this.files[0]) { document.getElementById('quickUploadForm').submit(); }">
                 <button type="button" 
                         onclick="document.getElementById('quickFileInput').click()" 
                         class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-                        title="Unggah berkas CSV, Excel, atau ZIP. Sistem akan otomatis mengekstrak ZIP dan memuat dataset langsung!">
+                        title="Unggah berkas CSV, Excel, Parquet, JSON, TSV, ODS, DBF, atau ZIP. Sistem akan otomatis melatih variabel baru & mengekstrak ZIP langsung!">
                     <i class="fi fi-rr-cloud-upload text-sm"></i>
                     <span>Unggah Berkas / Arsip (.ZIP)</span>
                 </button>
@@ -84,19 +84,24 @@
                 <i class="fi fi-rr-settings-sliders"></i> <span>Atur Kolom (<span x-text="visibleCols.length"></span>/{{ count($activeColumnsMap) }})</span>
             </button>
             
-            <!-- Unduh Hasil Pencarian (.CSV) -->
-            <a href="{{ route('dtsen.export-search', request()->all()) }}" 
-               class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            <!-- Unduh Hasil Pencarian (.CSV & .XLSX) -->
+            <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'csv'])) }}" 
+               class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                title="Unduh hasil pencarian dan filter ke berkas CSV">
-                <i class="fi fi-rr-file-download text-sm"></i> <span>Unduh Hasil (.CSV)</span>
+                <i class="fi fi-rr-file-download text-sm"></i> <span>Unduh CSV</span>
+            </a>
+            <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'xlsx'])) }}" 
+               class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+               title="Unduh hasil pencarian dan filter ke berkas Excel (.xlsx)">
+                <i class="fi fi-rr-file-excel text-sm"></i> <span>Unduh Excel</span>
             </a>
 
-            <!-- Ekspor Data Modal Trigger (.ZIP) -->
+            <!-- Ekspor Data Modal Trigger (.CSV / .XLSX) -->
             <button type="button" 
                     @click="showExportModal = true" 
                     class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     @if($totalRows === 0) disabled title="Belum ada data untuk diekspor" @endif>
-                <i class="fi fi-rr-upload"></i> <span>Ekspor Paket (.ZIP)</span>
+                <i class="fi fi-rr-upload"></i> <span>Ekspor Data (.CSV / .XLSX)</span>
             </button>
 
             <!-- Reset Filter -->
@@ -220,10 +225,15 @@
                             @endif
                         </button>
 
-                        <a href="{{ route('dtsen.export-search', request()->all()) }}" 
-                           class="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'csv'])) }}" 
+                           class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                            title="Unduh hasil pencarian dan filter ke berkas CSV">
-                            <i class="fi fi-rr-file-download text-sm"></i> <span>Unduh CSV</span>
+                            <i class="fi fi-rr-file-download text-sm"></i> <span>CSV</span>
+                        </a>
+                        <a href="{{ route('dtsen.export-search', array_merge(request()->all(), ['format' => 'xlsx'])) }}" 
+                           class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                           title="Unduh hasil pencarian dan filter ke berkas Excel (.xlsx)">
+                            <i class="fi fi-rr-file-excel text-sm"></i> <span>XLSX</span>
                         </a>
                     </div>
                 </div>

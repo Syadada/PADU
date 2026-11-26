@@ -1,5 +1,38 @@
 [
   {
+    "timestamp": "2026-11-26 09:57:07",
+    "event_type": "duckdb_scan",
+    "source_file": "_temp_scan_1795661827.duckdb",
+    "new_variables_count": 2,
+    "updated_count": 1,
+    "sample_new_keys": [
+      "indeks_kemiskinan_ekstrem",
+      "status_bantuan_pkh"
+    ]
+  },
+  {
+    "timestamp": "2026-11-26 09:57:07",
+    "event_type": "duckdb_scan",
+    "source_file": "_temp_scan_1795661827.duckdb",
+    "new_variables_count": 2,
+    "updated_count": 1,
+    "sample_new_keys": [
+      "status_imigran_ilegal",
+      "sektor_pekerjaan"
+    ]
+  },
+  {
+    "timestamp": "2026-11-26 09:57:07",
+    "event_type": "duckdb_scan",
+    "source_file": "_temp_scan_1795661827.duckdb",
+    "new_variables_count": 2,
+    "updated_count": 1,
+    "sample_new_keys": [
+      "upah_tki_luar_negeri",
+      "kabupaten_tujuan"
+    ]
+  },
+  {
     "timestamp": "2026-11-26 09:42:24",
     "event_type": "duckdb_scan",
     "source_file": "dataset.duckdb",

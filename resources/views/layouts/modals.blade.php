@@ -50,11 +50,11 @@
 
             <!-- 2. Format File -->
             <div class="space-y-1.5 pt-2 border-t border-slate-100">
-                <div class="text-xs font-bold text-slate-800 uppercase">2. Format Berkas Paket (.ZIP)</div>
+                <div class="text-xs font-bold text-slate-800 uppercase">2. Format Berkas Ekspor (.CSV / .XLSX)</div>
                 <div class="grid grid-cols-2 gap-3">
                     <label for="export_format_xlsx" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 cursor-pointer flex flex-col items-center justify-center text-center">
                         <input type="radio" id="export_format_xlsx" name="format" value="xlsx" aria-label="Format Excel Terbaru (.xlsx)" checked class="mb-1 accent-emerald-600">
-                        <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5"><i class="fi fi-rr-file-excel text-emerald-600"></i> Excel Terbaru (.xlsx)</span>
+                        <span class="text-xs font-bold text-slate-900 flex items-center gap-1.5"><i class="fi fi-rr-file-excel text-emerald-600"></i> Excel (.xlsx)</span>
                     </label>
                     <label for="export_format_csv" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 cursor-pointer flex flex-col items-center justify-center text-center">
                         <input type="radio" id="export_format_csv" name="format" value="csv" aria-label="Format CSV File (.csv)" class="mb-1 accent-blue-600">
@@ -64,7 +64,7 @@
             </div>
 
             <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-900 space-y-1">
-                <p><i class="fi fi-rr-folder"></i> <strong>Lokasi Hasil Ekspor:</strong> Paket berkas (.ZIP) akan diekspor & disimpan langsung di folder <code class="text-blue-900 font-mono font-bold">src-export/</code> di root project.</p>
+                <p><i class="fi fi-rr-folder"></i> <strong>Lokasi Hasil Ekspor:</strong> Berkas (.csv atau .xlsx) akan diekspor & disimpan langsung di folder <code class="text-blue-900 font-mono font-bold">src-export/</code> di root project.</p>
             </div>
 
             <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">

@@ -1,7 +1,7 @@
 {
   "registry_version": "2.0",
-  "last_updated": "2026-11-26 09:42:24",
-  "total_variables": 336,
+  "last_updated": "2026-11-26 09:57:07",
+  "total_variables": 342,
   "variables": {
     "kode_provinsi": {
       "key": "kode_provinsi",
@@ -2928,8 +2928,8 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
-      "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:41:58"
+      "learned_from": "_temp_scan_1795661827.duckdb",
+      "learned_at": "2026-11-26 09:57:07"
     },
     "tanggal_lahir": {
       "key": "tanggal_lahir",
@@ -17040,6 +17040,219 @@
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
       "learned_at": "2026-11-26 09:41:58"
+    },
+    "upah_tki_luar_negeri": {
+      "key": "upah_tki_luar_negeri",
+      "label": "Upah Tenaga Kerja Indonesia (TKI) Luar Negeri",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Upah Tenaga Kerja Indonesia (TKI) Luar Negeri terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "double",
+      "keterangan": "Tipe inferensi: double, Sampel unik: 2",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "double",
+        "allowed_codes": [],
+        "error_type": "Warning",
+        "range": [
+          0,
+          999999999
+        ]
+      },
+      "synonyms": [
+        "gaji",
+        "income",
+        "indonesia",
+        "kerja",
+        "luar",
+        "migran",
+        "negeri",
+        "pekerja luar negeri",
+        "pendapatan",
+        "penghasilan",
+        "salary",
+        "tenaga",
+        "tenaga kerja",
+        "tenaga kerja indonesia (tki)",
+        "tki",
+        "tkw",
+        "upah",
+        "upah_tki_luar_negeri"
+      ],
+      "raw_aliases": [
+        "upah_tki_luar_negeri",
+        "upah_tki_luar_negeri"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "learned_from": "_temp_scan_1795661827.duckdb",
+      "learned_at": "2026-11-26 09:57:07"
+    },
+    "kabupaten_tujuan": {
+      "key": "kabupaten_tujuan",
+      "label": "Kabupaten Tujuan",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Kabupaten Tujuan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "varchar(100)",
+        "allowed_codes": [],
+        "error_type": "Warning"
+      },
+      "synonyms": [
+        "kabupaten",
+        "kabupaten_tujuan",
+        "tujuan"
+      ],
+      "raw_aliases": [
+        "kabupaten_tujuan",
+        "kabupaten_tujuan"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "learned_from": "_temp_scan_1795661827.duckdb",
+      "learned_at": "2026-11-26 09:57:07"
+    },
+    "status_imigran_ilegal": {
+      "key": "status_imigran_ilegal",
+      "label": "Status Imigran Ilegal",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Status Imigran Ilegal terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 1",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "varchar(100)",
+        "allowed_codes": [],
+        "error_type": "Warning"
+      },
+      "synonyms": [
+        "ilegal",
+        "imigran",
+        "migran",
+        "pekerja luar negeri",
+        "status",
+        "status_imigran_ilegal",
+        "tenaga kerja",
+        "tki",
+        "tkw"
+      ],
+      "raw_aliases": [
+        "status_imigran_ilegal",
+        "status_imigran_ilegal"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "learned_from": "_temp_scan_1795661827.duckdb",
+      "learned_at": "2026-11-26 09:57:07"
+    },
+    "sektor_pekerjaan": {
+      "key": "sektor_pekerjaan",
+      "label": "Sektor Pekerjaan",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Sektor Pekerjaan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "varchar(100)",
+        "allowed_codes": [],
+        "error_type": "Warning"
+      },
+      "synonyms": [
+        "bekerja",
+        "buruh",
+        "omzet",
+        "pekerjaan",
+        "profesi",
+        "sektor",
+        "sektor_pekerjaan",
+        "tani",
+        "usaha"
+      ],
+      "raw_aliases": [
+        "sektor_pekerjaan",
+        "sektor_pekerjaan"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "learned_from": "_temp_scan_1795661827.duckdb",
+      "learned_at": "2026-11-26 09:57:07"
+    },
+    "indeks_kemiskinan_ekstrem": {
+      "key": "indeks_kemiskinan_ekstrem",
+      "label": "Indeks Kemiskinan Ekstrem",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Indeks Kemiskinan Ekstrem terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "double",
+      "keterangan": "Tipe inferensi: double, Sampel unik: 2",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "double",
+        "allowed_codes": [],
+        "error_type": "Warning",
+        "range": [
+          0,
+          999999999
+        ]
+      },
+      "synonyms": [
+        "ekstrem",
+        "indeks",
+        "indeks_kemiskinan_ekstrem",
+        "kemiskinan"
+      ],
+      "raw_aliases": [
+        "indeks_kemiskinan_ekstrem",
+        "indeks_kemiskinan_ekstrem"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "learned_from": "_temp_scan_1795661827.duckdb",
+      "learned_at": "2026-11-26 09:57:07"
+    },
+    "status_bantuan_pkh": {
+      "key": "status_bantuan_pkh",
+      "label": "Status Bantuan Program Keluarga Harapan (PKH)",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Status Bantuan Program Keluarga Harapan (PKH) terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "varchar(100)",
+        "allowed_codes": [],
+        "error_type": "Warning"
+      },
+      "synonyms": [
+        "bansos",
+        "bantuan",
+        "blt",
+        "bpnt",
+        "harapan",
+        "keluarga",
+        "pkh",
+        "program",
+        "program keluarga harapan (pkh)",
+        "sembako",
+        "status",
+        "status_bantuan_pkh"
+      ],
+      "raw_aliases": [
+        "status_bantuan_pkh",
+        "status_bantuan_pkh"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "learned_from": "_temp_scan_1795661827.duckdb",
+      "learned_at": "2026-11-26 09:57:07"
     }
   },
   "sources": {},

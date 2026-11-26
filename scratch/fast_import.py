@@ -312,8 +312,31 @@ def sanitize_csv_file(src_path, dst_path, delimiter, encoding):
                 writer.writerow(row)
     return raw_cols
 
+def convert_excel_to_temp_csv(excel_path):
+    import openpyxl
+    temp_csv = os.path.join(os.path.dirname(excel_path), f"_temp_xlsx_{int(time.time())}.csv")
+    wb = openpyxl.load_workbook(excel_path, read_only=True, data_only=True)
+    ws = wb.active
+    with open(temp_csv, 'w', encoding='utf-8', newline='') as f:
+        writer = csv.writer(f)
+        for row in ws.iter_rows(values_only=True):
+            if any(row):
+                writer.writerow([str(c) if c is not None else '' for c in row])
+    wb.close()
+    return temp_csv
+
 def resolve_csv_source(con, csv_path):
     csv_escaped = csv_path.replace('\\', '/')
+    c_lower = csv_path.lower()
+
+    if c_lower.endswith(('.parquet', '.pq')):
+        cols = [c[0] for c in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{csv_escaped}') LIMIT 1;").fetchall()]
+        return f"read_parquet('{csv_escaped}')", cols, None
+
+    if c_lower.endswith(('.json', '.jsonl', '.ndjson')):
+        cols = [c[0] for c in con.execute(f"DESCRIBE SELECT * FROM read_json_auto('{csv_escaped}') LIMIT 1;").fetchall()]
+        return f"read_json_auto('{csv_escaped}')", cols, None
+
     best_delim, used_enc = detect_csv_specs(csv_path)
 
     escaped_delim = "\\t" if best_delim == "\t" else best_delim
@@ -354,8 +377,10 @@ def run_fast_import(input_path, db_path, original_file_name=None):
         original_file_name = os.path.basename(input_path)
     dbf_cleanup = None
 
-    is_ods = is_ods_source(input_path) or original_file_name.lower().endswith('.ods')
-    is_dbf = not is_ods and (original_file_name.lower().endswith('.dbf') or input_path.lower().endswith('.dbf') or is_dbf_file(input_path))
+    f_lower = (original_file_name or input_path).lower()
+    is_ods = is_ods_source(input_path) or f_lower.endswith('.ods')
+    is_dbf = not is_ods and (f_lower.endswith('.dbf') or is_dbf_file(input_path))
+    is_excel = not is_ods and not is_dbf and f_lower.endswith(('.xlsx', '.xlsm', '.xls'))
 
     if is_ods:
         update_progress(10, "Membaca & mengonversi tabel OpenDocument (ODS / content.xml)...", start_time)
@@ -376,6 +401,16 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             dbf_cleanup = temp_csv
         except Exception as e_dbf:
             print(f"[ERROR] Gagal membaca berkas DBF: {e_dbf}", flush=True)
+            sys.exit(1)
+    elif is_excel:
+        update_progress(10, "Membaca & mengonversi tabel Excel (XLSX / XLS)...", start_time)
+        print(f"[*] Mendeteksi format Excel: Mengonversi {original_file_name} ke CSV...", flush=True)
+        try:
+            temp_csv = convert_excel_to_temp_csv(input_path)
+            csv_path = temp_csv
+            dbf_cleanup = temp_csv
+        except Exception as e_xl:
+            print(f"[ERROR] Gagal membaca berkas Excel: {e_xl}", flush=True)
             sys.exit(1)
     else:
         csv_path = input_path

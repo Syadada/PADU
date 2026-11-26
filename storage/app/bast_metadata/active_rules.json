@@ -3,7 +3,7 @@
     "version": "Versi Revisi Terbaru",
     "title": "Codebook kamus_metadata_tambahan.csv",
     "source": "BPS-Bappenas & PADU Dynamic Trainer",
-    "last_sync": "2026-11-26 09:42:24"
+    "last_sync": "2026-11-26 09:57:07"
   },
   "datasets": {
     "keluarga": {
@@ -2988,6 +2988,26 @@
         },
         {
           "no": 0,
+          "key": "indeks_kemiskinan_ekstrem",
+          "label": "Indeks Kemiskinan Ekstrem",
+          "definition": "Variabel Indeks Kemiskinan Ekstrem terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 2",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "double",
+            "allowed_codes": [],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
           "key": "jumlah_record",
           "label": "Nama Set Data",
           "definition": "",
@@ -3054,6 +3074,22 @@
               0,
               999999999
             ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "kabupaten_tujuan",
+          "label": "Kabupaten Tujuan",
+          "definition": "Variabel Kabupaten Tujuan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
           }
         },
         {
@@ -9137,6 +9173,22 @@
         },
         {
           "no": 0,
+          "key": "sektor_pekerjaan",
+          "label": "Sektor Pekerjaan",
+          "definition": "Variabel Sektor Pekerjaan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
+          }
+        },
+        {
+          "no": 0,
           "key": "set_data_anggota_keluarga",
           "label": "anggota_keluarga_dtsen",
           "definition": "",
@@ -9164,6 +9216,22 @@
           "rules": {
             "required": false,
             "max_length": 100,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
+          }
+        },
+        {
+          "no": 0,
+          "key": "status_bantuan_pkh",
+          "label": "Status Bantuan Program Keluarga Harapan (PKH)",
+          "definition": "Variabel Status Bantuan Program Keluarga Harapan (PKH) terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
             "datatype": "varchar(100)",
             "allowed_codes": [],
             "error_type": "Warning"
@@ -9225,6 +9293,22 @@
               0,
               999999999
             ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "status_imigran_ilegal",
+          "label": "Status Imigran Ilegal",
+          "definition": "Variabel Status Imigran Ilegal terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 1",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
           }
         },
         {
@@ -9304,13 +9388,33 @@
               999999999
             ]
           }
+        },
+        {
+          "no": 0,
+          "key": "upah_tki_luar_negeri",
+          "label": "Upah Tenaga Kerja Indonesia (TKI) Luar Negeri",
+          "definition": "Variabel Upah Tenaga Kerja Indonesia (TKI) Luar Negeri terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 2",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "double",
+            "allowed_codes": [],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
         }
       ]
     }
   },
-  "total_variables": 336,
+  "total_variables": 342,
   "total_keluarga_vars": 90,
   "total_anggota_vars": 0,
-  "total_extra_vars": 246,
-  "parsed_at": "2026-11-26 09:42:24"
+  "total_extra_vars": 252,
+  "parsed_at": "2026-11-26 09:57:07"
 }

@@ -844,13 +844,16 @@ class DtsenController extends Controller
         $bulkField = trim($request->input('bulk_field', 'nik'));
         $qualityStatus = $request->input('quality_status', 'semua');
         $orderBy = $request->input('order_by', 'id_desc');
+        $format = strtolower(trim($request->input('format', 'csv')));
+        $isExcel = in_array($format, ['xlsx', 'xls', 'excel']);
+        $fileExt = $isExcel ? 'xlsx' : 'csv';
 
         $srcExportDir = base_path('src-export');
         if (!file_exists($srcExportDir)) {
             @mkdir($srcExportDir, 0777, true);
         }
 
-        $fileName = 'Hasil_Pencarian_DTSEN_' . date('Ymd_His') . '.csv';
+        $fileName = 'Hasil_Pencarian_DTSEN_' . date('Ymd_His') . '.' . $fileExt;
         $exportPath = $srcExportDir . DIRECTORY_SEPARATOR . $fileName;
 
         $exportResult = $this->runDuckDbQuery('export_search_csv', [
@@ -875,6 +878,7 @@ class DtsenController extends Controller
                 "Ekspor hasil pencarian berhasil disimpan: 'src-export/{$fileName}'",
                 [
                     'berkas' => $fileName,
+                    'format' => strtoupper($fileExt),
                     'ukuran' => number_format($fileSize) . ' bytes',
                     'kata_kunci' => $search ?: '(Semua data terfilter)',
                     'urutan' => $orderBy,
@@ -885,6 +889,10 @@ class DtsenController extends Controller
                 gc_collect_cycles();
             }
 
+            $contentType = $isExcel
+                ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                : 'text/csv; charset=UTF-8';
+
             return response()->streamDownload(function () use ($exportPath) {
                 $stream = fopen($exportPath, 'rb');
                 if ($stream) {
@@ -892,7 +900,7 @@ class DtsenController extends Controller
                     fclose($stream);
                 }
             }, $fileName, [
-                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Type' => $contentType,
                 'Content-Length' => $fileSize,
             ]);
         }
@@ -1149,9 +1157,10 @@ class DtsenController extends Controller
             $file = $request->file('dataset_file');
             $originalName = $file->getClientOriginalName();
             $ext = strtolower($file->getClientOriginalExtension());
+            $allowedExtensions = ['csv', 'xlsx', 'xls', 'dbf', 'zip', 'parquet', 'pq', 'json', 'jsonl', 'ndjson', 'tsv', 'txt', 'dat', 'ods'];
 
-            if (!in_array($ext, ['csv', 'xlsx', 'xls', 'dbf', 'zip'])) {
-                return back()->with('error', 'Format berkas tidak didukung. Harap unggah berkas CSV, XLSX, XLS, DBF, atau ZIP.');
+            if (!in_array($ext, $allowedExtensions)) {
+                return back()->with('error', 'Format berkas tidak didukung. Harap unggah berkas CSV, Excel (XLSX/XLS), Parquet, JSON, TSV, DBF, ODS, atau ZIP.');
             }
 
             $srcDtsenDir = base_path('src-dtsen');
@@ -1299,7 +1308,7 @@ class DtsenController extends Controller
                     str_contains($lowerName, 'katalog')
                 ) {
                     $codebookFiles[] = $targetExtractedPath;
-                } elseif (in_array($ext, ['csv', 'xlsx', 'xls', 'dbf', 'txt'])) {
+                } elseif (in_array($ext, ['csv', 'xlsx', 'xls', 'dbf', 'txt', 'parquet', 'pq', 'json', 'jsonl', 'ndjson', 'tsv', 'dat', 'ods'])) {
                     $dataFiles[] = $targetExtractedPath;
                 }
             }
@@ -1328,12 +1337,13 @@ class DtsenController extends Controller
         // 2. Tentukan berkas data utama yang akan langsung dimuat
         $primaryDataPath = null;
         if (!empty($dataFiles)) {
-            // Urutkan prioritas: prefer CSV > XLSX > XLS > DBF
+            // Urutkan prioritas berkas dataset
             usort($dataFiles, function($a, $b) {
                 $extA = strtolower(pathinfo($a, PATHINFO_EXTENSION));
                 $extB = strtolower(pathinfo($b, PATHINFO_EXTENSION));
-                $scoreA = ($extA === 'csv') ? 10 : (($extA === 'xlsx') ? 8 : 5);
-                $scoreB = ($extB === 'csv') ? 10 : (($extB === 'xlsx') ? 8 : 5);
+                $priority = ['csv' => 10, 'xlsx' => 9, 'parquet' => 8, 'pq' => 8, 'json' => 7, 'jsonl' => 7, 'tsv' => 6, 'xls' => 5, 'dbf' => 4, 'ods' => 3, 'txt' => 2, 'dat' => 1];
+                $scoreA = $priority[$extA] ?? 0;
+                $scoreB = $priority[$extB] ?? 0;
                 return $scoreB <=> $scoreA;
             });
             $primaryDataPath = $dataFiles[0];
@@ -1342,12 +1352,20 @@ class DtsenController extends Controller
         $primaryName = $primaryDataPath ? basename($primaryDataPath) : null;
         $loadedRows = 0;
 
+        // Otomatis latih profil variabel baru dari berkas dataset utama sebelum diimpor
+        if ($primaryDataPath && file_exists($primaryDataPath) && $trainerScript && file_exists($trainerScript) && $pyBin) {
+            $profileCmd = "{$pyBin} -c " . escapeshellarg("import sys; sys.path.append('scratch'); from metadata_trainer import profile_and_learn_columns_from_dataset_file; profile_and_learn_columns_from_dataset_file(r'{$primaryDataPath}')") . " 2>&1";
+            @shell_exec($profileCmd);
+            \App\Services\MetadataTranslatorService::clearCache();
+        }
+
         // 3. Muat berkas utama langsung ke DuckDB jika ada data
         if ($primaryDataPath && file_exists($primaryDataPath)) {
             $ext = strtolower(pathinfo($primaryDataPath, PATHINFO_EXTENSION));
             $fSize = filesize($primaryDataPath);
+            $fastImportExts = ['csv', 'txt', 'dbf', 'parquet', 'pq', 'json', 'jsonl', 'ndjson', 'tsv', 'dat', 'ods', 'xlsx', 'xls', 'xlsm'];
             
-            if (in_array($ext, ['csv', 'txt', 'dbf']) && $pyBin) {
+            if (in_array($ext, $fastImportExts) && $pyBin) {
                 $fastScript = base_path('scratch/fast_import.py');
                 $dbPath = database_path('database.sqlite');
                 if (file_exists($fastScript)) {
@@ -1804,25 +1822,24 @@ class DtsenController extends Controller
     }
 
     /**
-     * Export Data Bundle (.ZIP Paket Multi-File: Data Utama + Metadata.txt + Audit Logs, Lalu Reset Sistem)
-     */
-    /**
-     * Export Data Bundle (.ZIP Paket Multi-File ke Folder src-export/ via High-Speed Python Engine)
+     * Export Data DTSEN (.CSV / .XLSX Langsung ke Folder src-export/ via High-Speed Python Engine)
      */
     public function exportCsv(Request $request)
     {
         set_time_limit(0);
         ini_set('memory_limit', '1024M');
         $mode = $request->input('mode', 'as_is');
+        $format = strtolower($request->input('format', 'xlsx'));
         $filters = [
             'search' => trim($request->input('search', '')),
             'desil' => $request->input('desil', 'semua'),
             'jenis_kelamin' => $request->input('jenis_kelamin', 'semua'),
             'quality_status' => $request->input('quality_status', 'semua'),
+            'format' => $format,
         ];
         $paramsJson = json_encode($filters);
 
-        self::logActivity('INFO', "Memulai ekspor berkas paket (.ZIP) mode '{$mode}' ke folder src-export/...");
+        self::logActivity('INFO', "Memulai ekspor berkas data mode '{$mode}' format '{$format}' ke folder src-export/...");
 
         $pyScript = base_path('scratch/fast_export.py');
         $dbPath = database_path('database.sqlite');
@@ -1840,18 +1857,18 @@ class DtsenController extends Controller
             $elapsedT = round(microtime(true) - $startT, 2);
 
             if (str_contains($output, '[EXPORT_SUCCESS]')) {
-                $zipName = '';
+                $exportedFile = '';
                 $rowCountStr = '';
                 $sizeStr = '';
 
                 if (preg_match('/\[EXPORT_SUCCESS\]\s*([^\s|]+)\s*\|\s*([^\s|]+)\s*\|\s*([^\s|]+)/', $output, $matches)) {
-                    $zipName = trim($matches[1]);
+                    $exportedFile = trim($matches[1]);
                     $rowCountStr = trim($matches[2]);
                     $sizeStr = trim($matches[3]);
                 }
 
-                $zipInfo = !empty($zipName) ? " ke 'src-export/{$zipName}' ({$sizeStr})" : "";
-                $succMsg = "🟢 Data ({$rowCountStr} baris) selesai diekspor{$zipInfo} dalam {$elapsedT} detik.";
+                $fileInfo = !empty($exportedFile) ? " ke 'src-export/{$exportedFile}' ({$sizeStr})" : "";
+                $succMsg = "🟢 Data ({$rowCountStr} baris) selesai diekspor{$fileInfo} dalam {$elapsedT} detik.";
                 self::logActivity('SUCCESS', $succMsg);
                 return redirect()->route('dtsen.index')->with('success', $succMsg);
             } else {

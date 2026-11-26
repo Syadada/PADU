@@ -2,7 +2,7 @@ import sys
 import os
 import json
 import time
-import zipfile
+import csv
 import duckdb
 from datetime import datetime
 
@@ -25,6 +25,14 @@ def run_fast_export(db_path, export_dir, mode="as_is", params_json="{}"):
         filters = json.loads(params_json) if isinstance(params_json, str) else params_json
     except Exception:
         filters = {}
+
+    format_ext = filters.get('format', 'csv').lower().strip()
+    if format_ext in ('excel', 'xlsx', 'xls'):
+        is_excel = True
+        file_ext = 'xlsx'
+    else:
+        is_excel = False
+        file_ext = 'csv'
 
     cols_info = con.execute("DESCRIBE SELECT * FROM individus;").fetchall()
     avail_cols = {r[0].lower(): r[0] for r in cols_info}
@@ -83,7 +91,7 @@ def run_fast_export(db_path, export_dir, mode="as_is", params_json="{}"):
         print(f"[EXPORT_SUCCESS] {file_name} | {total_exported:,} baris | {csv_size_mb} | {elapsed:.2f} detik", flush=True)
         return
 
-    # MODE 2 & 3: BUNDLE MULTI-FILE (.ZIP = CSV + METADATA.TXT)
+    # MODE 2 & 3: DIRECT EXPORT (CSV / XLSX TANPA ZIP)
     where_clauses = []
     
     search = filters.get('search', '').strip()
@@ -101,74 +109,45 @@ def run_fast_export(db_path, export_dir, mode="as_is", params_json="{}"):
 
     where_str = (" WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
 
-    file1_name = f"data_dtsen_{mode}_{timestamp}.csv"
-    file1_path = os.path.join(export_dir, file1_name)
-    file1_path_escaped = file1_path.replace('\\', '/')
+    export_file_name = f"data_dtsen_{mode}_{timestamp}.{file_ext}"
+    export_file_path = os.path.join(export_dir, export_file_name)
+    temp_csv_path = export_file_path if not is_excel else os.path.join(export_dir, f"_temp_exp_{timestamp}.csv")
+    temp_csv_escaped = temp_csv_path.replace('\\', '/')
 
-    print(f"[*] Memulai High-Speed DuckDB Native Exporter ke: {file1_path}", flush=True)
+    print(f"[*] Memulai High-Speed DuckDB Native Exporter ({file_ext.upper()}) ke: {export_file_path}", flush=True)
 
     try:
-        con.execute(f"COPY (SELECT * FROM individus{where_str}) TO '{file1_path_escaped}' (HEADER);")
+        con.execute(f"COPY (SELECT * FROM individus{where_str}) TO '{temp_csv_escaped}' (HEADER);")
         
-        total_uploaded = con.execute(f"SELECT COUNT(*) FROM individus;").fetchone()[0]
         total_exported = con.execute(f"SELECT COUNT(*) FROM individus{where_str};").fetchone()[0]
-        total_valid = con.execute(f"SELECT COUNT(*) FROM individus WHERE quality_status = 'Valid';").fetchone()[0]
-        critical_count = con.execute(f"SELECT COUNT(*) FROM individus WHERE quality_status = 'Critical';").fetchone()[0]
-        warning_count = max(0, total_uploaded - total_valid - critical_count)
-        total_bermasalah = max(0, total_uploaded - total_valid)
+
+        if is_excel:
+            import openpyxl
+            wb = openpyxl.Workbook(write_only=True)
+            ws = wb.create_sheet(title="Data DTSEN 2026")
+            with open(temp_csv_path, 'r', encoding='utf-8') as f:
+                reader = csv.reader(f)
+                for row in reader:
+                    ws.append(row)
+            wb.save(export_file_path)
+            wb.close()
+            try:
+                os.remove(temp_csv_path)
+            except Exception:
+                pass
+
     except Exception as e:
         print(f"Error during native export query: {e}", flush=True)
         con.close()
         sys.exit(1)
 
-    # Generate metadata.txt audit log
-    file_txt_name = "metadata.txt"
-    file_txt_path = os.path.join(export_dir, file_txt_name)
-
-    valid_rate = f"{(total_valid / max(1, total_uploaded)) * 100:.2f}"
-    error_rate = f"{(total_bermasalah / max(1, total_uploaded)) * 100:.2f}"
-
-    with open(file_txt_path, 'w', encoding='utf-8') as ft:
-        ft.write("================================================================================\n")
-        ft.write("           METADATA AUDIT & LOG RECORD PEMBERSIHAN DATA DTSEN 2026             \n")
-        ft.write("================================================================================\n")
-        ft.write(f"Waktu Ekspor           : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-        ft.write(f"Mode Ekspor Terpilih   : {'ERROR DIBERSIHKAN (CLEANED ONLY)' if mode == 'cleaned_only' else 'AS-IS (SEMUA DATA DENGAN NOTICE)'}\n")
-        ft.write("Format File Hasil      : ZIP Paket Berkas (CSV + Metadata.txt)\n\n")
-
-        ft.write("--------------------------------------------------------------------------------\n")
-        ft.write("         RINGKASAN METRIK EVALUASI KUALITAS DATASET (QUALITY STATS)             \n")
-        ft.write("--------------------------------------------------------------------------------\n")
-        ft.write(f"Total Baris Diolah           : {total_uploaded:,} Baris Data\n")
-        ft.write(f"Total Baris Diekspor         : {total_exported:,} Baris Data\n")
-        ft.write(f"Total Baris Valid            : {total_valid:,} Baris ({valid_rate}% Lolos Validasi)\n")
-        ft.write(f"Total Baris Bermasalah       : {total_bermasalah:,} Baris ({error_rate}% Cacat/Error)\n")
-        ft.write(f"  - Baris Status Critical    : {critical_count:,} Baris\n")
-        ft.write(f"  - Baris Status Warning     : {warning_count:,} Baris\n")
-        ft.write("--------------------------------------------------------------------------------\n\n")
-
-    # Create ZIP Archive
-    zip_name = f"paket_ekspor_dtsen_{mode}_{timestamp}.zip"
-    zip_path = os.path.join(export_dir, zip_name)
-
-    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as zipf:
-        zipf.write(file1_path, arcname=file1_name)
-        zipf.write(file_txt_path, arcname=file_txt_name)
-
-    # Clean up temporary CSV/TXT files without deleting dataset.duckdb!
-    try:
-        os.remove(file1_path)
-        os.remove(file_txt_path)
-    except Exception:
-        pass
-
     con.close()
 
     elapsed = time.time() - start_time
-    zip_size = os.path.getsize(zip_path)
-    zip_size_mb = f"{zip_size / 1024 / 1024:.2f} MB"
+    file_size = os.path.getsize(export_file_path)
+    file_size_mb = f"{file_size / 1024 / 1024:.2f} MB"
 
-    print(f"[EXPORT_SUCCESS] {zip_name} | {total_exported:,} baris | {zip_size_mb} | {elapsed:.2f} detik", flush=True)
+    print(f"[EXPORT_SUCCESS] {export_file_name} | {total_exported:,} baris | {file_size_mb} | {elapsed:.2f} detik", flush=True)
 
 if __name__ == '__main__':
     db_f = sys.argv[1] if len(sys.argv) > 1 else 'database/database.sqlite'

@@ -556,11 +556,13 @@ def profile_and_learn_columns_from_dataset_file(dataset_path):
     mem_con = duckdb.connect(':memory:')
 
     try:
-        if ext in ('.csv', '.tsv', '.txt'):
+        if ext in ('.csv', '.tsv', '.txt', '.dat', '.tab', '.semicolon', '.pipe'):
             mem_con.execute(f"CREATE TABLE temp_dataset AS SELECT * FROM read_csv_auto('{dataset_path.replace(chr(92), '/')}', sample_size=5000);")
         elif ext in ('.parquet', '.pq'):
             mem_con.execute(f"CREATE TABLE temp_dataset AS SELECT * FROM read_parquet('{dataset_path.replace(chr(92), '/')}');")
-        elif ext in ('.xlsx', '.xls'):
+        elif ext in ('.json', '.jsonl', '.ndjson'):
+            mem_con.execute(f"CREATE TABLE temp_dataset AS SELECT * FROM read_json_auto('{dataset_path.replace(chr(92), '/')}');")
+        elif ext in ('.xlsx', '.xls', '.xlsm'):
             import openpyxl
             wb = openpyxl.load_workbook(dataset_path, data_only=True)
             ws = wb.active
@@ -578,7 +580,11 @@ def profile_and_learn_columns_from_dataset_file(dataset_path):
                         vals.append('')
                     mem_con.execute(f"INSERT INTO temp_dataset VALUES ({','.join(['?' for _ in vals])});", vals)
         else:
-            return {'success': False, 'message': f"Format berkas {ext} tidak didukung untuk pemindaian langsung."}
+            # Fallback membaca file terstruktur apapun via read_csv_auto
+            try:
+                mem_con.execute(f"CREATE TABLE temp_dataset AS SELECT * FROM read_csv_auto('{dataset_path.replace(chr(92), '/')}', sample_size=5000);")
+            except Exception:
+                return {'success': False, 'message': f"Format berkas {ext} tidak didukung untuk pemindaian langsung."}
 
         # Simpan ke temp file duckdb sementara untuk dijalankan profiler
         temp_duck = os.path.join(STORAGE_DIR, f"_temp_scan_{int(time.time())}.duckdb")

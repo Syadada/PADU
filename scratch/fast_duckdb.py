@@ -2126,10 +2126,28 @@ def run_duckdb_query():
             order_clause = "id DESC"
 
         try:
-            export_clean_path = export_file.replace('\\', '/')
-            con.execute(f"COPY (SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause} LIMIT {limit_rows}) TO '{export_clean_path}' (HEADER, DELIMITER ',');")
+            is_xlsx = export_file.lower().endswith(('.xlsx', '.xls'))
+            temp_csv = (export_file + '.tmp.csv') if is_xlsx else export_file
+            temp_csv_clean = temp_csv.replace('\\', '/')
+            con.execute(f"COPY (SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause} LIMIT {limit_rows}) TO '{temp_csv_clean}' (HEADER, DELIMITER ',');")
             
-            exported_count = con.execute(f"SELECT COUNT(*) FROM read_csv_auto('{export_clean_path}');").fetchone()[0]
+            if is_xlsx:
+                import openpyxl, csv
+                wb = openpyxl.Workbook(write_only=True)
+                ws = wb.create_sheet(title="Hasil Pencarian DTSEN")
+                with open(temp_csv, 'r', encoding='utf-8') as f:
+                    reader = csv.reader(f)
+                    for row in reader:
+                        ws.append(row)
+                wb.save(export_file)
+                wb.close()
+                try:
+                    os.remove(temp_csv)
+                except Exception:
+                    pass
+
+            exported_count = con.execute(f"SELECT COUNT(*) FROM {table_ref}{where_sql};").fetchone()[0]
+            exported_count = min(exported_count, limit_rows)
             print(f"[DUCKDB_EXPORT_RESULT] {json.dumps({'export_path': export_file, 'rows': exported_count})}", flush=True)
         except Exception as e:
             print(f"[DUCKDB_ERROR] Export search CSV failed: {e}", flush=True)

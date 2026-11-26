@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-26 09:42:24",
-  "total_mapped": 336,
+  "updated_at": "2026-11-26 09:57:07",
+  "total_mapped": 342,
   "labels": {
     "kode_provinsi": "Kode Provinsi",
     "provinsi": "Provinsi",
@@ -337,7 +337,13 @@
     "jumlah_tki_laki_laki": "Jumlah Tenaga Kerja Indonesia (TKI) Laki Laki",
     "status_bantuan_umkm": "Status Bantuan Usaha Mikro Kecil Menengah (UMKM)",
     "tingkat_kesejahteraan_komunitas": "Tingkat Kesejahteraan Komunitas",
-    "r999_variabel_baru": "R999 Variabel Baru"
+    "r999_variabel_baru": "R999 Variabel Baru",
+    "upah_tki_luar_negeri": "Upah Tenaga Kerja Indonesia (TKI) Luar Negeri",
+    "kabupaten_tujuan": "Kabupaten Tujuan",
+    "status_imigran_ilegal": "Status Imigran Ilegal",
+    "sektor_pekerjaan": "Sektor Pekerjaan",
+    "indeks_kemiskinan_ekstrem": "Indeks Kemiskinan Ekstrem",
+    "status_bantuan_pkh": "Status Bantuan Program Keluarga Harapan (PKH)"
   },
   "synonyms": {
     "kode_provinsi": [
@@ -2826,6 +2832,79 @@
       "r999 variabel baru",
       "r999_variabel_baru",
       "variabel"
+    ],
+    "upah_tki_luar_negeri": [
+      "gaji",
+      "income",
+      "indonesia",
+      "kerja",
+      "luar",
+      "migran",
+      "negeri",
+      "pekerja luar negeri",
+      "pendapatan",
+      "penghasilan",
+      "salary",
+      "tenaga",
+      "tenaga kerja",
+      "tenaga kerja indonesia (tki)",
+      "tki",
+      "tkw",
+      "upah",
+      "upah tenaga kerja indonesia  tki  luar negeri",
+      "upah_tki_luar_negeri"
+    ],
+    "kabupaten_tujuan": [
+      "kabupaten",
+      "kabupaten tujuan",
+      "kabupaten_tujuan",
+      "tujuan"
+    ],
+    "status_imigran_ilegal": [
+      "ilegal",
+      "imigran",
+      "migran",
+      "pekerja luar negeri",
+      "status",
+      "status imigran ilegal",
+      "status_imigran_ilegal",
+      "tenaga kerja",
+      "tki",
+      "tkw"
+    ],
+    "sektor_pekerjaan": [
+      "bekerja",
+      "buruh",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "sektor",
+      "sektor pekerjaan",
+      "sektor_pekerjaan",
+      "tani",
+      "usaha"
+    ],
+    "indeks_kemiskinan_ekstrem": [
+      "ekstrem",
+      "indeks",
+      "indeks kemiskinan ekstrem",
+      "indeks_kemiskinan_ekstrem",
+      "kemiskinan"
+    ],
+    "status_bantuan_pkh": [
+      "bansos",
+      "bantuan",
+      "blt",
+      "bpnt",
+      "harapan",
+      "keluarga",
+      "pkh",
+      "program",
+      "program keluarga harapan (pkh)",
+      "sembako",
+      "status",
+      "status bantuan program keluarga harapan  pkh",
+      "status_bantuan_pkh"
     ]
   }
 }
