@@ -238,6 +238,106 @@ class AdminController extends Controller
     }
 
     /**
+     * Tambah Pengguna / Operator Staf Baru oleh Super Administrator
+     */
+    public function storeUser(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|min:3|max:100',
+            'email' => 'required|email|unique:users,email',
+            'role' => 'required|in:operator,superadmin',
+            'password' => [
+                'required',
+                'string',
+                'min:15',
+                'confirmed',
+                'regex:/^[A-Z]/',
+                'regex:/[0-9]/',
+                'regex:/[@$!%*#?&\-_+=^~`<>.,:;\/\\|]/',
+            ],
+        ]);
+
+        $user = User::create([
+            'name' => trim($request->name),
+            'email' => trim(strtolower($request->email)),
+            'role' => $request->role,
+            'password' => Hash::make($request->password),
+            'first_login' => true,
+            'failed_login_attempts' => 0,
+            'two_factor_enabled' => false,
+        ]);
+
+        \App\Services\AccountProtectionService::backupAccounts();
+
+        AuditLogger::log(
+            'USER_CREATED_BY_ADMIN',
+            "Super Admin menambahkan akun '{$user->name}' ({$user->email}) dengan hak akses {$user->role}.",
+            'SUCCESS',
+            ['created_user_id' => $user->id]
+        );
+
+        return redirect()->route('admin.users')->with('success', "Pengguna '{$user->name}' berhasil ditambahkan.");
+    }
+
+    /**
+     * Perbarui Data Pengguna oleh Super Administrator
+     */
+    public function updateUser(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        $request->validate([
+            'name' => 'required|string|min:3|max:100',
+            'email' => 'required|email|unique:users,email,' . $user->id,
+            'role' => 'required|in:operator,superadmin',
+        ]);
+
+        $user->name = trim($request->name);
+        $user->email = trim(strtolower($request->email));
+        if ($user->id !== Auth::id()) {
+            $user->role = $request->role;
+        }
+        $user->save();
+
+        \App\Services\AccountProtectionService::backupAccounts();
+
+        AuditLogger::log(
+            'USER_UPDATED_BY_ADMIN',
+            "Super Admin memperbarui data pengguna '{$user->name}' ({$user->email}).",
+            'SUCCESS',
+            ['updated_user_id' => $user->id]
+        );
+
+        return redirect()->route('admin.users')->with('success', "Data pengguna '{$user->name}' berhasil diperbarui.");
+    }
+
+    /**
+     * Hapus Akun Operator Staf oleh Super Administrator
+     */
+    public function deleteUser($id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->id === Auth::id() || $user->isSuperAdmin()) {
+            return back()->with('error', 'Akun Super Administrator atau akun yang sedang digunakan tidak dapat dihapus.');
+        }
+
+        $deletedInfo = "{$user->name} ({$user->email})";
+        $user->delete();
+
+        \App\Services\AccountProtectionService::backupAccounts();
+
+        AuditLogger::log(
+            'USER_DELETED_BY_ADMIN',
+            "Super Admin menghapus akun operator '{$deletedInfo}'.",
+            'WARNING',
+            ['deleted_user_id' => $id]
+        );
+
+        return redirect()->route('admin.users')->with('success', "Akun operator '{$deletedInfo}' berhasil dihapus.");
+    }
+
+    /**
      * Admin-Assisted Offline Password Reset untuk Staf Operator
      */
     public function resetOperatorPassword(Request $request, $id)

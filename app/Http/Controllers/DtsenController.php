@@ -2003,9 +2003,9 @@ class DtsenController extends Controller
                 $rowCountStr = '';
                 $sizeStr = '';
 
-                if (preg_match('/\[EXPORT_SUCCESS\]\s*([^\s|]+)\s*\|\s*([^\s|]+)\s*\|\s*([^\s|]+)/', $output, $matches)) {
+                if (preg_match('/\[EXPORT_SUCCESS\]\s*([^\s|]+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)(?:\s*\||$)/', $output, $matches)) {
                     $exportedFile = trim($matches[1]);
-                    $rowCountStr = trim($matches[2]);
+                    $rowCountStr = trim(str_ireplace('baris', '', $matches[2]));
                     $sizeStr = trim($matches[3]);
                 }
 
@@ -2044,7 +2044,7 @@ class DtsenController extends Controller
 
         $pyBin = $this->getPythonBinary();
         if (file_exists($pyScript) && $pyBin) {
-            $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($exportDir) . " 'errors_only' '{}' 2>&1";
+            $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($exportDir) . " " . escapeshellarg('errors_only') . " " . escapeshellarg('{}') . " 2>&1";
             $startT = microtime(true);
             $output = shell_exec($cmd);
             $elapsedT = round(microtime(true) - $startT, 2);
@@ -2054,9 +2054,9 @@ class DtsenController extends Controller
                 $rowCountStr = '';
                 $sizeStr = '';
 
-                if (preg_match('/\[EXPORT_SUCCESS\]\s*([^\s|]+)\s*\|\s*([^\s|]+)\s*\|\s*([^\s|]+)/', $output, $matches)) {
+                if (preg_match('/\[EXPORT_SUCCESS\]\s*([^\s|]+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)(?:\s*\||$)/', $output, $matches)) {
                     $fileName = trim($matches[1]);
-                    $rowCountStr = trim($matches[2]);
+                    $rowCountStr = trim(str_ireplace('baris', '', $matches[2]));
                     $sizeStr = trim($matches[3]);
                 }
                 
