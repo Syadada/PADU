@@ -486,6 +486,7 @@ class AdminController extends Controller
      */
     public function metadataIndex(Request $request)
     {
+        $metadataCatalog = \App\Services\OfficialMetadataCatalog::all();
         $versionInfo = BastMetadataQualityService::getVersionInfo();
         $activeRules = BastMetadataQualityService::getActiveRules();
 
@@ -528,7 +529,7 @@ class AdminController extends Controller
             'displayedVars',
             'filterDataset',
             'search'
-        ));
+        ) + ['metadataCatalog' => $metadataCatalog]);
     }
 
     /**
@@ -539,6 +540,9 @@ class AdminController extends Controller
         $request->validate([
             'metadata_file' => 'required|file|max:51200',
             'version_note' => 'nullable|string|max:100',
+            'catalog_name' => 'nullable|string|max:120',
+            'catalog_category' => 'nullable|string|max:80',
+            'catalog_year' => 'nullable|string|max:12',
         ]);
 
         try {
@@ -552,6 +556,9 @@ class AdminController extends Controller
                 return back()->with('error', $result['message']);
             }
 
+            \App\Services\OfficialMetadataCatalog::archive(trim((string)$request->input('catalog_name')) ?: ($customVersion ?: $result['version']), trim((string)$request->input('catalog_category')) ?: 'DTSEN', trim((string)$request->input('catalog_year')) ?: date('Y'), $file->getClientOriginalName());
+            \App\Services\MetadataTranslatorService::clearCache();
+
             AuditLogger::log(
                 'METADATA_RULES_TRAINED',
                 "Super Admin '{$user->name}' berhasil melatih dan memperbarui aturan BAST DTSEN ({$result['version']}). Total: {$result['total_variables']} variabel.",
@@ -562,6 +569,21 @@ class AdminController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal memproses berkas metadata: ' . $e->getMessage());
         }
+    }
+
+    public function saveMetadataCatalog(Request $request)
+    {
+        $data=$request->validate(['active_ids'=>'nullable|array','active_ids.*'=>'string']);
+        \App\Services\OfficialMetadataCatalog::activate($data['active_ids'] ?? []);
+        \App\Services\MetadataTranslatorService::clearCache();
+        return back()->with('success','Katalog metadata diperbarui; kamus terpilih aktif untuk penerjemahan label.');
+    }
+
+    public function updateMetadataCatalog(Request $request, string $id)
+    {
+        $data=$request->validate(['name'=>'required|string|max:120','category'=>'required|string|max:80','year'=>'required|string|max:12']);
+        \App\Services\OfficialMetadataCatalog::update($id,$data['name'],$data['category'],$data['year']);
+        return back()->with('success','Metadata kamus diperbarui.');
     }
 
     /**

@@ -27,6 +27,7 @@ namespace PaduLauncher
         private static extern int EmptyWorkingSet(IntPtr hwProc);
 
         private Process phpProcess;
+        private bool allowLauncherExit = false;
         private int serverPort = 8000;
         private string projectDir;
         private string phpBinary;
@@ -315,7 +316,7 @@ namespace PaduLauncher
             btnStopExit.Location = new Point(25, 292);
             btnStopExit.Size = new Size(475, 40);
             btnStopExit.Cursor = Cursors.Hand;
-            btnStopExit.Click += (s, e) => { StopServer(); Application.Exit(); };
+            btnStopExit.Click += (s, e) => { allowLauncherExit = true; Application.Exit(); };
             this.Controls.Add(btnStopExit);
 
             // App Icon
@@ -341,7 +342,7 @@ namespace PaduLauncher
             trayMenu.MenuItems.Add("Buka di Browser", (s, e) => OpenBrowser());
             trayMenu.MenuItems.Add("Tampilkan Jendela Kontrol", (s, e) => { this.Show(); this.WindowState = FormWindowState.Normal; this.BringToFront(); });
             trayMenu.MenuItems.Add("-");
-            trayMenu.MenuItems.Add("Hentikan & Keluar", (s, e) => { StopServer(); Application.Exit(); });
+            trayMenu.MenuItems.Add("Hentikan & Keluar", (s, e) => { allowLauncherExit = true; Application.Exit(); });
             trayIcon.ContextMenu = trayMenu;
 
             this.Resize += (s, e) =>
@@ -355,6 +356,13 @@ namespace PaduLauncher
 
             this.FormClosing += (s, e) =>
             {
+                if (!allowLauncherExit)
+                {
+                    e.Cancel = true;
+                    this.Hide();
+                    if (trayIcon != null) trayIcon.ShowBalloonTip(1800, "PADU tetap berjalan", "Launcher dan server tetap aktif di system tray.", ToolTipIcon.Info);
+                    return;
+                }
                 StopServer();
                 if (trayIcon != null)
                 {
@@ -368,6 +376,8 @@ namespace PaduLauncher
         {
             Thread serverThread = new Thread(() =>
             {
+              try
+              {
                 if (string.IsNullOrEmpty(phpBinary))
                 {
                     this.Invoke((MethodInvoker)delegate
@@ -485,14 +495,21 @@ namespace PaduLauncher
                 // 4. Wait for server to become responsive, then update UI and open browser
                 string appUrl = "http://127.0.0.1:" + serverPort + "/";
                 bool isReady = false;
-                for (int i = 0; i < 20; i++)
+                for (int i = 0; i < 120; i++)
                 {
                     Thread.Sleep(500);
+                    if (phpProcess == null || phpProcess.HasExited) break;
                     if (IsServerResponding(serverPort))
                     {
                         isReady = true;
                         break;
                     }
+                }
+
+                if (!isReady)
+                {
+                    SetStartupStatus("⚠️ Server belum merespons", "PHP tetap berjalan; coba buka browser lagi sebentar.", Color.FromArgb(245, 158, 11));
+                    return;
                 }
 
                 this.Invoke((MethodInvoker)delegate
@@ -502,14 +519,38 @@ namespace PaduLauncher
                     lblUrl.Text = "Alamat: " + appUrl;
                 });
 
-                if (isReady)
-                {
-                    OpenBrowser();
-                }
+                OpenBrowser();
+              }
+              catch (Exception ex)
+              {
+                  try
+                  {
+                      string logDir = Path.Combine(projectDir, "storage", "logs");
+                      Directory.CreateDirectory(logDir);
+                      File.AppendAllText(Path.Combine(logDir, "launcher-startup.log"), DateTime.Now.ToString("s") + " " + ex + Environment.NewLine);
+                  }
+                  catch {}
+                  SetStartupStatus("❌ Gagal memulai server", ex.Message, Color.FromArgb(239, 68, 68));
+              }
             });
 
             serverThread.IsBackground = true;
             serverThread.Start();
+        }
+
+        private void SetStartupStatus(string status, string detail, Color color)
+        {
+            try
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    lblStatus.Text = status;
+                    lblStatus.ForeColor = color;
+                    lblUrl.Text = detail;
+                });
+            }
+            catch {}
         }
 
         private bool IsServerResponding(int port)

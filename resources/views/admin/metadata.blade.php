@@ -58,6 +58,32 @@
         </div>
     @endif
 
+    <section class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-6 space-y-4">
+        <div><h2 class="text-sm font-black uppercase text-indigo-950">Kamus Data Resmi Tersimpan</h2><p class="text-xs text-slate-600 mt-1">Setiap training metadata membuat versi arsip terpisah. Pilih kamus yang ingin dipakai untuk penerjemahan label, dan ubah nama/kategori/tahunnya.</p></div>
+        @if(!empty($metadataCatalog))
+        <form method="POST" action="{{ route('admin.metadata.catalog') }}" class="space-y-3">@csrf
+            @foreach($metadataCatalog as $md)
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-2 items-center border rounded-xl p-3">
+                <label class="text-xs flex gap-2 items-center"><input type="checkbox" name="active_ids[]" value="{{ $md['id'] }}" {{ !empty($md['active'])?'checked':'' }}> <span>Aktif</span></label>
+                <span class="text-xs font-bold">{{ $md['name'] }}</span>
+                <span class="text-xs">{{ $md['category'] }}</span>
+                <span class="text-xs">{{ $md['year'] }}</span>
+                <span class="text-[11px] text-slate-500">{{ $md['source_file'] }}</span>
+            </div>
+            @endforeach
+            <button class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">Simpan pilihan kamus</button>
+        </form>
+        @foreach($metadataCatalog as $md)
+        <form method="POST" action="{{ route('admin.metadata.catalog.update', $md['id']) }}" class="grid grid-cols-1 md:grid-cols-4 gap-2 items-end border-t pt-3">@csrf @method('PUT')
+            <input name="name" required value="{{ $md['name'] }}" aria-label="Nama kamus" class="rounded-lg border-slate-300 text-xs">
+            <input name="category" required value="{{ $md['category'] }}" aria-label="Kategori kamus" class="rounded-lg border-slate-300 text-xs">
+            <input name="year" required value="{{ $md['year'] }}" aria-label="Tahun metadata" class="rounded-lg border-slate-300 text-xs">
+            <button class="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs">Perbarui metadata ini</button>
+        </form>
+        @endforeach
+        @else <p class="text-xs text-slate-500">Belum ada versi katalog. Isikan kategori dan tahun saat melatih kamus baru.</p> @endif
+    </section>
+
     <!-- 1. KARTU STATISTIK & STATUS METADATA BAST AKTIF -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Versi Terdaftar -->
@@ -143,6 +169,9 @@
             @csrf
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label class="text-xs font-bold">Nama kamus untuk katalog<input name="catalog_name" class="mt-1 w-full rounded-lg border-slate-300" placeholder="DTSEN BAST Versi 3"></label>
+                <label class="text-xs font-bold">Kategori sumber<input name="catalog_category" class="mt-1 w-full rounded-lg border-slate-300" placeholder="DTSEN / PODES"></label>
+                <label class="text-xs font-bold">Tahun metadata<input name="catalog_year" class="mt-1 w-full rounded-lg border-slate-300" placeholder="2026"></label>
                 <!-- File Input -->
                 <div class="space-y-1.5">
                     <label for="metadata_file" class="block text-xs font-black uppercase tracking-wider text-slate-700">

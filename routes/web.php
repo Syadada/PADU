@@ -105,6 +105,8 @@ Route::middleware('auth')->group(function () {
         // Standar Metadata BAST & Engine Quality Check (Super Admin Only)
         Route::get('/metadata', [AdminController::class, 'metadataIndex'])->name('metadata');
         Route::post('/metadata/train', [AdminController::class, 'trainMetadata'])->name('metadata.train');
+        Route::post('/metadata/catalog', [AdminController::class, 'saveMetadataCatalog'])->name('metadata.catalog');
+        Route::put('/metadata/catalog/{id}', [AdminController::class, 'updateMetadataCatalog'])->name('metadata.catalog.update');
         Route::post('/metadata/scan-active', [AdminController::class, 'scanActiveDataset'])->name('metadata.scan-active');
         Route::post('/metadata/simulate', [AdminController::class, 'simulateQualityCheck'])->name('metadata.simulate');
     });

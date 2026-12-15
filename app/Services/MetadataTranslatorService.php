@@ -77,6 +77,17 @@ class MetadataTranslatorService
     public static function getVariableLabel(string $code): ?string
     {
         $clean = strtolower(trim(explode(',', $code)[0]));
+        $catalogLabel = null;
+        foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
+            foreach ($catalogRules['datasets'] ?? [] as $dataset) foreach ($dataset['variables'] ?? [] as $variable) {
+                if (strtolower(trim($variable['key'] ?? '')) === $clean && !empty($variable['label'])) {
+                    $label = preg_replace('/^' . preg_quote(strtoupper($clean), '/') . '\\s*[-–:]\\s*/i', '', trim((string)$variable['label']));
+                    $label = preg_replace('/\\s*\\(' . preg_quote(strtoupper($clean), '/') . '\\)\\s*$/i', '', $label);
+                    $catalogLabel = trim($label) . ' (' . strtoupper($clean) . ')';
+                }
+            }
+        }
+        if ($catalogLabel !== null) return $catalogLabel;
         $regLabels = self::getRegisteredLabels();
         if (isset($regLabels[$clean])) {
             return $regLabels[$clean];
@@ -94,7 +105,9 @@ class MetadataTranslatorService
         $dict = self::getPodesDictionary();
         $pLabel = $dict['flat_labels'][$clean] ?? ($dict['variables'][$clean]['label'] ?? null);
         if ($pLabel !== null) {
-            return $pLabel;
+            $label = preg_replace('/^' . preg_quote(strtoupper($clean), '/') . '\\s*[-–:]\\s*/i', '', trim((string)$pLabel));
+            $label = preg_replace('/\\s*\\(' . preg_quote(strtoupper($clean), '/') . '\\)\\s*$/i', '', $label);
+            return trim($label) . ' (' . strtoupper($clean) . ')';
         }
 
         $regLabels = self::getRegisteredLabels();
@@ -113,9 +126,20 @@ class MetadataTranslatorService
 
         $dict = [];
 
-        // 1. Muat dari active_rules.json jika tersedia
+        foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
+            foreach ($catalogRules['datasets'] ?? [] as $ds) foreach ($ds['variables'] ?? [] as $v) {
+                $varKey = strtolower(trim($v['key'] ?? ''));
+                foreach ($v['rules']['allowed_codes'] ?? [] as $c) {
+                    $code = trim((string)($c['code'] ?? '')); $label = trim((string)($c['label'] ?? ''));
+                    if ($varKey !== '' && $code !== '' && $label !== '') $dict[$varKey][$code] = $label;
+                }
+            }
+        }
+
+        // Backward compatibility until a versioned catalog has been initialized.
+        $catalogRules = OfficialMetadataCatalog::activeRules();
         $rulesFile = storage_path('app/bast_metadata/active_rules.json');
-        if (file_exists($rulesFile)) {
+        if (empty($catalogRules) && file_exists($rulesFile)) {
             try {
                 $rules = json_decode(file_get_contents($rulesFile), true);
                 if (is_array($rules) && !empty($rules['datasets'])) {
@@ -548,9 +572,9 @@ class MetadataTranslatorService
         if (preg_match('/^r[0-9]+[a-z0-9_]*$/i', $lowerCol)) {
             // Standar binary coding BPS kuesioner desa
             if ($valStr === '1') {
-                return $includeCode ? 'Ada / Ya (1)' : 'Ada / Ya';
+                return $includeCode ? 'Ya (1)' : 'Ya';
             } elseif ($valStr === '2') {
-                return $includeCode ? 'Tidak Ada / Tidak (2)' : 'Tidak Ada / Tidak';
+                return $includeCode ? 'Tidak (2)' : 'Tidak';
             } elseif ($valStr === '0') {
                 return $includeCode ? 'Tidak Ada (0)' : 'Tidak Ada';
             }
