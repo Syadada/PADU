@@ -263,15 +263,15 @@
 
         <!-- Tabel Variabel -->
         <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[500px] overflow-y-auto">
-            <table class="w-full text-left text-xs">
+            <table class="w-full text-left text-xs" style="min-width:1100px;table-layout:fixed">
                 <thead class="bg-slate-50 sticky top-0 border-b border-slate-200 text-slate-700 font-black uppercase text-[10px] tracking-wider z-10">
                     <tr>
                         <th class="py-3 px-3 w-12 text-center">No</th>
-                        <th class="py-3 px-3">Kolom (Key)</th>
-                        <th class="py-3 px-3">Label Resmi</th>
-                        <th class="py-3 px-3 w-28">Tipe Data</th>
-                        <th class="py-3 px-3">Definisi Operasional</th>
-                        <th class="py-3 px-3 w-72">Ketentuan / Kode Isian</th>
+                        <th class="py-3 px-3" style="width:256px">Kolom (Key)</th>
+                        <th class="py-3 px-3" style="width:256px">Nama Variabel (Raw Code)</th>
+                        <th class="py-3 px-3" style="width:112px">Tipe Data</th>
+                        <th class="py-3 px-3" style="width:256px">Definisi Operasional</th>
+                        <th class="py-3 px-3" style="width:288px">Ketentuan / Kode Isian</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium">
@@ -280,8 +280,8 @@
                             <td class="py-2.5 px-3 text-center font-bold text-slate-400">
                                 {{ $var['no'] ?? ($index + 1) }}
                             </td>
-                            <td class="py-2.5 px-3">
-                                <span class="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                            <td class="py-2.5 px-3 align-top" style="overflow-wrap:anywhere">
+                                <span class="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200" style="display:inline-block;max-width:100%;overflow-wrap:anywhere">
                                     {{ $var['key'] }}
                                 </span>
                                 @if(isset($var['group']))
@@ -295,7 +295,7 @@
                                     </div>
                                 @endif
                             </td>
-                            <td class="py-2.5 px-3 font-bold text-slate-900">
+                            <td class="py-2.5 px-3 font-bold text-slate-900 align-top" style="overflow-wrap:anywhere">
                                 {{ $var['label'] }}
                             </td>
                             <td class="py-2.5 px-3">

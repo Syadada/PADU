@@ -164,6 +164,9 @@ class DtsenController extends Controller
             $base = array_merge($base, $activeMetadataLabels);
         }
 
+        $manualLabels = \App\Services\MetadataTranslatorService::getManuallyMappedLabels();
+        if (!empty($manualLabels)) $base = array_merge($base, $manualLabels);
+
         return $base;
     }
 
@@ -368,6 +371,18 @@ class DtsenController extends Controller
             ];
             $activeColumnsMap = [];
             $untrainedColumns = [];
+            $formatVariableTitle = function ($label, string $key): string {
+                $label = trim((string)$label);
+                $rawCode = strtoupper($key);
+                $label = preg_replace('/\\s*\\(' . preg_quote($rawCode, '/') . '\\)\\s*$/i', '', $label);
+                if ($label === '' || preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $label)) {
+                    $resolved = \App\Services\MetadataTranslatorService::getVariableLabel($key);
+                    $label = $resolved !== null
+                        ? trim(preg_replace('/\\s*\\(' . preg_quote($rawCode, '/') . '\\)\\s*$/i', '', $resolved))
+                        : 'Variabel belum dipetakan';
+                }
+                return $label . ' (' . $rawCode . ')';
+            };
 
             if (!empty($duckDbCols)) {
                 foreach ($duckDbCols as $k => $v) {
@@ -376,21 +391,35 @@ class DtsenController extends Controller
                         continue;
                     }
                     if (isset($masterDict[$colKey])) {
-                        $activeColumnsMap[$colKey] = $masterDict[$colKey];
+                        $activeColumnsMap[$colKey] = $formatVariableTitle($masterDict[$colKey], $colKey);
                     } else {
                         $metadataLabel = \App\Services\MetadataTranslatorService::getVariableLabel($colKey);
                         if ($metadataLabel !== null && trim($metadataLabel) !== '') {
-                            $activeColumnsMap[$colKey] = $metadataLabel;
+                            $activeColumnsMap[$colKey] = $formatVariableTitle($metadataLabel, $colKey);
                         } else {
                             $label = (is_string($v) && !is_numeric($k) && !empty($v)) ? $v : ucwords(str_replace(['_', '-'], ' ', $colKey));
                             if (preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $colKey)) {
-                                $label = 'Variabel belum dipetakan (' . strtoupper($colKey) . ')';
+                                $label = 'Variabel belum dipetakan';
                             }
-                            $activeColumnsMap[$colKey] = $label ?: "Kolom " . $colKey;
+                            $activeColumnsMap[$colKey] = $formatVariableTitle($label ?: "Kolom", $colKey);
                             // Variabel belum terdaftar di kamus resmi BAST/PODES (perlu dilatih)
                             $untrainedColumns[$colKey] = $activeColumnsMap[$colKey];
                         }
                     }
+                }
+            }
+
+            if (!empty($untrainedColumns)) {
+                $sampleResponse = $this->runDuckDbQuery('column_samples', [
+                    'columns' => array_slice(array_keys($untrainedColumns), 0, 50),
+                    'sample_limit' => 6,
+                ]);
+                $sampleMap = $sampleResponse['sample_map'] ?? [];
+                foreach ($untrainedColumns as $key => $label) {
+                    $untrainedColumns[$key] = [
+                        'label' => $label,
+                        'samples' => array_map([$this, 'maskUnknownVariableSample'], $sampleMap[$key] ?? []),
+                    ];
                 }
             }
 
@@ -1607,6 +1636,55 @@ class DtsenController extends Controller
         }
     }
 
+    public function mapUnknownVariable(Request $request)
+    {
+        $data = $request->validate([
+            'column' => 'required|string|max:160',
+            'label' => 'required|string|max:160',
+        ]);
+        $rawKey = trim($data['column']);
+        $key = strtolower(trim(preg_replace('/[^a-zA-Z0-9_]/', '_', $rawKey), '_'));
+        if ($key === '') return back()->with('error', 'Kode variabel tidak valid.');
+
+        $path = storage_path('app/bast_metadata/variable_registry.json');
+        $registry = is_file($path) ? json_decode(file_get_contents($path), true) : [];
+        if (!is_array($registry)) $registry = [];
+        $registry['variables'] = is_array($registry['variables'] ?? null) ? $registry['variables'] : [];
+        $existing = is_array($registry['variables'][$key] ?? null) ? $registry['variables'][$key] : [];
+        $oldAliases = $existing['raw_aliases'] ?? [];
+        if (!is_array($oldAliases)) $oldAliases = [$oldAliases];
+        $aliases = array_values(array_unique(array_merge($oldAliases, [$rawKey, $key])));
+        $registry['variables'][$key] = array_merge($existing, [
+            'key' => $key,
+            'label' => trim($data['label']),
+            'definition' => 'Label ditetapkan pengguna berdasarkan pemeriksaan contoh nilai dataset.',
+            'category' => 'Pemetaan Manual Pengguna',
+            'source' => 'user_mapped',
+            'label_locked' => true,
+            'raw_aliases' => $aliases,
+            'learned_at' => date('Y-m-d H:i:s'),
+        ]);
+        $registry['total_variables'] = count($registry['variables']);
+        $registry['last_updated'] = date('Y-m-d H:i:s');
+        if (!is_dir(dirname($path))) mkdir(dirname($path), 0755, true);
+        if (file_put_contents($path, json_encode($registry, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
+            return back()->with('error', 'Gagal menyimpan pemetaan metadata ke registry.');
+        }
+        \App\Services\MetadataTranslatorService::clearCache();
+        return back()->with('success', "Label '{$data['label']}' disimpan untuk variabel {$rawKey}.");
+    }
+
+    private function maskUnknownVariableSample($value): string
+    {
+        $value = trim((string)$value);
+        if (preg_match('/^\d{12,}$/', $value)) return substr($value, 0, 4) . str_repeat('*', max(4, strlen($value) - 8)) . substr($value, -4);
+        if (filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            [$name, $domain] = explode('@', $value, 2);
+            return substr($name, 0, 1) . '***@' . $domain;
+        }
+        return mb_strlen($value) > 64 ? mb_substr($value, 0, 61) . '...' : $value;
+    }
+
     /**
      * Tampilan Terpadu (All-in-One Dashboard)
      */
@@ -2486,6 +2564,8 @@ class DtsenController extends Controller
             if ($mode === 'page_data' && preg_match('/\[DUCKDB_PAGE_RESULT\]\s*(\{.*\})/', $output, $m)) {
                 return json_decode($m[1], true);
             } elseif ($mode === 'distinct_values' && preg_match('/\[DUCKDB_DISTINCT_RESULT\]\s*(\{.*\})/', $output, $m)) {
+                return json_decode($m[1], true);
+            } elseif ($mode === 'column_samples' && preg_match('/\[DUCKDB_COLUMN_SAMPLES\]\s*(\{.*\})/', $output, $m)) {
                 return json_decode($m[1], true);
             } elseif ($mode === 'kpi_metrics' && preg_match('/\[DUCKDB_KPI_RESULT\]\s*(\{.*\})/', $output, $m)) {
                 return json_decode($m[1], true);

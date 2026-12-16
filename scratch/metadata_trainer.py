@@ -682,7 +682,9 @@ def profile_and_learn_columns_from_duckdb(duckdb_path, table_name='individus'):
                     inferred_type = 'double'
                     is_numeric = True
 
-            human_label = synthesize_human_label(col_clean)
+            existing_item = registry['variables'].get(col_clean, {})
+            label_locked = bool(existing_item.get('label_locked'))
+            human_label = (existing_item.get('label') if label_locked else None) or synthesize_human_label(col_clean)
             synonyms = generate_semantic_synonyms(col_clean, human_label)
 
             rules = {
@@ -711,9 +713,19 @@ def profile_and_learn_columns_from_duckdb(duckdb_path, table_name='individus'):
                 'raw_aliases': [col, col_clean],
                 'is_new': not is_registered,
                 'source': 'dataset_auto_learned',
+                'label_locked': label_locked,
                 'learned_from': os.path.basename(duckdb_path),
                 'learned_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
+
+            if label_locked:
+                var_item['source'] = existing_item.get('source', 'user_mapped')
+                var_item['category'] = existing_item.get('category', 'Pemetaan Manual Pengguna')
+                var_item['definition'] = existing_item.get('definition', f'Label {human_label} ditetapkan pengguna.')
+                old_aliases = existing_item.get('raw_aliases', [])
+                if not isinstance(old_aliases, list):
+                    old_aliases = [old_aliases]
+                var_item['raw_aliases'] = list(dict.fromkeys(old_aliases + [col, col_clean]))
 
             if not is_registered:
                 newly_discovered.append(var_item)

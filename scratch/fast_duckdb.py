@@ -1786,6 +1786,27 @@ def run_duckdb_query():
 
         print(f"[DUCKDB_DISTINCT_RESULT] {json.dumps({'distinct_map': result})}", flush=True)
 
+    elif mode == 'column_samples':
+        target_cols = params.get('columns', [])[:50]
+        sample_limit = max(1, min(int(params.get('sample_limit', 6)), 12))
+        result = {}
+        for col in target_cols:
+            col_clean = str(col).strip().lower()
+            target_name = resolve_target_column(col_clean, existing_cols)
+            if not target_name:
+                continue
+            try:
+                rows = con.execute(f'''SELECT DISTINCT CAST("{target_name}" AS VARCHAR)
+                    FROM (SELECT "{target_name}" FROM {table_ref}
+                          WHERE "{target_name}" IS NOT NULL
+                            AND TRIM(CAST("{target_name}" AS VARCHAR)) != ''
+                          LIMIT 5000)
+                    LIMIT {sample_limit}''').fetchall()
+                result[col_clean] = [str(row[0]).strip() for row in rows if row[0] is not None]
+            except Exception:
+                result[col_clean] = []
+        print(f"[DUCKDB_COLUMN_SAMPLES] {json.dumps({'sample_map': result})}", flush=True)
+
     elif mode == 'kpi_metrics':
         kpi_var = params.get('kpi_var', 'gaji_bulanan').lower()
         col_name = existing_cols.get(kpi_var, existing_cols.get('gaji_bulanan', existing_cols.get('gaji', None)))

@@ -1206,9 +1206,9 @@
                                 @php
                                     $safeColTitle = !empty($colTitle) ? $colTitle : ucwords(str_replace(['_', '-'], ' ', $colKey));
                                 @endphp
-                                <th x-show="isColVisible('{{ $colKey }}')" class="px-4 py-3 text-xs font-bold text-slate-700 tracking-wider whitespace-nowrap relative group bg-slate-100">
+                                <th x-show="isColVisible('{{ $colKey }}')" class="px-4 py-3 text-xs font-bold text-slate-700 tracking-wider relative group bg-slate-100" style="white-space:normal">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="{{ count($initialSelectedArr) > 0 ? 'text-blue-700 font-extrabold' : '' }}">{{ $safeColTitle }}</span>
+                                        <span class="{{ count($initialSelectedArr) > 0 ? 'text-blue-700 font-extrabold' : '' }}" style="max-width:260px;overflow-wrap:anywhere;white-space:normal">{{ $safeColTitle }}</span>
 
                                         <button type="button" 
                                                 @click="openColumnFilter('{{ $colKey }}', '{{ addslashes($safeColTitle) }}', '{{ $filterType }}', {{ json_encode($importColumnDistinctValues[$colKey] ?? []) }}, {{ json_encode($initialSelectedArr) }})" 
@@ -1580,15 +1580,34 @@
                             </span>
                         </div>
                         <p class="text-xs text-amber-800 leading-relaxed">
-                            Kolom-kolom berikut belum terdaftar pada kamus metadata resmi BAST/PODES. Sistem saat ini menampilkan label cadangan (<em>fallback</em>) dari nama berkas asli. Anda dapat melatih dan mendaftarkannya ke kamus sistem secara otomatis dengan 1-klik di samping.
+                            Periksa contoh nilai, tentukan label sendiri, atau jalankan pembelajaran otomatis untuk mengenali tipe dan pola nilai. Data contoh sensitif disamarkan.
                         </p>
-                        <div class="flex flex-wrap gap-1.5 pt-1 max-h-28 overflow-y-auto pr-1">
+                        <div class="space-y-2 pt-1 max-h-80 overflow-y-auto pr-1">
                             @foreach($untrainedColumns as $uKey => $uLabel)
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-amber-900 text-[11px] font-mono shadow-2xs">
-                                    <span class="font-bold text-amber-700">{{ $uKey }}</span>
-                                    <span class="text-slate-300 font-sans">&bull;</span>
-                                    <span class="text-slate-600 font-sans truncate max-w-[200px]" title="{{ $uLabel }}">{{ $uLabel }}</span>
-                                </span>
+                                @php
+                                    $unmappedLabel = is_array($uLabel) ? ($uLabel['label'] ?? 'Variabel belum dipetakan') : $uLabel;
+                                    $unmappedSamples = is_array($uLabel) ? ($uLabel['samples'] ?? []) : [];
+                                @endphp
+                                <div class="rounded-xl bg-white border border-amber-200 p-3 space-y-2">
+                                    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                                        <strong class="text-xs font-mono text-amber-800">{{ strtoupper($uKey) }}</strong>
+                                        <span class="text-xs text-slate-700">{{ $unmappedLabel }}</span>
+                                    </div>
+                                    <div class="flex flex-wrap gap-1.5 items-center">
+                                        <span class="text-[10px] font-bold uppercase text-slate-500">Contoh nilai:</span>
+                                        @forelse($unmappedSamples as $sample)
+                                            <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] text-slate-700">{{ $sample }}</span>
+                                        @empty
+                                            <span class="text-[11px] text-slate-500">Belum ada contoh non-kosong.</span>
+                                        @endforelse
+                                    </div>
+                                    <form method="POST" action="{{ route('dtsen.map-unknown-variable') }}" class="flex flex-col sm:flex-row gap-2">
+                                        @csrf
+                                        <input type="hidden" name="column" value="{{ $uKey }}">
+                                        <input name="label" required maxlength="160" placeholder="Masukkan arti variabel, contoh: Status kepemilikan air minum" class="flex-1 rounded-lg border-slate-300 text-xs px-3 py-2">
+                                        <button class="px-3 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold">Simpan label</button>
+                                    </form>
+                                </div>
                             @endforeach
                         </div>
                     </div>

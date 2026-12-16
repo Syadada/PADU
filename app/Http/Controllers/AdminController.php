@@ -494,6 +494,35 @@ class AdminController extends Controller
         $anggotaVars = $activeRules['datasets']['anggota_keluarga']['variables'] ?? [];
         $extraVars = $activeRules['datasets']['variabel_tambahan']['variables'] ?? [];
 
+        // Auto-learned registry labels may only contain the raw column code.
+        // Resolve those against official catalogs so the metadata page shows
+        // a readable name while retaining the raw code as a stable reference.
+        $enrichMetadataVariables = static function (array $variables): array {
+            foreach ($variables as &$variable) {
+                if (!is_array($variable)) continue;
+                $key = (string)($variable['key'] ?? $variable['code'] ?? '');
+                if ($key === '') continue;
+
+                $resolvedLabel = \App\Services\MetadataTranslatorService::getVariableLabel($key);
+                $existingLabel = trim((string)($variable['label'] ?? ''));
+                $existingLabelIsUseful = $existingLabel !== ''
+                    && !preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $existingLabel)
+                    && strcasecmp($existingLabel, $key) !== 0;
+                $label = $existingLabelIsUseful ? $existingLabel : ($resolvedLabel ?? $existingLabel);
+                $label = preg_replace('/^' . preg_quote(strtoupper($key), '/') . '\\s*[-–:]\\s*/i', '', $label);
+                $label = preg_replace('/\\s*\\(' . preg_quote(strtoupper($key), '/') . '\\)\\s*$/i', '', $label);
+                if ($label === '' || preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $label)) {
+                    $label = 'Variabel belum dipetakan';
+                }
+                $variable['label'] = $label . ' (' . strtoupper($key) . ')';
+            }
+            unset($variable);
+            return $variables;
+        };
+        $keluargaVars = $enrichMetadataVariables($keluargaVars);
+        $anggotaVars = $enrichMetadataVariables($anggotaVars);
+        $extraVars = $enrichMetadataVariables($extraVars);
+
         $filterDataset = $request->input('dataset', 'all');
         $search = strtolower(trim((string)$request->input('search', '')));
 
@@ -526,6 +555,7 @@ class AdminController extends Controller
             'activeRules',
             'keluargaVars',
             'anggotaVars',
+            'extraVars',
             'displayedVars',
             'filterDataset',
             'search'

@@ -76,6 +76,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/dtsen/upload', [DtsenController::class, 'uploadDatasetFile'])->name('dtsen.upload');
     Route::post('/dtsen/train-active-columns', [DtsenController::class, 'trainActiveColumns'])->name('dtsen.train-active-columns');
+    Route::post('/dtsen/map-unknown-variable', [DtsenController::class, 'mapUnknownVariable'])->name('dtsen.map-unknown-variable');
 
     // --- 3. MODUL KHUSUS SUPER ADMINISTRATOR (PIMPINAN & AUDIT BSSN) ---
     Route::middleware('superadmin')->prefix('admin')->name('admin.')->group(function () {
