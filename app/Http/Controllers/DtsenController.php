@@ -1546,7 +1546,7 @@ class DtsenController extends Controller
             
             if (in_array($ext, $fastImportExts) && $pyBin) {
                 $fastScript = base_path('scratch/fast_import.py');
-                $dbPath = database_path('database.sqlite');
+                $dbPath = database_path('dataset.duckdb');
                 if (file_exists($fastScript)) {
                     $cmd = "{$pyBin} " . escapeshellarg($fastScript) . " " . escapeshellarg($primaryDataPath) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($primaryName) . " 2>&1";
                     $out = @shell_exec($cmd);
@@ -1781,7 +1781,7 @@ class DtsenController extends Controller
         $pyBin = $this->getPythonBinary();
         if (in_array($extension, ['csv', 'txt', 'dbf']) && $pyBin) {
             $pyScript = base_path('scratch/fast_import.py');
-            $dbPath = database_path('database.sqlite');
+            $dbPath = database_path('dataset.duckdb');
             if (file_exists($pyScript)) {
                 $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($file->getRealPath()) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($originalName) . " 2>&1";
                 $startT = microtime(true);
@@ -1849,7 +1849,7 @@ class DtsenController extends Controller
                     $pyBin = $this->getPythonBinary();
                     if (in_array($extension, ['csv', 'txt', 'dbf']) && $pyBin) {
                         $pyScript = base_path('scratch/fast_import.py');
-                        $dbPath = database_path('database.sqlite');
+                        $dbPath = database_path('dataset.duckdb');
                         if (file_exists($pyScript)) {
                             $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($tempPath) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($fileName) . " 2>&1";
                             $startT = microtime(true);
@@ -1962,11 +1962,11 @@ class DtsenController extends Controller
             }
         }
 
-        // Jika file CSV/TXT/DBF, gunakan High-Speed Python Engine jika ada, atau fallback ke PHP
+        // Impor CSV/TXT/DBF melalui engine DuckDB.
         $pyBin = $this->getPythonBinary();
         if (in_array($extension, ['csv', 'txt', 'dbf']) && $pyBin) {
             $pyScript = base_path('scratch/fast_import.py');
-            $dbPath = database_path('database.sqlite');
+            $dbPath = database_path('dataset.duckdb');
             if (file_exists($pyScript)) {
                 $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($fullPath) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($fileName) . " 2>&1";
                 $startT = microtime(true);
@@ -2169,23 +2169,6 @@ class DtsenController extends Controller
         $row = $duckPreview['item'] ?? null;
 
         if (!$row) {
-            try {
-                $ind = \Illuminate\Support\Facades\DB::table('individus')->where('id', (int)$id)->first();
-                if ($ind) {
-                    $row = (array)$ind;
-                    if (!empty($ind->nomor_kartu_keluarga)) {
-                        $kel = \Illuminate\Support\Facades\DB::table('keluargas')->where('nomor_kartu_keluarga', $ind->nomor_kartu_keluarga)->first();
-                        if ($kel) {
-                            $row = array_merge((array)$kel, $row);
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('[PREVIEW FALLBACK ERROR] ' . $e->getMessage());
-            }
-        }
-
-        if (!$row) {
             return response()->json(['success' => false, 'message' => 'Data tidak ditemukan.'], 404);
         }
 
@@ -2267,11 +2250,11 @@ class DtsenController extends Controller
     }
 
     /**
-     * Eksekusi pembersihan total dataset dari sistem (DuckDB, SQLite, JSON active, cache & session)
+     * Eksekusi pembersihan total dataset dari sistem (DuckDB, JSON active, cache & session)
      */
     public static function executeDataPurge(): void
     {
-        self::logActivity('WARNING', 'Pembersihan total dataset (Data Purge) dijalankan. Menghapus dataset DuckDB & SQLite.');
+        self::logActivity('WARNING', 'Pembersihan total dataset (Data Purge) dijalankan. Menghapus dataset DuckDB.');
 
         $pyScript = base_path('scratch/fast_delete.py');
         $dbPath = database_path('database.sqlite');
@@ -2297,24 +2280,7 @@ class DtsenController extends Controller
             @unlink($hashesJson);
         }
 
-        // 3. Bersihkan tabel SQLite jika ada
-        try {
-            Individu::query()->truncate();
-        } catch (\Throwable $e) {
-            try { Individu::query()->delete(); } catch (\Throwable $e2) {}
-        }
-        try {
-            Keluarga::query()->truncate();
-        } catch (\Throwable $e) {
-            try { Keluarga::query()->delete(); } catch (\Throwable $e2) {}
-        }
-        try {
-            Demographic::query()->truncate();
-        } catch (\Throwable $e) {
-            try { Demographic::query()->delete(); } catch (\Throwable $e2) {}
-        }
-
-        // 4. Bersihkan Cache & Session
+        // 3. Bersihkan Cache & Session
         try {
             \Illuminate\Support\Facades\Cache::forget('active_dataset_file');
             \Illuminate\Support\Facades\Cache::forget('active_columns_map');

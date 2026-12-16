@@ -280,331 +280,65 @@ class DtsenImportService
     {
         set_time_limit(0);
         ini_set('memory_limit', '1024M');
-        DB::disableQueryLog();
-        try {
-            DB::statement('PRAGMA journal_mode = WAL;');
-            DB::statement('PRAGMA synchronous = NORMAL;');
-            DB::statement('PRAGMA temp_store = MEMORY;');
-        } catch (\Throwable $e) {}
-
         $extension = strtolower($extension);
         $realSize = $fileSize ?? (is_file($filePath) ? filesize($filePath) : 0);
         $name = $originalName ?? ('dataset_dtsen.' . $extension);
 
-        // Jika DBF, olah langsung via Pure Python DuckDB Native Engine
-        if ($extension === 'dbf') {
-            $pyScript = base_path('scratch/fast_import.py');
-            $dbPath = database_path('database.sqlite');
-            $pyBin = env('PYTHON_BINARY');
-            if (!$pyBin) {
-                $candidates = [base_path('python/python.exe'), 'python', 'py', 'python3', 'C:\\Python312\\python.exe', 'C:\\Python311\\python.exe', 'C:\\Python310\\python.exe'];
-                foreach ($candidates as $cand) {
-                    if (file_exists($cand) || (!str_contains($cand, '\\') && !str_contains($cand, '/'))) {
-                        $pyBin = $cand;
-                        break;
-                    }
-                }
-            }
-            $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($filePath) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($name) . " 2>&1";
-            $output = shell_exec($cmd);
-
-            $totalRows = 0;
-            if (preg_match('/Impor\s+([0-9.,]+)\s+baris/', $output, $matches)) {
-                $totalRows = (int)str_replace([',', '.'], '', $matches[1]);
-            }
-            return [
-                'total_rows' => $totalRows,
-                'inserted' => $totalRows,
-                'updated' => 0,
-                'invalid' => 0
-            ];
+        // All analytic data is imported into DuckDB. SQLite remains the Laravel
+        // account/session database and must never be used as an ingest fallback.
+        $supportedExtensions = ['csv', 'txt', 'dbf', 'xls', 'xlsx', 'xlsm', 'ods', 'parquet', 'pq', 'json', 'jsonl', 'ndjson', 'tsv', 'dat'];
+        if (!in_array($extension, $supportedExtensions, true)) {
+            throw new \RuntimeException("Format .{$extension} belum didukung oleh engine DuckDB.");
+        }
+        if (!is_file($filePath)) {
+            throw new \RuntimeException('Berkas dataset tidak ditemukan.');
         }
 
-        // Jika Excel (.xlsx/.xls), parse dengan PhpSpreadsheet, konversi ke CSV sementara, lalu olah via DuckDB
-        if (in_array($extension, ['xls', 'xlsx'])) {
-            $rowsArr = self::parseExcelFile($filePath);
-            $tempDir = storage_path('app/temp_imports');
-            if (!file_exists($tempDir)) {
-                @mkdir($tempDir, 0777, true);
-            }
-            $tempCsvPath = $tempDir . '/excel_converted_' . time() . '.csv';
-            $fcsv = fopen($tempCsvPath, 'w');
-            fputs($fcsv, "\xEF\xBB\xBF");
-            foreach ($rowsArr as $rRow) {
-                fputcsv($fcsv, $rRow);
-            }
-            fclose($fcsv);
-
-            $pyScript = base_path('scratch/fast_import.py');
-            $dbPath = database_path('database.sqlite');
-            $pyBin = env('PYTHON_BINARY');
-            if (!$pyBin) {
-                $candidates = [base_path('python/python.exe'), 'python', 'py', 'python3', 'C:\\Python312\\python.exe', 'C:\\Python311\\python.exe', 'C:\\Python310\\python.exe'];
-                foreach ($candidates as $cand) {
-                    if (file_exists($cand) || (!str_contains($cand, '\\') && !str_contains($cand, '/'))) {
-                        $pyBin = $cand;
-                        break;
-                    }
-                }
-            }
-            $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($tempCsvPath) . " " . escapeshellarg($dbPath) . " 2>&1";
-            $output = shell_exec($cmd);
-            @unlink($tempCsvPath);
-
-            $totalRows = 0;
-            if (preg_match('/Impor\s+([0-9.,]+)\s+baris/', $output, $matches)) {
-                $totalRows = (int)str_replace([',', '.'], '', $matches[1]);
-            }
-            return [
-                'total_rows' => $totalRows,
-                'inserted' => $totalRows,
-                'updated' => 0,
-                'invalid' => 0
-            ];
+        $python = self::findDuckDbPython();
+        if ($python === null) {
+            throw new \RuntimeException('Python dengan modul DuckDB tidak ditemukan. Pasang dependensi dari requirements.txt, lalu coba impor kembali.');
         }
 
-        $rowGenerator = null;
-        if (in_array($extension, ['csv', 'txt'])) {
-            $rowGenerator = self::streamCsvRows($filePath);
-        } else {
-            throw new \Exception("Format file .{$extension} tidak didukung. Harap upload file .csv, .xls, .xlsx, atau .dbf.");
+        $script = base_path('scratch/fast_import.py');
+        if (!is_file($script)) {
+            throw new \RuntimeException('Script importer DuckDB tidak ditemukan.');
         }
-
-        // Ambil header baris pertama dari generator
-        $headers = null;
-        foreach ($rowGenerator as $firstRow) {
-            $headers = $firstRow;
-            break;
+        $command = $python . ' ' . escapeshellarg($script) . ' ' . escapeshellarg($filePath) . ' '
+            . escapeshellarg(database_path('dataset.duckdb')) . ' ' . escapeshellarg($name) . ' 2>&1';
+        $output = shell_exec($command) ?? '';
+        if (!str_contains($output, '[DUCKDB_READY]') || !preg_match('/\[SUCCESS\] Impor\s+([0-9.,]+)\s+baris/', $output, $matches)) {
+            \Illuminate\Support\Facades\Log::error('[DUCKDB IMPORT FAILED]', ['file' => $name, 'output' => mb_substr($output, 0, 4000)]);
+            throw new \RuntimeException('Impor DuckDB gagal. Tidak ada fallback penyimpanan data ke SQLite. Periksa log aplikasi untuk detailnya.');
         }
-
-        if (empty($headers)) {
-            throw new \Exception("File kosong atau tidak berisi baris header data.");
-        }
-
-        $rawHeadersMap = [];
-        $normalizedHeaders = [];
-
-        foreach ($headers as $idx => $h) {
-            $norm = self::normalizeHeaderKey((string)$h);
-            $normalizedHeaders[$idx] = $norm['key'];
-            $rawHeadersMap[$norm['key']] = $norm['label'];
-        }
-
-        session([
-            'uploaded_headers' => $rawHeadersMap,
-            'uploaded_file_metrics' => [
-                'original_name' => $name,
-                'extension' => strtoupper($extension),
-                'file_size_formatted' => self::formatBytes($realSize),
-                'file_size_bytes' => $realSize,
-                'total_headers' => count($headers),
-                'mapped_variables' => count($rawHeadersMap),
-                'uploaded_at' => date('Y-m-d H:i:s'),
-            ],
-            'import_distinct_values' => null,
-            'dataset_summary_stats' => null,
-        ]);
-
-        $insertedCount = 0;
-        $updatedCount = 0;
-        $invalidCount = 0;
-        $tableColumns = \Illuminate\Support\Facades\Schema::getColumnListing('individus');
-
-        // Mengolah data dalam batch 500 baris langsung dari stream generator (Aman dari limit parameter SQLite)
-        $chunk = [];
-        $chunkSize = 500;
-
-        foreach ($rowGenerator as $rowValues) {
-            if (empty(array_filter($rowValues))) {
-                continue;
-            }
-            $rowStr = implode(' ', array_map('strtolower', array_map('trim', $rowValues)));
-            if (str_contains($rowStr, 'nomor_induk_kependudukan') || str_contains($rowStr, 'jenis_kelamin') || str_contains($rowStr, 'status_bekerja')) {
-                continue;
-            }
-            $chunk[] = $rowValues;
-
-            if (count($chunk) >= $chunkSize) {
-                self::processBatchChunk($chunk, $normalizedHeaders, $tableColumns, $insertedCount, $invalidCount);
-                $chunk = [];
-                gc_collect_cycles();
-            }
-        }
-
-        if (!empty($chunk)) {
-            self::processBatchChunk($chunk, $normalizedHeaders, $tableColumns, $insertedCount, $invalidCount);
-            $chunk = [];
-            gc_collect_cycles();
-        }
+        $totalRows = (int)str_replace(['.', ','], '', $matches[1]);
+        \App\Services\MetadataTranslatorService::clearCache();
 
         return [
-            'total_rows' => $insertedCount,
-            'inserted' => $insertedCount,
-            'updated' => $updatedCount,
-            'invalid' => $invalidCount,
+            'total_rows' => $totalRows,
+            'inserted' => $totalRows,
+            'updated' => 0,
+            'invalid' => 0,
+            'engine' => 'DuckDB',
         ];
     }
 
-    /**
-     * Processing Batch Chunk Inserts ke Database
-     */
-    private static function processBatchChunk(array $batchRows, array $normalizedHeaders, array $tableColumns, int &$insertedCount, int &$invalidCount): void
+    private static function findDuckDbPython(): ?string
     {
-        DB::transaction(function () use ($batchRows, $normalizedHeaders, $tableColumns, &$insertedCount, &$invalidCount) {
-            $batchIndividuInserts = [];
-            $batchKeluargaInserts = [];
-            $nowStr = date('Y-m-d H:i:s');
-
-            foreach ($batchRows as $rowValues) {
-                $rowMap = [];
-                foreach ($normalizedHeaders as $idx => $headerKey) {
-                    $rowMap[$headerKey] = isset($rowValues[$idx]) ? trim((string)$rowValues[$idx]) : '';
-                }
-
-                $nik = $rowMap['nomor_induk_kependudukan'] ?? ($rowMap['nik'] ?? '');
-                $kk = $rowMap['nomor_kartu_keluarga'] ?? ($rowMap['no_kk'] ?? ($rowMap['kk'] ?? ''));
-                $nama = $rowMap['nama'] ?? ($rowMap['nama_lengkap'] ?? '');
-                $tglLahir = $rowMap['tanggal_lahir'] ?? ($rowMap['tgl_lahir'] ?? null);
-                $jenisKelamin = $rowMap['jenis_kelamin'] ?? ($rowMap['jk'] ?? ($rowMap['gender'] ?? null));
-                $hubKeluarga = $rowMap['status_hubungan_keluarga'] ?? ($rowMap['hub_keluarga'] ?? null);
-                $statusKawin = $rowMap['status_kawin'] ?? ($rowMap['status_pernikahan'] ?? null);
-                $statusBekerja = $rowMap['status_bekerja'] ?? ($rowMap['pekerjaan'] ?? null);
-                $lapanganUsaha = $rowMap['lapangan_usaha_dari_pekerjaan_utama'] ?? ($rowMap['pekerjaan'] ?? 'Perdagangan besar');
-
-                $desil = (int)($rowMap['desil_nasional'] ?? ($rowMap['desil'] ?? 1));
-                $jenisLantai = $rowMap['jenis_lantai_terluas'] ?? ($rowMap['lantai'] ?? '01');
-                $jenisAtap = $rowMap['jenis_atap_terluas'] ?? ($rowMap['atap'] ?? '1');
-                $sumberAir = $rowMap['sumber_air_minum_utama'] ?? '01';
-
-                $prov = $rowMap['provinsi'] ?? 'DKI Jakarta';
-                $kota = $rowMap['kabupaten_kota'] ?? ($rowMap['kota'] ?? 'Jakarta Selatan');
-                $kec = $rowMap['kecamatan'] ?? 'Cilandak';
-                $kel = $rowMap['kelurahan_desa'] ?? 'Cilandak Barat';
-                $alamat = $rowMap['alamat_ktp'] ?? ($rowMap['alamat'] ?? 'Jl. Mawar No. 1');
-                $rt = $rowMap['rt_ktp'] ?? ($rowMap['rt'] ?? '001');
-                $rw = $rowMap['rw_ktp'] ?? ($rowMap['rw'] ?? '001');
-
-                if (empty($kk)) {
-                    $kk = '3201' . rand(10, 99) . rand(1000000000, 9999999999);
-                }
-                if (empty($nik)) {
-                    $nik = '3201' . rand(10, 99) . rand(1000000000, 9999999999);
-                }
-
-                if (!isset($batchKeluargaInserts[$kk])) {
-                    $batchKeluargaInserts[$kk] = [
-                        'nomor_kartu_keluarga' => $kk,
-                        'kode_provinsi' => '32',
-                        'provinsi' => $prov,
-                        'kode_kabupaten_kota' => '3201',
-                        'kabupaten_kota' => $kota,
-                        'kode_kecamatan' => '3201010',
-                        'kecamatan' => $kec,
-                        'kode_kelurahan_desa' => '3201010001',
-                        'kelurahan_desa' => $kel,
-                        'alamat' => $alamat,
-                        'jumlah_anggota_keluarga' => 1,
-                        'desil_nasional' => max(1, min(10, $desil)),
-                        'jenis_lantai_terluas' => $jenisLantai,
-                        'jenis_atap_terluas' => $jenisAtap,
-                        'sumber_air_minum_utama' => $sumberAir,
-                        'created_at' => $nowStr,
-                        'updated_at' => $nowStr,
-                    ];
-                }
-
-                $gaji = $rowMap['gaji'] ?? ($rowMap['gaji_bulanan'] ?? ($rowMap['pendapatan'] ?? null));
-                $usia = $rowMap['usia'] ?? ($rowMap['umur'] ?? null);
-
-                $eval = DataQualityCheckService::evaluate($rowMap, [
-                    'desil_nasional' => $rowMap['desil'] ?? $rowMap['desil_nasional'] ?? null,
-                ]);
-
-                if ($eval['status'] !== 'Valid') {
-                    $invalidCount++;
-                }
-
-                $mainAttributes = [];
-                $extraAttributes = [];
-
-                foreach ($rowMap as $kKey => $kVal) {
-                    if (in_array($kKey, $tableColumns)) {
-                        $mainAttributes[$kKey] = $kVal;
-                    } else {
-                        $extraAttributes[$kKey] = $kVal;
-                    }
-                }
-
-                $rowInsert = array_merge([
-                    'nomor_induk_kependudukan' => $nik,
-                    'nomor_kartu_keluarga' => $kk,
-                    'nama' => $nama,
-                    'gaji' => $gaji,
-                    'gaji_bulanan' => $gaji,
-                    'usia' => $usia,
-                    'tanggal_lahir' => !empty($tglLahir) ? date('Y-m-d', strtotime($tglLahir)) : (!empty($usia) ? date('Y-m-d', strtotime("-{$usia} years")) : null),
-                    'jenis_kelamin' => $jenisKelamin,
-                    'status_hubungan_keluarga' => $hubKeluarga,
-                    'status_kawin' => $statusKawin,
-                    'status_bekerja' => $statusBekerja,
-                    'lapangan_usaha_dari_pekerjaan_utama' => $lapanganUsaha,
-                    'rt_ktp' => $rt,
-                    'rw_ktp' => $rw,
-                    'alamat_ktp' => $alamat,
-                    'extra_attributes' => json_encode($extraAttributes),
-                    'quality_status' => $eval['status'],
-                    'quality_issues' => json_encode($eval['issues']),
-                    'created_at' => $nowStr,
-                    'updated_at' => $nowStr,
-                ], $mainAttributes);
-
-                $batchIndividuInserts[] = $rowInsert;
-                $insertedCount++;
-            }
-
-            if (!empty($batchKeluargaInserts)) {
-                DB::table('keluargas')->insertOrIgnore(array_values($batchKeluargaInserts));
-            }
-
-            if (!empty($batchIndividuInserts)) {
-                DB::table('individus')->insertOrIgnore($batchIndividuInserts);
-            }
-        });
-    }
-
-    /**
-     * Helper Generator Stream File CSV (Per-baris tanpa membebani RAM)
-     */
-    private static function streamCsvRows(string $filePath): \Generator
-    {
-        if (($handle = fopen($filePath, 'r')) !== false) {
-            $firstLine = fgets($handle);
-            rewind($handle);
-            $separator = (strpos($firstLine, ';') !== false) ? ';' : ',';
-
-            while (($data = fgetcsv($handle, 4096, $separator)) !== false) {
-                yield $data;
-            }
-            fclose($handle);
+        $candidates = [];
+        if ($configured = env('PYTHON_BINARY')) $candidates[] = $configured;
+        $localWindowsPython = base_path('python/python.exe');
+        if (PHP_OS_FAMILY === 'Windows' && is_file($localWindowsPython)) $candidates[] = $localWindowsPython;
+        array_push($candidates, 'python3', 'python', 'py');
+        foreach ($candidates as $candidate) {
+            $quoted = escapeshellarg($candidate);
+            $output = [];
+            $exitCode = 1;
+            @exec($quoted . ' -c ' . escapeshellarg('import duckdb') . ' 2>&1', $output, $exitCode);
+            if ($exitCode === 0) return $quoted;
         }
+        return null;
     }
 
-    /**
-     * Helper Parser File Excel (XLS / XLSX) menggunakan PhpSpreadsheet
-     */
-    private static function parseExcelFile(string $filePath): array
-    {
-        if (class_exists('\PhpOffice\PhpSpreadsheet\IOFactory')) {
-            $spreadsheet = IOFactory::load($filePath);
-            $worksheet = $spreadsheet->getActiveSheet();
-            return $worksheet->toArray();
-        }
-        throw new \Exception("Library PhpSpreadsheet belum siap. Harap konfirmasi instalasi.");
-    }
-
-    /**
-     * Content Template CSV Sampel untuk Di-download User
-     */
     public static function generateSampleCsvContent(): string
     {
         $headers = [
@@ -775,145 +509,38 @@ class DtsenImportService
      */
     public static function generateDemoData(int $totalRows = 100): int
     {
-        $namaDepan = ['Budi', 'Siti', 'Ahmad', 'Rina', 'Eko', 'Dewi', 'Hendra', 'Maya', 'Joko', 'Fitri'];
-        $namaBelakang = ['Santoso', 'Wijaya', 'Kusuma', 'Pratama', 'Nugroho', 'Lestari', 'Hidayat', 'Wibowo'];
-
-        Individu::query()->delete();
-        Keluarga::query()->delete();
-        Demographic::query()->delete();
-
-        $rawHeadersMap = [
-            'nomor_induk_kependudukan' => 'Nomor Induk Kependudukan (NIK)',
-            'nama' => 'Nama Lengkap',
-            'gaji' => 'Gaji Bulanan (Rp)',
-            'desil_nasional' => 'Desil Kesejahteraan',
-            'usia' => 'Usia (Tahun)',
-        ];
-        session([
-            'uploaded_headers' => $rawHeadersMap,
-            'uploaded_file_metrics' => [
-                'original_name' => 'Demo_Dataset_DTSEN_2026.csv',
-                'extension' => 'CSV/XLSX',
-                'file_size_formatted' => '42.50 KB',
-                'file_size_bytes' => 43520,
-                'total_headers' => count($rawHeadersMap),
-                'mapped_variables' => count($rawHeadersMap),
-                'uploaded_at' => date('Y-m-d H:i:s'),
-            ]
-        ]);
-
-        $count = 0;
-        $errorCount = 0;
-
-        DB::transaction(function () use ($totalRows, $namaDepan, $namaBelakang, &$count, &$errorCount) {
-            for ($i = 1; $i <= $totalRows; $i++) {
-                $isError = false;
-                if ($errorCount < 30 && ($i <= 30 || ($i % 3 === 0 && $errorCount < 30))) {
-                    $isError = true;
-                    $errorCount++;
-                }
-
-                $nikDigits = substr(str_pad((string)($i * 1234567), 10, '0', STR_PAD_LEFT), 0, 10);
-                $nik = '320101' . $nikDigits;
-                $nama = $namaDepan[array_rand($namaDepan)] . ' ' . $namaBelakang[array_rand($namaBelakang)];
-                $gaji = rand(3500000, 15000000);
-                $desil = rand(1, 10);
-                $usia = rand(18, 65);
-
-                if ($isError) {
-                    $type = $errorCount % 5;
-                    if ($type === 0) {
-                        // Multi-Error Row (3-4 Eror Sekaligus dalam 1 Baris Data)
-                        $nik = '320199' . sprintf('%04d', $i); // Error 1: NIK 10 digit
-                        $kk = '320199' . sprintf('%04d', $i);  // Error 2: KK 10 digit
-                        $desil = 15;                             // Error 3: Desil 15 (di luar 1-10)
-                        $nama = $nama . $i . '@#';               // Error 4: Nama mengandung angka & simbol
-                    } elseif ($type === 1) {
-                        $nik = '320199' . sprintf('%04d', $i); // NIK Cacat (10 digit)
-                    } elseif ($type === 2) {
-                        $nama = $nama . $i; // Nama mengandung angka (Budi123)
-                    } elseif ($type === 3) {
-                        $nama = $nama . '@#'; // Nama mengandung simbol khusus
-                    } else {
-                        $desil = 15; // Desil > 10
-                    }
-                }
-
-                $kk = '3201' . rand(10, 99) . rand(1000000000, 9999999999);
-
-                $keluarga = Keluarga::create([
-                    'nomor_kartu_keluarga' => $kk,
-                    'kode_provinsi' => '32',
-                    'provinsi' => 'DKI Jakarta',
-                    'kode_kabupaten_kota' => '3201',
-                    'kabupaten_kota' => 'Jakarta Selatan',
-                    'kode_kecamatan' => '3201010',
-                    'kecamatan' => 'Cilandak',
-                    'kode_kelurahan_desa' => '3201010001',
-                    'kelurahan_desa' => 'Cilandak Barat',
-                    'alamat' => 'Jl. Kebon Mawar No. ' . $i,
-                    'jumlah_anggota_keluarga' => 1,
-                    'desil_nasional' => max(1, min(10, $desil)),
-                ]);
-
-                $pendidikanList = ['SD', 'SMP', 'SMA', 'Diploma', 'Sarjana', 'Pascasarjana'];
-                $pendidikanVal = $pendidikanList[$i % count($pendidikanList)];
-
-                $rowIndividuData = [
-                    'nomor_induk_kependudukan' => $nik,
-                    'nomor_kartu_keluarga' => $kk,
-                    'nama' => $nama,
-                    'gaji' => $gaji,
-                    'gaji_bulanan' => $gaji,
-                    'usia' => $usia,
-                    'tanggal_lahir' => date('Y-m-d', strtotime("-{$usia} years")),
-                    'jenis_kelamin' => ($i % 2 === 0) ? 'Laki-laki' : 'Perempuan',
-                    'status_hubungan_keluarga' => ($i % 4 === 0) ? 'Kepala keluarga' : 'Anggota keluarga',
-                    'status_kawin' => ($usia > 24) ? 'Kawin/nikah' : 'Belum kawin',
-                    'status_bekerja' => ($usia >= 18) ? 'Ya' : 'Tidak',
-                    'ijazah_tertinggi_yang_dimiliki' => $pendidikanVal,
-                    'jenjang_tertinggi_yang_diduduki' => $pendidikanVal,
-                    'lapangan_usaha_dari_pekerjaan_utama' => 'Perdagangan',
-                    'rt_ktp' => '001',
-                    'rw_ktp' => '001',
-                    'alamat_ktp' => $keluarga->alamat,
-                ];
-
-                $eval = DataQualityCheckService::evaluate($rowIndividuData, ['desil_nasional' => $desil]);
-
-                Individu::create(array_merge($rowIndividuData, [
-                    'quality_status' => $eval['status'],
-                    'quality_issues' => $eval['issues'],
-                ]));
-
-                try {
-                    Demographic::updateOrCreate(
-                        ['nik' => (string)$nik],
-                        [
-                            'nama_lengkap' => $nama,
-                            'jenis_kelamin' => ($i % 2 === 0) ? 'Laki-laki' : 'Perempuan',
-                            'pendidikan_terakhir' => 'SMA/K',
-                            'tanggal_lahir' => date('Y-m-d', strtotime("-{$usia} years")),
-                            'gaji_bulanan' => $gaji,
-                            'provinsi' => 'DKI Jakarta',
-                            'kota_kabupaten' => 'Jakarta Selatan',
-                            'kota_domisili' => 'Jakarta Selatan',
-                            'kecamatan' => 'Cilandak',
-                            'kelurahan_desa' => 'Cilandak Barat',
-                            'rt_rw' => 'RT 001 / RW 001',
-                            'alamat_lengkap' => $keluarga->alamat,
-                            'email' => strtolower(str_replace(' ', '.', $nama)) . rand(10, 99) . '@gmail.com',
-                            'status_pernikahan' => 'Menikah',
-                            'status_kehidupan' => 'Masih Hidup',
-                        ]
-                    );
-                } catch (\Throwable $th) {
-                }
-
-                $count++;
-            }
-        });
-
-        return $count;
+        $tempDir = storage_path('app/temp_imports');
+        if (!is_dir($tempDir)) mkdir($tempDir, 0755, true);
+        $tempBase = tempnam($tempDir, 'padu_demo_');
+        if ($tempBase === false) throw new \RuntimeException('Tidak dapat menyiapkan CSV demo.');
+        $demoPath = $tempBase . '.csv';
+        rename($tempBase, $demoPath);
+        $handle = fopen($demoPath, 'wb');
+        if ($handle === false) throw new \RuntimeException('Tidak dapat menulis CSV demo.');
+        fputcsv($handle, ['nomor_induk_kependudukan', 'nomor_kartu_keluarga', 'nama', 'gaji_bulanan', 'desil_nasional', 'usia', 'jenis_kelamin', 'status_bekerja', 'provinsi', 'kabupaten_kota']);
+        $firstNames = ['Budi', 'Siti', 'Ahmad', 'Rina', 'Eko', 'Dewi'];
+        $lastNames = ['Santoso', 'Wijaya', 'Kusuma', 'Pratama', 'Nugroho', 'Lestari'];
+        for ($i = 1; $i <= max(1, min($totalRows, 10000)); $i++) {
+            $isError = $i <= 30;
+            fputcsv($handle, [
+                $isError ? '320199' . sprintf('%04d', $i) : '3201' . sprintf('%012d', $i),
+                '327601' . sprintf('%010d', $i),
+                $firstNames[$i % count($firstNames)] . ' ' . $lastNames[$i % count($lastNames)] . ($isError && $i % 3 === 0 ? '@#' : ''),
+                (string)random_int(3500000, 15000000),
+                (string)($isError && $i % 5 === 0 ? 15 : random_int(1, 10)),
+                (string)random_int(18, 65),
+                $i % 2 === 0 ? 'Laki-laki' : 'Perempuan',
+                $i % 3 === 0 ? 'Tidak' : 'Ya',
+                'DKI Jakarta',
+                'Jakarta Selatan',
+            ]);
+        }
+        fclose($handle);
+        try {
+            $result = self::parseAndImportFile($demoPath, 'csv', 'Demo_Dataset_DTSEN_2026.csv', filesize($demoPath));
+            return (int)($result['total_rows'] ?? 0);
+        } finally {
+            if (is_file($demoPath)) @unlink($demoPath);
+        }
     }
 }

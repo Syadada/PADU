@@ -25,27 +25,7 @@ def run_fast_delete(db_path):
         except Exception as e:
             print(f"[WARN] Gagal remove {duck_file}: {e}")
 
-    # 2. Bersihkan HANYA tabel dataset analitik di database.sqlite (JANGAN PERNAH MENGHAPUS file database.sqlite atau tabel users, migrations, sessions!)
-    try:
-        if os.path.exists(db_path) and os.path.getsize(db_path) > 0:
-            import sqlite3
-            con = sqlite3.connect(db_path)
-            cur = con.cursor()
-            existing_tables = [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table';").fetchall()]
-            for tbl in ['individus', 'keluargas', 'demographics']:
-                if tbl in existing_tables:
-                    cur.execute(f'DELETE FROM "{tbl}";')
-            con.commit()
-            try:
-                cur.execute("VACUUM;")
-            except Exception:
-                pass
-            con.close()
-            print("[INFO] Tabel dataset analitik (individus, keluargas, demographics) berhasil dikosongkan. Akun pengguna & sistem tetap aman.")
-    except Exception as e:
-        print(f"[WARN] Gagal membersihkan tabel dataset SQLite {db_path}: {e}")
-
-    # 3. Hapus file metadata aktif di database/
+    # 2. Hapus file metadata aktif di database/
     for json_name in ['active_dataset.json', 'dataset_hashes.json']:
         json_path = os.path.join(base_db_dir, json_name)
         if os.path.exists(json_path):

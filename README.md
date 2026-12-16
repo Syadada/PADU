@@ -1,5 +1,5 @@
 # 🚀 PADU v2.0 Enterprise — Pengolah & Analisis Data Terpadu
-### *High-Speed 100% Offline Vectorized Analytics Engine & National Data Sovereignty Platform*
+### *High-Speed Local Analytics Engine & National Data Sovereignty Platform*
 
 [![Laravel Version](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%20Portable-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
@@ -7,7 +7,7 @@
 [![Python Version](https://img.shields.io/badge/Python-3.11%20Subprocess-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS%20Local-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 [![Security Standard](https://img.shields.io/badge/BSSN-Peraturan%20No.%204%2F2021-0052CC?style=for-the-badge&logo=shield&logoColor=white)](#kepatuhan-keamanan-siber-bssn--uu-pdp)
-[![Offline](https://img.shields.io/badge/Zero--Cloud-100%25%20Air--Gapped-10B981?style=for-the-badge&logo=security&logoColor=white)](#prinsip-kedaulatan-data--air-gapped)
+[![Local App](https://img.shields.io/badge/Deployment-Local%20Web%20App-10B981?style=for-the-badge&logo=security&logoColor=white)](#panduan-menjalankan-sistem)
 
 ---
 
@@ -15,7 +15,7 @@
 
 **PADU (Pengolah dan Analisis Data Terpadu) v2.0 Enterprise** adalah platform analitik dan tata kelola data kependudukan & sosial-ekonomi nasional berkinerja tinggi (*High-Performance Computing*) yang dirancang khusus untuk memproses dataset **DTSEN (Data Terpadu Sosial Ekonomi Nasional) 2026** hingga **15.000.000+ baris data** secara instan (*sub-second response time*).
 
-Sistem ini beroperasi **100% MURNI LURING (Air-Gapped & Zero-Cloud Dependencies)**. Seluruh komputasi agregasi OLAP, database relasional SQLite, hashing integritas data, dan autentikasi dua faktor dieksekusi secara lokal di server/laptop kantor tanpa ada satu pun paket data yang bocor ke internet publik. Sistem diserahkan dalam status **Kedaulatan Penuh Lepas Kunci (*Turnkey Handover*)**.
+PADU berjalan sebagai aplikasi web lokal. **DuckDB menyimpan dan memproses dataset DTSEN**; SQLite hanya digunakan Laravel untuk akun, sesi, dan audit aplikasi. Setup pertama memasang runtime dan dependensi yang diperlukan sehingga memerlukan internet. Setelah dependensi tersedia, aplikasi berjalan lokal.
 
 ---
 
@@ -100,15 +100,14 @@ Antarmuka pengguna berbasis Enterprise Light Theme dengan 12 tab analisis terded
 |  [ Web UI Frontend ] <─── Pure CSS (No-Underline) + Alpine.js Reactive + Tailwind Offline         |
 |        │                                                                                           |
 |        ▼                                                                                           |
-|  [ Laravel 12 Backend Core ] (PHP 8.2 Portable Engine)                                             |
+|  [ Laravel 12 Backend Core ] (PHP 8.2+)                                                            |
 |        │                                                                                           |
-|        ├───────────────► [ SQLite Security Database ] (app/database/database.sqlite)               |
-|        │                 ├── Users & Roles (Super Admin & Operator)                                |
-|        │                 ├── TOTP Secrets & Brankas Master Recovery Keys                           |
-|        │                 └── Append-Only Forensic Audit Trail (Immutable)                          |
+|        ├───────────────► [ SQLite Account Database ] (database/database.sqlite)                    |
+|        │                 ├── Users, Roles, Sessions & Migrations                                   |
+|        │                 └── TOTP Secrets & Audit Trail                                             |
 |        │                                                                                           |
 |        ├───────────────► [ Python 3.11 Subprocess Worker ]                                         |
-|        │                 └── DuckDB In-Memory OLAP Engine (15M+ Records Vectorized Query)          |
+|        │                 └── DuckDB (database/dataset.duckdb) — DTSEN data and analytics           |
 |        │                                                                                           |
 |        └───────────────► [ Local File Storage Subsystem ]                                          |
 |                          ├── src-dtsen/ (Folder Ingesti CSV DTSEN 2026)                            |
@@ -122,41 +121,35 @@ Antarmuka pengguna berbasis Enterprise Light Theme dengan 12 tab analisis terded
 
 ## 🚀 Panduan Menjalankan Sistem
 
-### Mode 1: Versi Klien Portabel (Siap Pakai untuk Operator)
-Aplikasi didistribusikan dalam folder `aplikasi-cepat-analytics-client` yang telah menyertakan binary PHP 8.2 dan Python portabel murni:
-1. Ekstrak paket `PADU_v2.0_Enterprise_Client.zip`.
-2. Klik ganda berkas peluncur **`PADU.exe`**.
-3. Browser akan otomatis terbuka atau navigasikan ke: **`http://127.0.0.1:8000/`** (atau port yang dialokasikan otomatis).
-4. Masuk dengan akun **Super Administrator** atau **Operator**.
+### macOS: Launcher lokal
+Clone repository lalu jalankan launcher:
 
-### Mode 2: Versi Pengembangan / Server (Developer Mode)
-Jika menjalankan dari repository sumber menggunakan PowerShell:
-
-```powershell
-# 1. Masuk ke direktori proyek
-cd aplikasi-cepat-analytics
-
-# 2. Pastikan file konfigurasi .env telah tersedia
-cp .env.example .env
-
-# 3. Jalankan migrasi dan seeder awal
-.\php\php.exe artisan migrate --force
-.\php\php.exe artisan db:seed --class=UserSeeder --force
-
-# 4. Bersihkan cache view dan konfigurasi
-.\php\php.exe artisan view:clear
-.\php\php.exe artisan config:clear
-
-# 5. Jalankan web server lokal
-.\php\php.exe artisan serve --host=127.0.0.1 --port=8000
-```
-
-### Mode 3: Versi Container (Docker Air-Gapped)
-Untuk instalasi pada server kantor berbasis Docker Linux/Windows Server:
 ```bash
-docker compose up -d --build
+git clone https://github.com/Syadada/PADU.git
+cd PADU
+chmod +x PADU.command
+./PADU.command
 ```
-Akses web dashboard di `http://localhost:8000`.
+
+Launcher memeriksa Homebrew, PHP 8.3, Python, Composer, virtual environment, dan dependensi proyek. Ia lalu menjalankan migrasi SQLite akun dan membuka PADU di browser. Setup pertama memerlukan internet; dataset DTSEN setelah diimpor disimpan di DuckDB lokal. Terminal launcher harus tetap terbuka. Tekan **Ctrl+C** untuk menghentikan server. Jika port 8000 sedang dipakai, jalankan `PADU_PORT=8001 ./PADU.command`.
+
+### Windows
+Gunakan `PADU.exe` yang tersedia di repository Windows atau jalankan aplikasi dengan PHP dan Python yang telah disiapkan. `PADU_Launcher.exe` lama sudah dihapus.
+
+### Linux: Setup pengembangan
+Pasang PHP 8.2+, Composer, dan Python 3, kemudian:
+
+```bash
+cp .env.example .env
+composer install
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed --class=UserSeeder --force
+PYTHON_BINARY="$PWD/.venv/bin/python" php artisan serve --host=127.0.0.1 --port=8000
+```
 
 ---
 
@@ -234,12 +227,12 @@ Dokumentasi lengkap dan berkas diagram arsitektur enterprise tersedia langsung d
 
 | Komponen | Spesifikasi Minimum | Rekomendasi Enterprise |
 | :--- | :--- | :--- |
-| **Sistem Operasi** | Windows 10 (64-bit) / Windows 11 / Linux Ubuntu 22.04 LTS | Windows 11 Pro 64-bit / Linux Ubuntu Server 24.04 LTS |
+| **Sistem Operasi** | macOS 13+ (Apple Silicon/Intel), Windows 10/11, Linux Ubuntu 22.04+ | macOS terbaru / Windows 11 / Ubuntu 24.04 LTS |
 | **Prosesor (CPU)** | Intel Core i3 / AMD Ryzen 3 (Quad Core) | Intel Core i7 / AMD Ryzen 7 (8 Core / 16 Thread) |
 | **Memori (RAM)** | 8 GB RAM | 16 GB - 32 GB RAM (DDR4 / DDR5) |
 | **Penyimpanan (Disk)** | 5 GB Ruang Kosong (SSD) | SSD NVMe PCIe Gen 4 (Kecepatan Baca > 3500 MB/s) |
 | **Peramban Web** | Microsoft Edge v110+, Google Chrome v110+, Mozilla Firefox v110+ | Google Chrome / Microsoft Edge versi terbaru |
-| **Konektivitas** | **100% OFFLINE (Tidak Memerlukan Internet)** | Air-Gapped Network (LAN Lokal Kantor jika multi-user) |
+| **Konektivitas** | Internet untuk setup awal dan pemasangan dependensi | Dapat dijalankan lokal setelah dependensi tersedia |
 
 ---
 
