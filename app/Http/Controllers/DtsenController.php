@@ -159,6 +159,11 @@ class DtsenController extends Controller
             $base = array_merge($base, $regLabels);
         }
 
+        $activeMetadataLabels = \App\Services\MetadataTranslatorService::getActiveVariableLabels();
+        if (!empty($activeMetadataLabels)) {
+            $base = array_merge($base, $activeMetadataLabels);
+        }
+
         return $base;
     }
 
@@ -373,11 +378,14 @@ class DtsenController extends Controller
                     if (isset($masterDict[$colKey])) {
                         $activeColumnsMap[$colKey] = $masterDict[$colKey];
                     } else {
-                        $podesLbl = \App\Services\MetadataTranslatorService::getPodesLabel($colKey);
-                        if ($podesLbl !== null) {
-                            $activeColumnsMap[$colKey] = $podesLbl;
+                        $metadataLabel = \App\Services\MetadataTranslatorService::getVariableLabel($colKey);
+                        if ($metadataLabel !== null && trim($metadataLabel) !== '') {
+                            $activeColumnsMap[$colKey] = $metadataLabel;
                         } else {
                             $label = (is_string($v) && !is_numeric($k) && !empty($v)) ? $v : ucwords(str_replace(['_', '-'], ' ', $colKey));
+                            if (preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $colKey)) {
+                                $label = 'Variabel belum dipetakan (' . strtoupper($colKey) . ')';
+                            }
                             $activeColumnsMap[$colKey] = $label ?: "Kolom " . $colKey;
                             // Variabel belum terdaftar di kamus resmi BAST/PODES (perlu dilatih)
                             $untrainedColumns[$colKey] = $activeColumnsMap[$colKey];

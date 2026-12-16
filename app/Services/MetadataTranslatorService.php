@@ -76,24 +76,47 @@ class MetadataTranslatorService
      */
     public static function getVariableLabel(string $code): ?string
     {
-        $clean = strtolower(trim(explode(',', $code)[0]));
+        $clean = self::normalizeVariableKey($code);
         $catalogLabel = null;
         foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
             foreach ($catalogRules['datasets'] ?? [] as $dataset) foreach ($dataset['variables'] ?? [] as $variable) {
-                if (strtolower(trim($variable['key'] ?? '')) === $clean && !empty($variable['label'])) {
-                    $label = preg_replace('/^' . preg_quote(strtoupper($clean), '/') . '\\s*[-–:]\\s*/i', '', trim((string)$variable['label']));
-                    $label = preg_replace('/\\s*\\(' . preg_quote(strtoupper($clean), '/') . '\\)\\s*$/i', '', $label);
-                    $catalogLabel = trim($label) . ' (' . strtoupper($clean) . ')';
+                $variableKey = self::normalizeVariableKey((string)($variable['key'] ?? $variable['code'] ?? ''));
+                if ($variableKey !== '' && $variableKey === $clean && !empty($variable['label'])) {
+                    $label = self::cleanVariableLabel((string)$variable['label'], $code);
+                    $catalogLabel = $label . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
                 }
             }
         }
         if ($catalogLabel !== null) return $catalogLabel;
         $regLabels = self::getRegisteredLabels();
-        if (isset($regLabels[$clean])) {
-            return $regLabels[$clean];
-        }
+        foreach ($regLabels as $key => $label) if (self::normalizeVariableKey($key) === $clean) return self::cleanVariableLabel((string)$label, $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
 
         return self::getPodesLabel($code);
+    }
+
+    public static function getActiveVariableLabels(): array
+    {
+        $labels = [];
+        foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
+            foreach ($catalogRules['datasets'] ?? [] as $dataset) foreach ($dataset['variables'] ?? [] as $variable) {
+                $key = strtolower(trim((string)($variable['key'] ?? $variable['code'] ?? '')));
+                if ($key !== '' && !empty($variable['label'])) $labels[$key] = self::cleanVariableLabel((string)$variable['label'], $key) . ' (' . strtoupper($key) . ')';
+            }
+        }
+        return $labels;
+    }
+
+    private static function normalizeVariableKey(string $key): string
+    {
+        return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', trim(explode(',', $key)[0])));
+    }
+
+    private static function cleanVariableLabel(string $label, string $code): string
+    {
+        $codeToken = preg_quote(strtoupper(self::normalizeVariableKey($code)), '/');
+        $label = preg_replace('/^' . $codeToken . '\\s*[-–:]\\s*/i', '', trim($label));
+        $label = preg_replace('/\\s*\\(' . $codeToken . '\\)\\s*$/i', '', $label);
+        return trim($label);
     }
 
     /**
