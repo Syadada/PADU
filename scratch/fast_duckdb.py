@@ -1579,31 +1579,54 @@ def run_duckdb_query():
 
     duck_file = os.path.join(os.path.dirname(db_path), 'dataset.duckdb')
     
-    # Auto-recovery: If dataset.duckdb is missing or empty, check if SQLite dtsen_individus has data
-    if not (os.path.exists(duck_file) and os.path.getsize(duck_file) > 1024):
-        try:
-            if os.path.exists(db_path):
-                import sqlite3
-                sq_c = sqlite3.connect(db_path)
-                sq_cur = sq_c.cursor()
-                sq_cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND (name='dtsen_individus' OR name='individus');")
-                tbl_row = sq_cur.fetchone()
-                if tbl_row:
-                    t_name = tbl_row[0]
-                    t_cnt = sq_cur.execute(f"SELECT COUNT(*) FROM {t_name};").fetchone()[0]
-                    if t_cnt > 0:
-                        sq_cur.execute(f"PRAGMA table_info({t_name});")
-                        col_names = [col[1] for col in sq_cur.fetchall()]
-                        all_rows = sq_cur.execute(f"SELECT * FROM {t_name};").fetchall()
-                        con_w = duckdb.connect(duck_file)
-                        col_defs = ", ".join([f'"{cn}" VARCHAR' for cn in col_names])
-                        con_w.execute(f"CREATE OR REPLACE TABLE individus ({col_defs});")
-                        placeholders = ", ".join(["?"] * len(col_names))
-                        con_w.executemany(f"INSERT INTO individus VALUES ({placeholders})", [[(str(v) if v is not None else None) for v in r] for r in all_rows])
-                        con_w.close()
-                sq_c.close()
-        except Exception:
-            pass
+    # Keep the query engine in sync when an importer fell back to SQLite.
+    # A stale but valid DuckDB file must not hide the newly imported SQLite rows.
+    try:
+        if os.path.exists(db_path):
+            import sqlite3
+            sq_c = sqlite3.connect(db_path)
+            sq_cur = sq_c.cursor()
+            sq_cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('individus','dtsen_individus') ORDER BY CASE name WHEN 'individus' THEN 0 ELSE 1 END LIMIT 1;")
+            tbl_row = sq_cur.fetchone()
+            rebuild_from_sqlite = not (os.path.exists(duck_file) and os.path.getsize(duck_file) > 1024)
+            if tbl_row:
+                t_name = tbl_row[0]
+                sqlite_count = int(sq_cur.execute(f' SELECT COUNT(*) FROM "{t_name}";').fetchone()[0] or 0)
+                if sqlite_count > 0 and not rebuild_from_sqlite:
+                    try:
+                        check_con = duckdb.connect(duck_file, read_only=True)
+                        duck_count = int(check_con.execute("SELECT COUNT(*) FROM individus;").fetchone()[0] or 0)
+                        check_con.close()
+                        rebuild_from_sqlite = sqlite_count > duck_count
+                    except Exception:
+                        rebuild_from_sqlite = True
+
+                if sqlite_count > 0 and rebuild_from_sqlite:
+                    sq_cur.execute(f'PRAGMA table_info("{t_name}");')
+                    col_names = [col[1] for col in sq_cur.fetchall()]
+                    temp_duck_file = duck_file + '.rebuild'
+                    if os.path.exists(temp_duck_file):
+                        os.remove(temp_duck_file)
+                    con_w = duckdb.connect(temp_duck_file)
+                    quote_ident = lambda name: '"' + str(name).replace('"', '""') + '"'
+                    col_defs = ", ".join([f'{quote_ident(cn)} VARCHAR' for cn in col_names])
+                    con_w.execute(f"CREATE TABLE individus ({col_defs});")
+                    placeholders = ", ".join(["?"] * len(col_names))
+                    selected_cols = ", ".join(quote_ident(cn) for cn in col_names)
+                    sq_cur.execute(f'SELECT {selected_cols} FROM "{t_name}";')
+                    while True:
+                        batch_rows = sq_cur.fetchmany(5000)
+                        if not batch_rows:
+                            break
+                        con_w.executemany(
+                            f"INSERT INTO individus VALUES ({placeholders})",
+                            [[str(value) if value is not None else None for value in row] for row in batch_rows],
+                        )
+                    con_w.close()
+                    os.replace(temp_duck_file, duck_file)
+            sq_c.close()
+    except Exception:
+        pass
 
     if os.path.exists(duck_file) and os.path.getsize(duck_file) > 0:
         con = duckdb.connect(duck_file, read_only=True)
