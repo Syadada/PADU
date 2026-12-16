@@ -374,6 +374,15 @@ class DtsenController extends Controller
             $formatVariableTitle = function ($label, string $key): string {
                 $label = trim((string)$label);
                 $rawCode = strtoupper($key);
+                $codeLabels = [
+                    'provinsi' => 'Kode Provinsi',
+                    'kabupaten_kota' => 'Kode Kabupaten/Kota',
+                    'kecamatan' => 'Kode Kecamatan',
+                    'kelurahan_desa' => 'Kode Kelurahan/Desa',
+                ];
+                if (isset($codeLabels[$key])) {
+                    return $codeLabels[$key] . ' (' . $rawCode . ')';
+                }
                 $label = preg_replace('/\\s*\\(' . preg_quote($rawCode, '/') . '\\)\\s*$/i', '', $label);
                 if ($label === '' || preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $label)) {
                     $resolved = \App\Services\MetadataTranslatorService::getVariableLabel($key);
