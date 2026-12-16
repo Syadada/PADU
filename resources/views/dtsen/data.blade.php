@@ -1206,13 +1206,14 @@
                                 @php
                                     $safeColTitle = !empty($colTitle) ? $colTitle : ucwords(str_replace(['_', '-'], ' ', $colKey));
                                 @endphp
-                                <th x-show="isColVisible('{{ $colKey }}')" class="px-4 py-3 text-xs font-bold text-slate-700 tracking-wider relative group bg-slate-100" style="white-space:normal">
+                                <th x-show="isColVisible('{{ $colKey }}')" class="px-4 py-3 text-xs font-bold text-slate-700 tracking-wider relative group bg-slate-100" style="white-space:normal;width:220px;min-width:180px">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="{{ count($initialSelectedArr) > 0 ? 'text-blue-700 font-extrabold' : '' }}" style="max-width:260px;overflow-wrap:anywhere;white-space:normal">{{ $safeColTitle }}</span>
+                                        <span class="{{ count($initialSelectedArr) > 0 ? 'text-blue-700 font-extrabold' : '' }}" style="flex:1 1 auto;min-width:0;max-width:220px;overflow-wrap:anywhere;white-space:normal">{{ $safeColTitle }}</span>
 
                                         <button type="button" 
                                                 @click="openColumnFilter('{{ $colKey }}', '{{ addslashes($safeColTitle) }}', '{{ $filterType }}', {{ json_encode($importColumnDistinctValues[$colKey] ?? []) }}, {{ json_encode($initialSelectedArr) }})" 
                                                 class="h-5 min-w-[20px] px-1 rounded transition-all flex items-center justify-center gap-0.5 cursor-pointer {{ count($initialSelectedArr) > 0 ? 'bg-blue-600 text-white font-extrabold text-[10px] shadow-sm' : 'text-slate-400 hover:bg-slate-200 hover:text-slate-700' }}"
+                                                style="flex:0 0 auto"
                                                 title="Filter Kolom {{ $safeColTitle }}">
                                             <i class="fi fi-rr-angle-small-down text-[11px] leading-none"></i>
                                             @if(count($initialSelectedArr) > 0)
