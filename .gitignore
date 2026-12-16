@@ -17,6 +17,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/app/bast_metadata/catalog.json
+/storage/app/bast_metadata/versions/
 /storage/pail
 /storage/framework/sessions/*
 !/storage/framework/sessions/.gitignore

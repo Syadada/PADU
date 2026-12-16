@@ -140,9 +140,6 @@ namespace PaduLauncher
             string sysPy = FindInPath("python.exe");
             if (!string.IsNullOrEmpty(sysPy)) return sysPy;
 
-            string sysPyLauncher = FindInPath("py.exe");
-            if (!string.IsNullOrEmpty(sysPyLauncher)) return sysPyLauncher;
-
             return null;
         }
 
@@ -378,6 +375,10 @@ namespace PaduLauncher
             {
               try
               {
+                SetStartupStatus("Menyiapkan runtime", "Memeriksa PHP, Python, dan modul analitik...", Color.FromArgb(37, 99, 235));
+                SetStartupStatus("Memeriksa runtime Windows", "Memeriksa komponen Visual C++ yang dibutuhkan PHP dan Python...", Color.FromArgb(37, 99, 235));
+                RunPowerShellSetup("setup_vc_runtime.ps1", "");
+                EnsureRuntimeDependencies();
                 if (string.IsNullOrEmpty(phpBinary))
                 {
                     this.Invoke((MethodInvoker)delegate
@@ -551,6 +552,92 @@ namespace PaduLauncher
                 });
             }
             catch {}
+        }
+
+        private void EnsureRuntimeDependencies()
+        {
+            if (string.IsNullOrEmpty(phpBinary) || !File.Exists(phpBinary))
+            {
+                SetStartupStatus("Memasang PHP", "Mengunduh runtime PHP portable...", Color.FromArgb(37, 99, 235));
+                RunPowerShellSetup("setup_php.ps1", "");
+                phpBinary = FindPhpBinary();
+            }
+            if (string.IsNullOrEmpty(phpBinary) || !File.Exists(phpBinary))
+                throw new InvalidOperationException("PHP belum tersedia dan instalasi otomatis gagal. Periksa koneksi internet dan izin tulis folder aplikasi.");
+
+            string phpCheck = "if(version_compare(PHP_VERSION, '8.2.0', '>=') && extension_loaded('ctype') && extension_loaded('dom') && extension_loaded('fileinfo') && extension_loaded('gd') && extension_loaded('iconv') && extension_loaded('libxml') && extension_loaded('mbstring') && extension_loaded('pdo_sqlite') && extension_loaded('simplexml') && extension_loaded('sqlite3') && extension_loaded('xml') && extension_loaded('xmlreader') && extension_loaded('xmlwriter') && extension_loaded('zip') && extension_loaded('zlib') && extension_loaded('openssl')) { exit(0); } exit(2);";
+            if (RunProcess(phpBinary, "-r \"" + phpCheck + "\"", 30000) != 0)
+            {
+                SetStartupStatus("Memperbaiki PHP", "Menyiapkan PHP 8.2 portable dan ekstensi Laravel...", Color.FromArgb(37, 99, 235));
+                RunPowerShellSetup("setup_php.ps1", "-InstallDir runtime\\php");
+                string portablePhp = Path.Combine(projectDir, "runtime", "php", "php.exe");
+                if (File.Exists(portablePhp) && RunProcess(portablePhp, "-r \"" + phpCheck + "\"", 30000) == 0) phpBinary = portablePhp;
+                else throw new InvalidOperationException("PHP 8.2+ atau ekstensi wajib Laravel belum tersedia dan pemasangan PHP portable gagal.");
+            }
+
+            if (string.IsNullOrEmpty(pythonBinary) || !File.Exists(pythonBinary))
+            {
+                SetStartupStatus("Memasang Python", "Mengunduh Python portable...", Color.FromArgb(37, 99, 235));
+                RunPowerShellSetup("setup_python.ps1", "-ForcePortable");
+                pythonBinary = FindPythonBinary();
+            }
+            if (string.IsNullOrEmpty(pythonBinary) || !File.Exists(pythonBinary))
+                throw new InvalidOperationException("Python belum tersedia dan instalasi otomatis gagal. Periksa koneksi internet dan izin tulis folder aplikasi.");
+
+            string importCheck = "import sys; assert sys.version_info >= (3, 8); import duckdb, openpyxl";
+            if (RunProcess(pythonBinary, "-c \"" + importCheck + "\"", 30000) != 0)
+            {
+                SetStartupStatus("Memasang modul analitik", "Menyiapkan DuckDB dan OpenPyXL...", Color.FromArgb(37, 99, 235));
+                int installResult = RunProcess(pythonBinary, "-m pip install --disable-pip-version-check --quiet duckdb openpyxl", 600000);
+                if (installResult != 0 || RunProcess(pythonBinary, "-c \"" + importCheck + "\"", 30000) != 0)
+                {
+                    RunPowerShellSetup("setup_python.ps1", "-ForcePortable");
+                    string portablePython = Path.Combine(projectDir, "python", "python.exe");
+                    if (!File.Exists(portablePython) || RunProcess(portablePython, "-c \"" + importCheck + "\"", 30000) != 0)
+                    {
+                        RunProcess(portablePython, "-m pip install --disable-pip-version-check --quiet duckdb openpyxl", 600000);
+                        if (!File.Exists(portablePython) || RunProcess(portablePython, "-c \"" + importCheck + "\"", 30000) != 0)
+                            throw new InvalidOperationException("Modul Python duckdb/openpyxl gagal dipasang otomatis. Periksa koneksi internet dan log launcher.");
+                    }
+                    pythonBinary = portablePython;
+                }
+            }
+        }
+
+        private void RunPowerShellSetup(string scriptName, string arguments)
+        {
+            string script = Path.Combine(projectDir, scriptName);
+            if (!File.Exists(script)) throw new FileNotFoundException("Script installer runtime tidak ditemukan.", script);
+            string powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell\\v1.0\\powershell.exe");
+            if (!File.Exists(powershell)) powershell = "powershell.exe";
+            string args = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" " + arguments;
+            int result = RunProcess(powershell, args, 900000);
+            if (result != 0) throw new InvalidOperationException(scriptName + " gagal (exit code " + result + ").");
+        }
+
+        private int RunProcess(string executable, string arguments, int timeoutMs)
+        {
+            ProcessStartInfo psi = new ProcessStartInfo(executable, arguments);
+            psi.WorkingDirectory = projectDir;
+            psi.CreateNoWindow = true;
+            psi.UseShellExecute = false;
+            psi.RedirectStandardOutput = false;
+            psi.RedirectStandardError = false;
+            using (Process process = Process.Start(psi))
+            {
+                if (!process.WaitForExit(timeoutMs))
+                {
+                    try { process.Kill(); } catch {}
+                    throw new TimeoutException(Path.GetFileName(executable) + " melebihi batas waktu instalasi.");
+                }
+                if (process.ExitCode != 0)
+                {
+                    string logDir = Path.Combine(projectDir, "storage", "logs");
+                    Directory.CreateDirectory(logDir);
+                    File.AppendAllText(Path.Combine(logDir, "launcher-startup.log"), DateTime.Now.ToString("s") + " " + executable + " " + arguments + " exited with code " + process.ExitCode + Environment.NewLine);
+                }
+                return process.ExitCode;
+            }
         }
 
         private bool IsServerResponding(int port)

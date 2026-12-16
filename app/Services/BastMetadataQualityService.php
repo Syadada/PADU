@@ -354,11 +354,14 @@ class BastMetadataQualityService
      */
     private static function getPythonBinary(): ?string
     {
+        $projectPy = base_path('python/python.exe');
+        if (file_exists($projectPy)) return $projectPy;
+
         $bundled = base_path('php/python.exe');
         if (file_exists($bundled)) return $bundled;
 
-        $projectPy = base_path('python.exe');
-        if (file_exists($projectPy)) return $projectPy;
+        $rootPy = base_path('python.exe');
+        if (file_exists($rootPy)) return $rootPy;
 
         // Cek PATH sistem
         $out = @shell_exec('python --version 2>&1');

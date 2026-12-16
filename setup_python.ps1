@@ -11,7 +11,9 @@ $zipPath = Join-Path $baseDir "python_portable.zip"
 $pyDir = Join-Path $baseDir "python"
 
 if (Test-Path "$pyDir\python.exe") {
-    Write-Host "[OK] Portable Python sudah terpasang."
+    Write-Host "[OK] Portable Python sudah terpasang. Memeriksa modul..."
+    & "$pyDir\python.exe" -m pip install --disable-pip-version-check --quiet duckdb openpyxl
+    if ($LASTEXITCODE -ne 0) { Write-Error "Gagal memasang modul Python wajib."; exit 1 }
     exit 0
 }
 
@@ -21,11 +23,9 @@ if (-not $ForcePortable) {
         $out = & python --version 2>&1
         if ($out -like "*Python 3*") {
             Write-Host "[OK] Python 3 terdeteksi di System PATH."
-            $duckOut = & python -c "import duckdb" 2>&1
-            if ($duckOut -like "*ModuleNotFoundError*" -or $LASTEXITCODE -ne 0) {
-                Write-Host "[DUCKDB] Memasang modul akselerasi DuckDB di Python Sistem..."
-                & python -m pip install duckdb --quiet 2>$null
-            }
+            Write-Host "[PYTHON] Memasang/memastikan modul DuckDB dan OpenPyXL..."
+            & python -m pip install --disable-pip-version-check --quiet duckdb openpyxl
+            if ($LASTEXITCODE -ne 0) { Write-Error "Gagal memasang modul Python wajib."; exit 1 }
             exit 0
         }
     } catch {}
@@ -65,7 +65,7 @@ if ($downloaded) {
         $content = Get-Content $f.FullName
         $content = $content -replace '#import site', 'import site'
         $content += "`n.`nLib\site-packages`nsite-packages"
-        Set-Content -Path $f.FullName -Value $content
+        [System.IO.File]::WriteAllText($f.FullName, ($content -join "`n"), [System.Text.UTF8Encoding]::new($false))
     }
 
     # Unduh & Pasang get-pip.py untuk Portable Embedded Python
@@ -81,10 +81,14 @@ if ($downloaded) {
 
     try {
         Write-Host "[DUCKDB] Memasang modul akselerasi DuckDB..."
-        & "$pyDir\python.exe" -m pip install duckdb --quiet 2>$null
+        & "$pyDir\python.exe" -m pip install --disable-pip-version-check --quiet duckdb openpyxl
+        if ($LASTEXITCODE -ne 0) { throw "pip gagal memasang duckdb/openpyxl" }
     } catch {}
 
-    Write-Host "[SUKSES] Portable Python berhasil disiapkan di: $pyDir"
+    & "$pyDir\python.exe" -c "import duckdb, openpyxl"
+    if ($LASTEXITCODE -ne 0) { Write-Error "Modul duckdb/openpyxl belum tersedia setelah setup."; exit 1 }
+    Write-Host "[SUKSES] Portable Python dan modul wajib berhasil disiapkan di: $pyDir"
 } else {
-    Write-Host "[WARN] Gagal mengunduh Portable Python. Menggunakan Engine Native PHP."
+    Write-Error "Gagal mengunduh Portable Python dari seluruh mirror."
+    exit 1
 }

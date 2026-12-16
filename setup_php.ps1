@@ -1,10 +1,15 @@
+[CmdletBinding()]
+param(
+    [string]$InstallDir = "php"
+)
+
 # Script Penyiapan Portable PHP Otomatis (TLS 1.2 & Multi-Mirror)
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
 
 $baseDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $zipPath = Join-Path $baseDir "php_portable.zip"
-$phpDir = Join-Path $baseDir "php"
+$phpDir = Join-Path $baseDir $InstallDir
 
 if (Test-Path "$phpDir\php.exe") {
     Write-Host "[OK] Portable PHP sudah ada."
@@ -42,7 +47,15 @@ if ($downloaded) {
 
     if (Test-Path "$phpDir\php.ini-development") {
         Copy-Item "$phpDir\php.ini-development" "$phpDir\php.ini" -Force
-        Add-Content -Path "$phpDir\php.ini" -Value "`nextension_dir = `"ext`"`nextension=pdo_sqlite`nextension=mbstring`nextension=fileinfo`nextension=openssl`nextension=sqlite3`nmax_execution_time = 0`nmemory_limit = 1024M"
+    }
+    $iniPath = Join-Path $phpDir "php.ini"
+    if (Test-Path $iniPath) {
+        $ini = Get-Content $iniPath -Raw
+        if ($ini -notmatch '(?m)^extension_dir\s*=') { Add-Content -Path $iniPath -Value "`nextension_dir = `"ext`"" }
+        foreach ($extension in @('ctype','dom','fileinfo','gd','iconv','libxml','mbstring','openssl','pdo_sqlite','simplexml','sqlite3','xml','xmlreader','xmlwriter','zip','zlib','curl')) {
+            if ($ini -notmatch "(?m)^extension\s*=\s*$extension\s*$") { Add-Content -Path $iniPath -Value "`nextension=$extension" }
+        }
+        Add-Content -Path $iniPath -Value "`nmax_execution_time = 0`nmemory_limit = 1024M"
     }
     Write-Host "[SUKSES] Portable PHP berhasil disiapkan di: $phpDir"
 } else {

@@ -3,4 +3,7 @@
 !public/
 !bast_metadata/
 !bast_metadata/**
+!bast_metadata/.gitkeep
+bast_metadata/catalog.json
+bast_metadata/versions/
 !.gitignore
