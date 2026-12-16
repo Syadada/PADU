@@ -63,6 +63,10 @@ class MetadataTranslatorService
                     foreach ($decoded['variables'] as $k => $v) {
                         if (!empty($v['label'])) {
                             self::$cachedRegisteredLabels[strtolower($k)] = $v['label'];
+                            foreach (self::variableAliases($v) as $alias) {
+                                $aliasKey = self::normalizeVariableKey($alias);
+                                if ($aliasKey !== '') self::$cachedRegisteredLabels[$aliasKey] = $v['label'];
+                            }
                         }
                     }
                 }
@@ -80,8 +84,8 @@ class MetadataTranslatorService
         $catalogLabel = null;
         foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
             foreach ($catalogRules['datasets'] ?? [] as $dataset) foreach ($dataset['variables'] ?? [] as $variable) {
-                $variableKey = self::normalizeVariableKey((string)($variable['key'] ?? $variable['code'] ?? ''));
-                if ($variableKey !== '' && $variableKey === $clean && !empty($variable['label'])) {
+                $aliasKeys = array_map([self::class, 'normalizeVariableKey'], self::variableAliases($variable));
+                if (in_array($clean, $aliasKeys, true) && !empty($variable['label']) && self::isUsefulVariableLabel((string)$variable['label'], $code)) {
                     $label = self::cleanVariableLabel((string)$variable['label'], $code);
                     $catalogLabel = $label . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
                 }
@@ -89,7 +93,7 @@ class MetadataTranslatorService
         }
         if ($catalogLabel !== null) return $catalogLabel;
         $regLabels = self::getRegisteredLabels();
-        foreach ($regLabels as $key => $label) if (self::normalizeVariableKey($key) === $clean) return self::cleanVariableLabel((string)$label, $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
+        foreach ($regLabels as $key => $label) if (self::normalizeVariableKey($key) === $clean && self::isUsefulVariableLabel((string)$label, $code)) return self::cleanVariableLabel((string)$label, $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
 
         return self::getPodesLabel($code);
     }
@@ -99,8 +103,11 @@ class MetadataTranslatorService
         $labels = [];
         foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
             foreach ($catalogRules['datasets'] ?? [] as $dataset) foreach ($dataset['variables'] ?? [] as $variable) {
-                $key = strtolower(trim((string)($variable['key'] ?? $variable['code'] ?? '')));
-                if ($key !== '' && !empty($variable['label'])) $labels[$key] = self::cleanVariableLabel((string)$variable['label'], $key) . ' (' . strtoupper($key) . ')';
+                if (empty($variable['label']) || !self::isUsefulVariableLabel((string)$variable['label'], (string)($variable['key'] ?? $variable['code'] ?? ''))) continue;
+                foreach (self::variableAliases($variable) as $alias) {
+                    $key = strtolower(trim($alias));
+                    if ($key !== '') $labels[$key] = self::cleanVariableLabel((string)$variable['label'], $key) . ' (' . strtoupper($key) . ')';
+                }
             }
         }
         return $labels;
@@ -111,12 +118,31 @@ class MetadataTranslatorService
         return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', trim(explode(',', $key)[0])));
     }
 
+    private static function variableAliases(array $variable): array
+    {
+        $aliases = [];
+        foreach (['key', 'code', 'symbol', 'variable_code', 'variable_symbol', 'raw_aliases', 'aliases'] as $field) {
+            if (!array_key_exists($field, $variable)) continue;
+            $values = is_array($variable[$field]) ? $variable[$field] : [$variable[$field]];
+            foreach ($values as $value) if (is_scalar($value) && trim((string)$value) !== '') $aliases[] = trim((string)$value);
+        }
+        return array_values(array_unique($aliases));
+    }
+
     private static function cleanVariableLabel(string $label, string $code): string
     {
         $codeToken = preg_quote(strtoupper(self::normalizeVariableKey($code)), '/');
         $label = preg_replace('/^' . $codeToken . '\\s*[-–:]\\s*/i', '', trim($label));
         $label = preg_replace('/\\s*\\(' . $codeToken . '\\)\\s*$/i', '', $label);
         return trim($label);
+    }
+
+    private static function isUsefulVariableLabel(string $label, string $code): bool
+    {
+        $cleanLabel = self::normalizeVariableKey($label);
+        $cleanCode = self::normalizeVariableKey($code);
+        return $cleanLabel !== '' && $cleanLabel !== $cleanCode
+            && !preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9]*$/i', trim($label));
     }
 
     /**
@@ -134,7 +160,12 @@ class MetadataTranslatorService
         }
 
         $regLabels = self::getRegisteredLabels();
-        return $regLabels[$clean] ?? null;
+        foreach ($regLabels as $key => $label) {
+            if (self::normalizeVariableKey($key) === self::normalizeVariableKey($code) && self::isUsefulVariableLabel((string)$label, $code)) {
+                return self::cleanVariableLabel((string)$label, $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
+            }
+        }
+        return null;
     }
 
     /**

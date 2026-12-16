@@ -249,6 +249,10 @@ def synthesize_human_label(raw_key):
     clean = re.sub(r'[^a-zA-Z0-9_]', '_', clean)
     clean = re.sub(r'_+', '_', clean).strip('_')
 
+    # Jangan mengklaim kode teknis sebagai label semantik jika codebook belum memberi artinya.
+    if re.match(r'^[a-z]{1,6}_?\d{2,}[a-z0-9_]*$', clean):
+        return 'Variabel belum dipetakan'
+
     # Periksa apakah format kode instrumen PODES (misal r101, r803d)
     if re.match(r'^r[0-9]{3,4}[a-z]?$', clean):
         # Coba ambil label dari kamus PODES jika ada
