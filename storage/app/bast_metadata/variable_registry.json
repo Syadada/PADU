@@ -1,7 +1,7 @@
 {
   "registry_version": "2.0",
-  "last_updated": "2026-11-26 09:57:07",
-  "total_variables": 342,
+  "last_updated": "2026-12-16 09:29:57",
+  "total_variables": 350,
   "variables": {
     "kode_provinsi": {
       "key": "kode_provinsi",
@@ -37,18 +37,14 @@
       "label": "Provinsi",
       "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
       "definition": "Variabel Provinsi terdeteksi dan dipelajari otomatis dari dataset aktif.",
-      "datatype": "integer",
-      "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 7",
       "allowed_codes": [],
       "rules": {
         "required": false,
-        "datatype": "integer",
+        "datatype": "varchar(100)",
         "allowed_codes": [],
-        "error_type": "Warning",
-        "range": [
-          0,
-          999999999
-        ]
+        "error_type": "Warning"
       },
       "synonyms": [
         "provinsi"
@@ -59,8 +55,9 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "kode_kabupaten_kota": {
       "key": "kode_kabupaten_kota",
@@ -97,18 +94,14 @@
       "label": "Kabupaten Kota",
       "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
       "definition": "Variabel Kabupaten Kota terdeteksi dan dipelajari otomatis dari dataset aktif.",
-      "datatype": "integer",
-      "keterangan": "Tipe inferensi: integer, Sampel unik: 8",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 8",
       "allowed_codes": [],
       "rules": {
         "required": false,
-        "datatype": "integer",
+        "datatype": "varchar(100)",
         "allowed_codes": [],
-        "error_type": "Warning",
-        "range": [
-          0,
-          999999999
-        ]
+        "error_type": "Warning"
       },
       "synonyms": [
         "kabupaten",
@@ -121,8 +114,9 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "kode_kecamatan": {
       "key": "kode_kecamatan",
@@ -344,23 +338,23 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "nomor_kartu_keluarga": {
       "key": "nomor_kartu_keluarga",
       "label": "Nomor Kartu Keluarga",
-      "category": "Set Data Anggota Keluarga",
-      "definition": "Nomor kartu keluarga yang tercatat di Dukcapil",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Nomor Kartu Keluarga terdeteksi dan dipelajari otomatis dari dataset aktif.",
       "datatype": "varchar(16)",
-      "keterangan": "16 digit nomor kartu keluarga yang tercatat di Dukcapil",
+      "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 25",
       "allowed_codes": [],
       "rules": {
-        "required": true,
-        "max_length": 16,
+        "required": false,
         "datatype": "varchar(16)",
         "allowed_codes": [],
-        "error_type": "Critical",
+        "error_type": "Warning",
         "exact_length": 16,
         "regex": "^[0-9]{16}$"
       },
@@ -375,9 +369,10 @@
         "nomor_kartu_keluarga"
       ],
       "is_new": false,
-      "source": "codebook_trained",
-      "learned_from": "Versi_3_2026_Lampiran_BAST_Metadata_DTSEN.xlsx",
-      "learned_at": "2026-11-26 08:56:41"
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
     },
     "jumlah_anggota_keluarga": {
       "key": "jumlah_anggota_keluarga",
@@ -441,27 +436,109 @@
     },
     "desil_nasional": {
       "key": "desil_nasional",
-      "label": "Desil Nasional",
-      "category": "Set Data Keluarga",
-      "definition": "Desil kesejahteraan keluarga level nasional",
-      "datatype": "int(2)",
-      "keterangan": "1 s.d. 10",
-      "allowed_codes": [],
+      "label": "Desil Kesejahteraan Nasional",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Desil Kesejahteraan Nasional terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "int_code(10)",
+      "keterangan": "Tipe inferensi: int_code(10), Sampel unik: 10",
+      "allowed_codes": [
+        {
+          "code": "1",
+          "label": "Kategori 1"
+        },
+        {
+          "code": "2",
+          "label": "Kategori 2"
+        },
+        {
+          "code": "3",
+          "label": "Kategori 3"
+        },
+        {
+          "code": "4",
+          "label": "Kategori 4"
+        },
+        {
+          "code": "5",
+          "label": "Kategori 5"
+        },
+        {
+          "code": "6",
+          "label": "Kategori 6"
+        },
+        {
+          "code": "7",
+          "label": "Kategori 7"
+        },
+        {
+          "code": "8",
+          "label": "Kategori 8"
+        },
+        {
+          "code": "9",
+          "label": "Kategori 9"
+        },
+        {
+          "code": "10",
+          "label": "Kategori 10"
+        }
+      ],
       "rules": {
         "required": false,
-        "max_length": 2,
-        "datatype": "int(2)",
-        "allowed_codes": [],
-        "error_type": "Critical",
+        "datatype": "int_code(10)",
+        "allowed_codes": [
+          {
+            "code": "1",
+            "label": "Kategori 1"
+          },
+          {
+            "code": "2",
+            "label": "Kategori 2"
+          },
+          {
+            "code": "3",
+            "label": "Kategori 3"
+          },
+          {
+            "code": "4",
+            "label": "Kategori 4"
+          },
+          {
+            "code": "5",
+            "label": "Kategori 5"
+          },
+          {
+            "code": "6",
+            "label": "Kategori 6"
+          },
+          {
+            "code": "7",
+            "label": "Kategori 7"
+          },
+          {
+            "code": "8",
+            "label": "Kategori 8"
+          },
+          {
+            "code": "9",
+            "label": "Kategori 9"
+          },
+          {
+            "code": "10",
+            "label": "Kategori 10"
+          }
+        ],
+        "error_type": "Warning",
         "range": [
-          1,
-          10
+          0,
+          999999999
         ]
       },
       "synonyms": [
         "desil",
         "desil kesejahteraan",
         "desil_nasional",
+        "kesejahteraan",
         "nasional"
       ],
       "raw_aliases": [
@@ -469,9 +546,9 @@
         "desil_nasional"
       ],
       "is_new": false,
-      "source": "codebook_trained",
-      "learned_from": "Versi_3_2026_Lampiran_BAST_Metadata_DTSEN.xlsx",
-      "learned_at": "2026-11-26 08:56:41"
+      "source": "dataset_auto_learned",
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-08 19:01:21"
     },
     "desil_provinsi": {
       "key": "desil_provinsi",
@@ -653,21 +730,25 @@
     },
     "id_pelanggan_pln": {
       "key": "id_pelanggan_pln",
-      "label": "ID Pelanggan PLN",
-      "category": "Set Data Keluarga",
-      "definition": "Nomor ID pelanggan PLN dari rumah yang dihuni",
-      "datatype": "varchar",
-      "keterangan": "",
+      "label": "ID Pelanggan Pelanggan Listrik PLN",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel ID Pelanggan Pelanggan Listrik PLN terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "integer",
+      "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
       "allowed_codes": [],
       "rules": {
         "required": false,
-        "max_length": 100,
-        "datatype": "varchar",
+        "datatype": "integer",
         "allowed_codes": [],
-        "error_type": "Warning"
+        "error_type": "Warning",
+        "range": [
+          0,
+          999999999
+        ]
       },
       "synonyms": [
         "id_pelanggan_pln",
+        "listrik",
         "pelanggan",
         "pelanggan listrik pln",
         "pln"
@@ -677,9 +758,10 @@
         "id_pelanggan_pln"
       ],
       "is_new": false,
-      "source": "codebook_trained",
-      "learned_from": "Versi_3_2026_Lampiran_BAST_Metadata_DTSEN.xlsx",
-      "learned_at": "2026-11-26 08:56:41"
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
     },
     "status_kepemilikan_rumah": {
       "key": "status_kepemilikan_rumah",
@@ -2880,7 +2962,7 @@
       "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
       "definition": "Variabel Nomor Induk Kependudukan terdeteksi dan dipelajari otomatis dari dataset aktif.",
       "datatype": "varchar(16)",
-      "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 2",
+      "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 25",
       "allowed_codes": [],
       "rules": {
         "required": false,
@@ -2902,8 +2984,9 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:41:58"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "nama": {
       "key": "nama",
@@ -2911,7 +2994,7 @@
       "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
       "definition": "Variabel Nama terdeteksi dan dipelajari otomatis dari dataset aktif.",
       "datatype": "varchar(100)",
-      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 25",
       "allowed_codes": [],
       "rules": {
         "required": false,
@@ -2928,21 +3011,21 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
-      "learned_from": "_temp_scan_1795661827.duckdb",
-      "learned_at": "2026-11-26 09:57:07"
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
     },
     "tanggal_lahir": {
       "key": "tanggal_lahir",
       "label": "Tanggal Lahir",
-      "category": "Set Data Anggota Keluarga",
-      "definition": "Tanggal lahir yang tercatat di Dukcapil",
-      "datatype": "datetime(yyyy-mm-dd)",
-      "keterangan": "",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Tanggal Lahir terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "date",
+      "keterangan": "Tipe inferensi: date, Sampel unik: 25",
       "allowed_codes": [],
       "rules": {
         "required": false,
-        "max_length": 100,
-        "datatype": "datetime(yyyy-mm-dd)",
+        "datatype": "date",
         "allowed_codes": [],
         "error_type": "Warning"
       },
@@ -2956,9 +3039,10 @@
         "tanggal_lahir"
       ],
       "is_new": false,
-      "source": "codebook_trained",
-      "learned_from": "Versi_3_2026_Lampiran_BAST_Metadata_DTSEN.xlsx",
-      "learned_at": "2026-11-26 08:56:41"
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
     },
     "jenis_kelamin": {
       "key": "jenis_kelamin",
@@ -6395,7 +6479,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r102n": {
       "key": "r102n",
@@ -6423,7 +6507,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r103n": {
       "key": "r103n",
@@ -6451,7 +6535,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r104n": {
       "key": "r104n",
@@ -6479,7 +6563,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "status_daerah": {
       "key": "status_daerah",
@@ -6562,7 +6646,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r107a": {
       "key": "r107a",
@@ -6599,7 +6683,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r107b": {
       "key": "r107b",
@@ -6735,7 +6819,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "status_pemerintahan_desa": {
       "key": "status_pemerintahan_desa",
@@ -6936,7 +7020,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r303c": {
       "key": "r303c",
@@ -7116,7 +7200,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r306a": {
       "key": "r306a",
@@ -7212,7 +7296,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r306c": {
       "key": "r306c",
@@ -7247,7 +7331,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r306d": {
       "key": "r306d",
@@ -7342,7 +7426,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r307b1_lat": {
       "key": "r307b1_lat",
@@ -7374,7 +7458,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r307b1_la0": {
       "key": "r307b1_la0",
@@ -7406,7 +7490,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r307b1_lon": {
       "key": "r307b1_lon",
@@ -7438,7 +7522,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r307b2": {
       "key": "r307b2",
@@ -7468,7 +7552,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r308a": {
       "key": "r308a",
@@ -8237,7 +8321,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r402b2": {
       "key": "r402b2",
@@ -8336,7 +8420,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r402d": {
       "key": "r402d",
@@ -8373,7 +8457,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:29"
     },
     "r403a": {
       "key": "r403a",
@@ -11851,7 +11935,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r509b3k2": {
       "key": "r509b3k2",
@@ -11881,7 +11965,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r509b3k3": {
       "key": "r509b3k3",
@@ -11959,7 +12043,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r509b3k5": {
       "key": "r509b3k5",
@@ -13681,7 +13765,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r510c2b": {
       "key": "r510c2b",
@@ -13711,7 +13795,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r510c2c": {
       "key": "r510c2c",
@@ -13789,7 +13873,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r511a": {
       "key": "r511a",
@@ -13884,7 +13968,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r512a": {
       "key": "r512a",
@@ -13917,7 +14001,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r512b1": {
       "key": "r512b1",
@@ -13947,7 +14031,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r512b2": {
       "key": "r512b2",
@@ -13977,7 +14061,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r512b3": {
       "key": "r512b3",
@@ -14007,7 +14091,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r513ak2": {
       "key": "r513ak2",
@@ -14037,7 +14121,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r513ak3": {
       "key": "r513ak3",
@@ -14283,7 +14367,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r513ck2": {
       "key": "r513ck2",
@@ -14309,7 +14393,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r513ck3": {
       "key": "r513ck3",
@@ -14335,7 +14419,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r513ck4": {
       "key": "r513ck4",
@@ -14361,7 +14445,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r514a": {
       "key": "r514a",
@@ -14472,7 +14556,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r515": {
       "key": "r515",
@@ -14630,7 +14714,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ak3": {
       "key": "r601ak3",
@@ -14656,7 +14740,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ak4": {
       "key": "r601ak4",
@@ -14682,7 +14766,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ak5": {
       "key": "r601ak5",
@@ -14708,7 +14792,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ak6": {
       "key": "r601ak6",
@@ -14734,7 +14818,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601bk2": {
       "key": "r601bk2",
@@ -14864,7 +14948,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601bk5": {
       "key": "r601bk5",
@@ -14938,7 +15022,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ck2": {
       "key": "r601ck2",
@@ -14964,7 +15048,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ck3": {
       "key": "r601ck3",
@@ -14990,7 +15074,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ck4": {
       "key": "r601ck4",
@@ -15016,7 +15100,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ck5": {
       "key": "r601ck5",
@@ -15042,7 +15126,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ck6": {
       "key": "r601ck6",
@@ -15068,7 +15152,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601dk2": {
       "key": "r601dk2",
@@ -15198,7 +15282,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601dk5": {
       "key": "r601dk5",
@@ -15280,7 +15364,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ek2": {
       "key": "r601ek2",
@@ -15306,7 +15390,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ek3": {
       "key": "r601ek3",
@@ -15332,7 +15416,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ek4": {
       "key": "r601ek4",
@@ -15358,7 +15442,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ek5": {
       "key": "r601ek5",
@@ -15384,7 +15468,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ek6": {
       "key": "r601ek6",
@@ -15410,7 +15494,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601fk2": {
       "key": "r601fk2",
@@ -15532,7 +15616,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601fk5": {
       "key": "r601fk5",
@@ -15558,7 +15642,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601fk6": {
       "key": "r601fk6",
@@ -15584,7 +15668,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601gk2": {
       "key": "r601gk2",
@@ -15706,7 +15790,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601gk5": {
       "key": "r601gk5",
@@ -15732,7 +15816,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601gk6": {
       "key": "r601gk6",
@@ -15758,7 +15842,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601hk2": {
       "key": "r601hk2",
@@ -15784,7 +15868,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601hk3": {
       "key": "r601hk3",
@@ -15810,7 +15894,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601hk4": {
       "key": "r601hk4",
@@ -15836,7 +15920,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601hk5": {
       "key": "r601hk5",
@@ -15862,7 +15946,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601hk6": {
       "key": "r601hk6",
@@ -15888,7 +15972,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ik2": {
       "key": "r601ik2",
@@ -15914,7 +15998,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ik3": {
       "key": "r601ik3",
@@ -15940,7 +16024,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ik4": {
       "key": "r601ik4",
@@ -15966,7 +16050,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ik5": {
       "key": "r601ik5",
@@ -15992,7 +16076,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601ik6": {
       "key": "r601ik6",
@@ -16018,7 +16102,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601jk2": {
       "key": "r601jk2",
@@ -16044,7 +16128,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601jk3": {
       "key": "r601jk3",
@@ -16070,7 +16154,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601jk4": {
       "key": "r601jk4",
@@ -16096,7 +16180,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601jk5": {
       "key": "r601jk5",
@@ -16122,7 +16206,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601jk6": {
       "key": "r601jk6",
@@ -16148,7 +16232,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601kk2": {
       "key": "r601kk2",
@@ -16174,7 +16258,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601kk3": {
       "key": "r601kk3",
@@ -16200,7 +16284,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601kk4": {
       "key": "r601kk4",
@@ -16226,7 +16310,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601kk5": {
       "key": "r601kk5",
@@ -16252,7 +16336,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r601kk6": {
       "key": "r601kk6",
@@ -16278,7 +16362,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r602": {
       "key": "r602",
@@ -16311,7 +16395,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r603": {
       "key": "r603",
@@ -16352,7 +16436,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r604a": {
       "key": "r604a",
@@ -16491,7 +16575,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "r604d": {
       "key": "r604d",
@@ -16585,7 +16669,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-15 15:11:30"
     },
     "nik": {
       "key": "nik",
@@ -16612,8 +16696,9 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "no_kk": {
       "key": "no_kk",
@@ -16640,8 +16725,9 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "kk": {
       "key": "kk",
@@ -16668,8 +16754,9 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "nama_lengkap": {
       "key": "nama_lengkap",
@@ -16727,7 +16814,7 @@
       "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
       "definition": "Variabel Gaji terdeteksi dan dipelajari otomatis dari dataset aktif.",
       "datatype": "double",
-      "keterangan": "Tipe inferensi: double, Sampel unik: 1",
+      "keterangan": "Tipe inferensi: double, Sampel unik: 25",
       "allowed_codes": [],
       "rules": {
         "required": false,
@@ -16753,21 +16840,104 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "desil": {
       "key": "desil",
       "label": "Desil Kesejahteraan",
       "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
       "definition": "Variabel Desil Kesejahteraan terdeteksi dan dipelajari otomatis dari dataset aktif.",
-      "datatype": "integer",
-      "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
-      "allowed_codes": [],
+      "datatype": "int_code(10)",
+      "keterangan": "Tipe inferensi: int_code(10), Sampel unik: 10",
+      "allowed_codes": [
+        {
+          "code": "1",
+          "label": "Kategori 1"
+        },
+        {
+          "code": "2",
+          "label": "Kategori 2"
+        },
+        {
+          "code": "3",
+          "label": "Kategori 3"
+        },
+        {
+          "code": "4",
+          "label": "Kategori 4"
+        },
+        {
+          "code": "5",
+          "label": "Kategori 5"
+        },
+        {
+          "code": "6",
+          "label": "Kategori 6"
+        },
+        {
+          "code": "7",
+          "label": "Kategori 7"
+        },
+        {
+          "code": "8",
+          "label": "Kategori 8"
+        },
+        {
+          "code": "9",
+          "label": "Kategori 9"
+        },
+        {
+          "code": "10",
+          "label": "Kategori 10"
+        }
+      ],
       "rules": {
         "required": false,
-        "datatype": "integer",
-        "allowed_codes": [],
+        "datatype": "int_code(10)",
+        "allowed_codes": [
+          {
+            "code": "1",
+            "label": "Kategori 1"
+          },
+          {
+            "code": "2",
+            "label": "Kategori 2"
+          },
+          {
+            "code": "3",
+            "label": "Kategori 3"
+          },
+          {
+            "code": "4",
+            "label": "Kategori 4"
+          },
+          {
+            "code": "5",
+            "label": "Kategori 5"
+          },
+          {
+            "code": "6",
+            "label": "Kategori 6"
+          },
+          {
+            "code": "7",
+            "label": "Kategori 7"
+          },
+          {
+            "code": "8",
+            "label": "Kategori 8"
+          },
+          {
+            "code": "9",
+            "label": "Kategori 9"
+          },
+          {
+            "code": "10",
+            "label": "Kategori 10"
+          }
+        ],
         "error_type": "Warning",
         "range": [
           0,
@@ -16786,7 +16956,7 @@
       "is_new": false,
       "source": "dataset_auto_learned",
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-08 19:01:21"
     },
     "umur": {
       "key": "umur",
@@ -16794,7 +16964,7 @@
       "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
       "definition": "Variabel Umur terdeteksi dan dipelajari otomatis dari dataset aktif.",
       "datatype": "integer",
-      "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
+      "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
       "allowed_codes": [],
       "rules": {
         "required": false,
@@ -16820,8 +16990,9 @@
       ],
       "is_new": false,
       "source": "dataset_auto_learned",
+      "label_locked": false,
       "learned_from": "dataset.duckdb",
-      "learned_at": "2026-11-26 09:42:24"
+      "learned_at": "2026-12-16 09:29:57"
     },
     "jumlah_tki_laki_laki": {
       "key": "jumlah_tki_laki_laki",
@@ -17253,6 +17424,383 @@
       "source": "dataset_auto_learned",
       "learned_from": "_temp_scan_1795661827.duckdb",
       "learned_at": "2026-11-26 09:57:07"
+    },
+    "gaji_bulanan": {
+      "key": "gaji_bulanan",
+      "label": "Gaji Bulanan",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Gaji Bulanan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "integer",
+      "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "integer",
+        "allowed_codes": [],
+        "error_type": "Warning",
+        "range": [
+          0,
+          999999999
+        ]
+      },
+      "synonyms": [
+        "bulanan",
+        "gaji",
+        "gaji_bulanan",
+        "income",
+        "pendapatan",
+        "penghasilan",
+        "salary",
+        "upah"
+      ],
+      "raw_aliases": [
+        "gaji_bulanan",
+        "gaji_bulanan"
+      ],
+      "is_new": false,
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
+    },
+    "status_bantuan": {
+      "key": "status_bantuan",
+      "label": "Status Bantuan",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Status Bantuan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 5",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "varchar(100)",
+        "allowed_codes": [],
+        "error_type": "Warning"
+      },
+      "synonyms": [
+        "bansos",
+        "bantuan",
+        "blt",
+        "bpnt",
+        "pkh",
+        "sembako",
+        "status",
+        "status_bantuan"
+      ],
+      "raw_aliases": [
+        "status_bantuan",
+        "status_bantuan"
+      ],
+      "is_new": false,
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
+    },
+    "usia": {
+      "key": "usia",
+      "label": "Usia",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Usia terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "integer",
+      "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "integer",
+        "allowed_codes": [],
+        "error_type": "Warning",
+        "range": [
+          0,
+          999999999
+        ]
+      },
+      "synonyms": [
+        "anak",
+        "balita",
+        "lansia",
+        "remaja",
+        "umur",
+        "usia"
+      ],
+      "raw_aliases": [
+        "usia",
+        "usia"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
+    },
+    "gaji_bulanan_10": {
+      "key": "gaji_bulanan_10",
+      "label": "Gaji Bulanan #10",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Gaji Bulanan #10 terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "integer",
+      "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "integer",
+        "allowed_codes": [],
+        "error_type": "Warning",
+        "range": [
+          0,
+          999999999
+        ]
+      },
+      "synonyms": [
+        "bulanan",
+        "gaji",
+        "gaji_bulanan_10",
+        "income",
+        "pendapatan",
+        "penghasilan",
+        "salary",
+        "upah"
+      ],
+      "raw_aliases": [
+        "gaji_bulanan_10",
+        "gaji_bulanan_10"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
+    },
+    "desil_nasional_12": {
+      "key": "desil_nasional_12",
+      "label": "Desil Kesejahteraan Nasional #12",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Desil Kesejahteraan Nasional #12 terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "int_code(10)",
+      "keterangan": "Tipe inferensi: int_code(10), Sampel unik: 10",
+      "allowed_codes": [
+        {
+          "code": "1",
+          "label": "Kategori 1"
+        },
+        {
+          "code": "2",
+          "label": "Kategori 2"
+        },
+        {
+          "code": "3",
+          "label": "Kategori 3"
+        },
+        {
+          "code": "4",
+          "label": "Kategori 4"
+        },
+        {
+          "code": "5",
+          "label": "Kategori 5"
+        },
+        {
+          "code": "6",
+          "label": "Kategori 6"
+        },
+        {
+          "code": "7",
+          "label": "Kategori 7"
+        },
+        {
+          "code": "8",
+          "label": "Kategori 8"
+        },
+        {
+          "code": "9",
+          "label": "Kategori 9"
+        },
+        {
+          "code": "10",
+          "label": "Kategori 10"
+        }
+      ],
+      "rules": {
+        "required": false,
+        "datatype": "int_code(10)",
+        "allowed_codes": [
+          {
+            "code": "1",
+            "label": "Kategori 1"
+          },
+          {
+            "code": "2",
+            "label": "Kategori 2"
+          },
+          {
+            "code": "3",
+            "label": "Kategori 3"
+          },
+          {
+            "code": "4",
+            "label": "Kategori 4"
+          },
+          {
+            "code": "5",
+            "label": "Kategori 5"
+          },
+          {
+            "code": "6",
+            "label": "Kategori 6"
+          },
+          {
+            "code": "7",
+            "label": "Kategori 7"
+          },
+          {
+            "code": "8",
+            "label": "Kategori 8"
+          },
+          {
+            "code": "9",
+            "label": "Kategori 9"
+          },
+          {
+            "code": "10",
+            "label": "Kategori 10"
+          }
+        ],
+        "error_type": "Warning",
+        "range": [
+          0,
+          999999999
+        ]
+      },
+      "synonyms": [
+        "desil",
+        "desil kesejahteraan",
+        "desil_nasional_12",
+        "kesejahteraan",
+        "nasional"
+      ],
+      "raw_aliases": [
+        "desil_nasional_12",
+        "desil_nasional_12"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
+    },
+    "pbi_nasional": {
+      "key": "pbi_nasional",
+      "label": "Penerima Bantuan Iuran (PBI) Nasional",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Penerima Bantuan Iuran (PBI) Nasional terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "varchar(100)",
+        "allowed_codes": [],
+        "error_type": "Warning"
+      },
+      "synonyms": [
+        "bansos",
+        "bantuan",
+        "blt",
+        "bpjs",
+        "bpnt",
+        "gizi",
+        "iuran",
+        "kesehatan",
+        "kronis",
+        "nasional",
+        "pbi",
+        "pbi_nasional",
+        "penerima",
+        "penerima bantuan iuran (pbi)",
+        "penyakit",
+        "pkh",
+        "sembako",
+        "stunting"
+      ],
+      "raw_aliases": [
+        "pbi_nasional",
+        "pbi_nasional"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
+    },
+    "status_bekerja_25": {
+      "key": "status_bekerja_25",
+      "label": "Status Bekerja #25",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Status Bekerja #25 terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 8",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "varchar(100)",
+        "allowed_codes": [],
+        "error_type": "Warning"
+      },
+      "synonyms": [
+        "bekerja",
+        "buruh",
+        "omzet",
+        "pekerjaan",
+        "profesi",
+        "status",
+        "status_bekerja_25",
+        "tani",
+        "usaha"
+      ],
+      "raw_aliases": [
+        "status_bekerja_25",
+        "status_bekerja_25"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
+    },
+    "status_bekerja_26": {
+      "key": "status_bekerja_26",
+      "label": "Status Bekerja #26",
+      "category": "Variabel Dinamis / Baru Terlatih (Dataset)",
+      "definition": "Variabel Status Bekerja #26 terdeteksi dan dipelajari otomatis dari dataset aktif.",
+      "datatype": "varchar(100)",
+      "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 5",
+      "allowed_codes": [],
+      "rules": {
+        "required": false,
+        "datatype": "varchar(100)",
+        "allowed_codes": [],
+        "error_type": "Warning"
+      },
+      "synonyms": [
+        "bekerja",
+        "buruh",
+        "omzet",
+        "pekerjaan",
+        "profesi",
+        "status",
+        "status_bekerja_26",
+        "tani",
+        "usaha"
+      ],
+      "raw_aliases": [
+        "status_bekerja_26",
+        "status_bekerja_26"
+      ],
+      "is_new": true,
+      "source": "dataset_auto_learned",
+      "label_locked": false,
+      "learned_from": "dataset.duckdb",
+      "learned_at": "2026-12-16 09:29:57"
     }
   },
   "sources": {},

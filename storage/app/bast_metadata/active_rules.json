@@ -3,7 +3,7 @@
     "version": "Versi Revisi Terbaru",
     "title": "Codebook kamus_metadata_tambahan.csv",
     "source": "BPS-Bappenas & PADU Dynamic Trainer",
-    "last_sync": "2026-11-26 09:57:07"
+    "last_sync": "2026-12-16 09:29:57"
   },
   "datasets": {
     "keluarga": {
@@ -683,27 +683,6 @@
         },
         {
           "no": 0,
-          "key": "desil_nasional",
-          "label": "Desil Nasional",
-          "definition": "Desil kesejahteraan keluarga level nasional",
-          "datatype": "int(2)",
-          "keterangan": "1 s.d. 10",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": false,
-            "max_length": 2,
-            "datatype": "int(2)",
-            "allowed_codes": [],
-            "error_type": "Critical",
-            "range": [
-              1,
-              10
-            ]
-          }
-        },
-        {
-          "no": 0,
           "key": "desil_provinsi",
           "label": "Desil Provinsi",
           "definition": "Desil kesejahteraan keluarga level provinsi",
@@ -779,23 +758,6 @@
                 "label": "Tidak ada fasilitas"
               }
             ],
-            "error_type": "Warning"
-          }
-        },
-        {
-          "no": 0,
-          "key": "id_pelanggan_pln",
-          "label": "ID Pelanggan PLN",
-          "definition": "Nomor ID pelanggan PLN dari rumah yang dihuni",
-          "datatype": "varchar",
-          "keterangan": "",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": false,
-            "max_length": 100,
-            "datatype": "varchar",
-            "allowed_codes": [],
             "error_type": "Warning"
           }
         },
@@ -2092,25 +2054,6 @@
         },
         {
           "no": 0,
-          "key": "nomor_kartu_keluarga",
-          "label": "Nomor Kartu Keluarga",
-          "definition": "Nomor kartu keluarga yang tercatat di Dukcapil",
-          "datatype": "varchar(16)",
-          "keterangan": "16 digit nomor kartu keluarga yang tercatat di Dukcapil",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": true,
-            "max_length": 16,
-            "datatype": "varchar(16)",
-            "allowed_codes": [],
-            "error_type": "Critical",
-            "exact_length": 16,
-            "regex": "^[0-9]{16}$"
-          }
-        },
-        {
-          "no": 0,
           "key": "omzet_usaha_utama",
           "label": "Omzet Usaha Utama",
           "definition": "Omzet dari usaha utama perbulan (Rupiah)",
@@ -2869,23 +2812,6 @@
             ],
             "error_type": "Warning"
           }
-        },
-        {
-          "no": 0,
-          "key": "tanggal_lahir",
-          "label": "Tanggal Lahir",
-          "definition": "Tanggal lahir yang tercatat di Dukcapil",
-          "datatype": "datetime(yyyy-mm-dd)",
-          "keterangan": "",
-          "is_new": false,
-          "source": "codebook_trained",
-          "rules": {
-            "required": false,
-            "max_length": 100,
-            "datatype": "datetime(yyyy-mm-dd)",
-            "allowed_codes": [],
-            "error_type": "Warning"
-          }
         }
       ]
     },
@@ -2951,8 +2877,211 @@
           "key": "desil",
           "label": "Desil Kesejahteraan",
           "definition": "Variabel Desil Kesejahteraan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "int_code(10)",
+          "keterangan": "Tipe inferensi: int_code(10), Sampel unik: 10",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "int_code(10)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              },
+              {
+                "code": "9",
+                "label": "Kategori 9"
+              },
+              {
+                "code": "10",
+                "label": "Kategori 10"
+              }
+            ],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "desil_nasional",
+          "label": "Desil Kesejahteraan Nasional",
+          "definition": "Variabel Desil Kesejahteraan Nasional terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "int_code(10)",
+          "keterangan": "Tipe inferensi: int_code(10), Sampel unik: 10",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "int_code(10)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              },
+              {
+                "code": "9",
+                "label": "Kategori 9"
+              },
+              {
+                "code": "10",
+                "label": "Kategori 10"
+              }
+            ],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "desil_nasional_12",
+          "label": "Desil Kesejahteraan Nasional #12",
+          "definition": "Variabel Desil Kesejahteraan Nasional #12 terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "int_code(10)",
+          "keterangan": "Tipe inferensi: int_code(10), Sampel unik: 10",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "int_code(10)",
+            "allowed_codes": [
+              {
+                "code": "1",
+                "label": "Kategori 1"
+              },
+              {
+                "code": "2",
+                "label": "Kategori 2"
+              },
+              {
+                "code": "3",
+                "label": "Kategori 3"
+              },
+              {
+                "code": "4",
+                "label": "Kategori 4"
+              },
+              {
+                "code": "5",
+                "label": "Kategori 5"
+              },
+              {
+                "code": "6",
+                "label": "Kategori 6"
+              },
+              {
+                "code": "7",
+                "label": "Kategori 7"
+              },
+              {
+                "code": "8",
+                "label": "Kategori 8"
+              },
+              {
+                "code": "9",
+                "label": "Kategori 9"
+              },
+              {
+                "code": "10",
+                "label": "Kategori 10"
+              }
+            ],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "gaji",
+          "label": "Gaji",
+          "definition": "Variabel Gaji terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "double",
+          "keterangan": "Tipe inferensi: double, Sampel unik: 25",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "double",
+            "allowed_codes": [],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "gaji_bulanan",
+          "label": "Gaji Bulanan",
+          "definition": "Variabel Gaji Bulanan terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
@@ -2968,16 +3097,36 @@
         },
         {
           "no": 0,
-          "key": "gaji",
-          "label": "Gaji",
-          "definition": "Variabel Gaji terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "double",
-          "keterangan": "Tipe inferensi: double, Sampel unik: 1",
+          "key": "gaji_bulanan_10",
+          "label": "Gaji Bulanan #10",
+          "definition": "Variabel Gaji Bulanan #10 terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "integer",
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "integer",
+            "allowed_codes": [],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "id_pelanggan_pln",
+          "label": "ID Pelanggan Pelanggan Listrik PLN",
+          "definition": "Variabel ID Pelanggan Pelanggan Listrik PLN terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "integer",
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "double",
+            "datatype": "integer",
             "allowed_codes": [],
             "error_type": "Warning",
             "range": [
@@ -3061,19 +3210,15 @@
           "key": "kabupaten_kota",
           "label": "Kabupaten Kota",
           "definition": "Variabel Kabupaten Kota terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 8",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 8",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(100)",
             "allowed_codes": [],
-            "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "error_type": "Warning"
           }
         },
         {
@@ -3215,7 +3360,7 @@
           "label": "Nama",
           "definition": "Variabel Nama terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(100)",
-          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 25",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
@@ -3313,7 +3458,7 @@
           "label": "Nomor Induk Kependudukan",
           "definition": "Variabel Nomor Induk Kependudukan terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "varchar(16)",
-          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 2",
+          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 25",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
@@ -3344,22 +3489,52 @@
         },
         {
           "no": 0,
-          "key": "provinsi",
-          "label": "Provinsi",
-          "definition": "Variabel Provinsi terdeteksi dan dipelajari otomatis dari dataset aktif.",
-          "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
+          "key": "nomor_kartu_keluarga",
+          "label": "Nomor Kartu Keluarga",
+          "definition": "Variabel Nomor Kartu Keluarga terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(16)",
+          "keterangan": "Tipe inferensi: varchar(16), Sampel unik: 25",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
             "required": false,
-            "datatype": "integer",
+            "datatype": "varchar(16)",
             "allowed_codes": [],
             "error_type": "Warning",
-            "range": [
-              0,
-              999999999
-            ]
+            "exact_length": 16,
+            "regex": "^[0-9]{16}$"
+          }
+        },
+        {
+          "no": 0,
+          "key": "pbi_nasional",
+          "label": "Penerima Bantuan Iuran (PBI) Nasional",
+          "definition": "Variabel Penerima Bantuan Iuran (PBI) Nasional terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 2",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
+          }
+        },
+        {
+          "no": 0,
+          "key": "provinsi",
+          "label": "Provinsi",
+          "definition": "Variabel Provinsi terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 7",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
           }
         },
         {
@@ -9223,6 +9398,22 @@
         },
         {
           "no": 0,
+          "key": "status_bantuan",
+          "label": "Status Bantuan",
+          "definition": "Variabel Status Bantuan terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 5",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
+          }
+        },
+        {
+          "no": 0,
           "key": "status_bantuan_pkh",
           "label": "Status Bantuan Program Keluarga Harapan (PKH)",
           "definition": "Variabel Status Bantuan Program Keluarga Harapan (PKH) terdeteksi dan dipelajari otomatis dari dataset aktif.",
@@ -9264,6 +9455,38 @@
               0,
               999999999
             ]
+          }
+        },
+        {
+          "no": 0,
+          "key": "status_bekerja_25",
+          "label": "Status Bekerja #25",
+          "definition": "Variabel Status Bekerja #25 terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 8",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
+          }
+        },
+        {
+          "no": 0,
+          "key": "status_bekerja_26",
+          "label": "Status Bekerja #26",
+          "definition": "Variabel Status Bekerja #26 terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "varchar(100)",
+          "keterangan": "Tipe inferensi: varchar(100), Sampel unik: 5",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "varchar(100)",
+            "allowed_codes": [],
+            "error_type": "Warning"
           }
         },
         {
@@ -9342,6 +9565,22 @@
         },
         {
           "no": 0,
+          "key": "tanggal_lahir",
+          "label": "Tanggal Lahir",
+          "definition": "Variabel Tanggal Lahir terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "date",
+          "keterangan": "Tipe inferensi: date, Sampel unik: 25",
+          "is_new": false,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "date",
+            "allowed_codes": [],
+            "error_type": "Warning"
+          }
+        },
+        {
+          "no": 0,
           "key": "tingkat_kesejahteraan_komunitas",
           "label": "Tingkat Kesejahteraan Komunitas",
           "definition": "Variabel Tingkat Kesejahteraan Komunitas terdeteksi dan dipelajari otomatis dari dataset aktif.",
@@ -9375,7 +9614,7 @@
           "label": "Umur",
           "definition": "Variabel Umur terdeteksi dan dipelajari otomatis dari dataset aktif.",
           "datatype": "integer",
-          "keterangan": "Tipe inferensi: integer, Sampel unik: 1",
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
           "is_new": false,
           "source": "dataset_auto_learned",
           "rules": {
@@ -9408,13 +9647,33 @@
               999999999
             ]
           }
+        },
+        {
+          "no": 0,
+          "key": "usia",
+          "label": "Usia",
+          "definition": "Variabel Usia terdeteksi dan dipelajari otomatis dari dataset aktif.",
+          "datatype": "integer",
+          "keterangan": "Tipe inferensi: integer, Sampel unik: 25",
+          "is_new": true,
+          "source": "dataset_auto_learned",
+          "rules": {
+            "required": false,
+            "datatype": "integer",
+            "allowed_codes": [],
+            "error_type": "Warning",
+            "range": [
+              0,
+              999999999
+            ]
+          }
         }
       ]
     }
   },
-  "total_variables": 342,
-  "total_keluarga_vars": 90,
+  "total_variables": 350,
+  "total_keluarga_vars": 86,
   "total_anggota_vars": 0,
-  "total_extra_vars": 252,
-  "parsed_at": "2026-11-26 09:57:07"
+  "total_extra_vars": 264,
+  "parsed_at": "2026-12-16 09:29:57"
 }

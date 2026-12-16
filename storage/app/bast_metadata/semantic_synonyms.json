@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-26 09:57:07",
-  "total_mapped": 342,
+  "updated_at": "2026-12-16 09:29:57",
+  "total_mapped": 350,
   "labels": {
     "kode_provinsi": "Kode Provinsi",
     "provinsi": "Provinsi",
@@ -14,12 +14,12 @@
     "nomor_kartu_keluarga": "Nomor Kartu Keluarga",
     "jumlah_anggota_keluarga": "Jumlah Anggota Keluarga",
     "nama_anggota_keluarga": "Nama Anggota Keluarga",
-    "desil_nasional": "Desil Nasional",
+    "desil_nasional": "Desil Kesejahteraan Nasional",
     "desil_provinsi": "Desil Provinsi",
     "desil_kabupaten_kota": "Desil Kabupaten/Kota",
     "pbi_nas": "PBI Nasional",
     "pbi_pemda": "PBI Pemda",
-    "id_pelanggan_pln": "ID Pelanggan PLN",
+    "id_pelanggan_pln": "ID Pelanggan Pelanggan Listrik PLN",
     "status_kepemilikan_rumah": "Status Kepemilikan Rumah",
     "jenis_lantai_terluas": "Jenis Lantai Terluas",
     "luas_lantai": "Luas Lantai",
@@ -343,7 +343,15 @@
     "status_imigran_ilegal": "Status Imigran Ilegal",
     "sektor_pekerjaan": "Sektor Pekerjaan",
     "indeks_kemiskinan_ekstrem": "Indeks Kemiskinan Ekstrem",
-    "status_bantuan_pkh": "Status Bantuan Program Keluarga Harapan (PKH)"
+    "status_bantuan_pkh": "Status Bantuan Program Keluarga Harapan (PKH)",
+    "gaji_bulanan": "Gaji Bulanan",
+    "status_bantuan": "Status Bantuan",
+    "usia": "Usia",
+    "gaji_bulanan_10": "Gaji Bulanan #10",
+    "desil_nasional_12": "Desil Kesejahteraan Nasional #12",
+    "pbi_nasional": "Penerima Bantuan Iuran (PBI) Nasional",
+    "status_bekerja_25": "Status Bekerja #25",
+    "status_bekerja_26": "Status Bekerja #26"
   },
   "synonyms": {
     "kode_provinsi": [
@@ -417,8 +425,9 @@
     "desil_nasional": [
       "desil",
       "desil kesejahteraan",
-      "desil nasional",
+      "desil kesejahteraan nasional",
       "desil_nasional",
+      "kesejahteraan",
       "nasional"
     ],
     "desil_provinsi": [
@@ -464,8 +473,9 @@
       "stunting"
     ],
     "id_pelanggan_pln": [
-      "id pelanggan pln",
+      "id pelanggan pelanggan listrik pln",
       "id_pelanggan_pln",
+      "listrik",
       "pelanggan",
       "pelanggan listrik pln",
       "pln"
@@ -2905,6 +2915,100 @@
       "status",
       "status bantuan program keluarga harapan  pkh",
       "status_bantuan_pkh"
+    ],
+    "gaji_bulanan": [
+      "bulanan",
+      "gaji",
+      "gaji bulanan",
+      "gaji_bulanan",
+      "income",
+      "pendapatan",
+      "penghasilan",
+      "salary",
+      "upah"
+    ],
+    "status_bantuan": [
+      "bansos",
+      "bantuan",
+      "blt",
+      "bpnt",
+      "pkh",
+      "sembako",
+      "status",
+      "status bantuan",
+      "status_bantuan"
+    ],
+    "usia": [
+      "anak",
+      "balita",
+      "lansia",
+      "remaja",
+      "umur",
+      "usia"
+    ],
+    "gaji_bulanan_10": [
+      "bulanan",
+      "gaji",
+      "gaji bulanan  10",
+      "gaji_bulanan_10",
+      "income",
+      "pendapatan",
+      "penghasilan",
+      "salary",
+      "upah"
+    ],
+    "desil_nasional_12": [
+      "desil",
+      "desil kesejahteraan",
+      "desil kesejahteraan nasional  12",
+      "desil_nasional_12",
+      "kesejahteraan",
+      "nasional"
+    ],
+    "pbi_nasional": [
+      "bansos",
+      "bantuan",
+      "blt",
+      "bpjs",
+      "bpnt",
+      "gizi",
+      "iuran",
+      "kesehatan",
+      "kronis",
+      "nasional",
+      "pbi",
+      "pbi_nasional",
+      "penerima",
+      "penerima bantuan iuran  pbi  nasional",
+      "penerima bantuan iuran (pbi)",
+      "penyakit",
+      "pkh",
+      "sembako",
+      "stunting"
+    ],
+    "status_bekerja_25": [
+      "bekerja",
+      "buruh",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "status",
+      "status bekerja  25",
+      "status_bekerja_25",
+      "tani",
+      "usaha"
+    ],
+    "status_bekerja_26": [
+      "bekerja",
+      "buruh",
+      "omzet",
+      "pekerjaan",
+      "profesi",
+      "status",
+      "status bekerja  26",
+      "status_bekerja_26",
+      "tani",
+      "usaha"
     ]
   }
 }

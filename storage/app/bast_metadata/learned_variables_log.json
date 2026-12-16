@@ -1,5 +1,39 @@
 [
   {
+    "timestamp": "2026-12-16 09:29:57",
+    "event_type": "duckdb_scan",
+    "source_file": "dataset.duckdb",
+    "new_variables_count": 6,
+    "updated_count": 15,
+    "sample_new_keys": [
+      "usia",
+      "gaji_bulanan_10",
+      "desil_nasional_12",
+      "pbi_nasional",
+      "status_bekerja_25",
+      "status_bekerja_26"
+    ]
+  },
+  {
+    "timestamp": "2026-12-15 15:11:30",
+    "event_type": "duckdb_scan",
+    "source_file": "dataset.duckdb",
+    "new_variables_count": 0,
+    "updated_count": 93,
+    "sample_new_keys": []
+  },
+  {
+    "timestamp": "2026-12-08 19:01:21",
+    "event_type": "duckdb_scan",
+    "source_file": "dataset.duckdb",
+    "new_variables_count": 2,
+    "updated_count": 12,
+    "sample_new_keys": [
+      "gaji_bulanan",
+      "status_bantuan"
+    ]
+  },
+  {
     "timestamp": "2026-11-26 09:57:07",
     "event_type": "duckdb_scan",
     "source_file": "_temp_scan_1795661827.duckdb",
