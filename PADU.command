@@ -7,6 +7,103 @@ cd "$PROJECT_DIR"
 say() { printf '\n[PADU] %s\n' "$1"; }
 fail() { printf '\n[PADU] %s\n' "$1" >&2; read -r -p 'Tekan Enter untuk menutup launcher...'; exit 1; }
 
+check_git_updates() {
+    [[ "${PADU_SKIP_AUTO_UPDATE:-0}" == "1" ]] && return 0
+    [[ -e "$PROJECT_DIR/.git" ]] || return 0
+    command -v git >/dev/null 2>&1 || { say 'Git tidak tersedia; pemeriksaan update dilewati.'; return 0; }
+
+    local upstream status counts behind ahead before after backup rel line code path safe_status
+    upstream="$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || true)"
+    [[ -n "$upstream" ]] || { say 'Branch ini belum memiliki upstream Git; pemeriksaan update dilewati.'; return 0; }
+
+    say "Memeriksa update dari $upstream..."
+    if ! GIT_TERMINAL_PROMPT=0 git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=15 fetch --quiet; then
+        say 'Tidak dapat memeriksa update sekarang. PADU akan dijalankan dengan versi lokal.'
+        return 0
+    fi
+
+    counts="$(git rev-list --left-right --count "HEAD...$upstream" 2>/dev/null || true)"
+    read -r _ behind <<< "$counts"
+    [[ "${behind:-0}" =~ ^[0-9]+$ ]] || behind=0
+    (( behind > 0 )) || { say 'PADU sudah memakai versi terbaru.'; return 0; }
+
+    status="$(git status --porcelain --untracked-files=normal)"
+    backup="$(mktemp -d "${TMPDIR:-/tmp}/padu-update.XXXXXX")" || { say 'Tidak dapat menyiapkan cadangan file lokal; update dilewati.'; return 0; }
+    local protected_paths=(
+        'database/accounts_vault.json'
+        'database/device_lock.json'
+        'database/dataset_hashes.json'
+        'storage/app/bast_metadata/active_rules.json'
+        'storage/app/bast_metadata/learned_variables_log.json'
+        'storage/app/bast_metadata/semantic_synonyms.json'
+        'storage/app/bast_metadata/variable_registry.json'
+    )
+    local always_paths=('database/accounts_vault.json' 'database/device_lock.json')
+    local preserve_paths=() reset_paths=() missing_paths=()
+
+    while IFS= read -r line; do
+        [[ -z "$line" ]] && continue
+        code="${line:0:2}"
+        path="${line:3}"
+        path="${path#\"}"; path="${path%\"}"
+        safe_status=0
+        [[ "$code" == ' M' || "$code" == ' D' ]] || { rm -rf "$backup"; say 'Update tersedia, tetapi ada perubahan kode lokal. Update otomatis dilewati.'; return 0; }
+        for rel in "${protected_paths[@]}"; do [[ "$path" == "$rel" ]] && safe_status=1; done
+        [[ "$safe_status" == 1 ]] || { rm -rf "$backup"; say 'Update tersedia, tetapi ada perubahan lokal di luar metadata data. Update otomatis dilewati.'; return 0; }
+        reset_paths+=("$path")
+    done <<< "$status"
+
+    for rel in "${always_paths[@]}"; do
+        if [[ -f "$PROJECT_DIR/$rel" ]]; then
+            mkdir -p "$backup/$(dirname "$rel")"
+            cp -p "$PROJECT_DIR/$rel" "$backup/$rel" || { rm -rf "$backup"; say 'Cadangan file akun lokal gagal; update dilewati.'; return 0; }
+            preserve_paths+=("$rel")
+        fi
+    done
+
+    for rel in "${reset_paths[@]}"; do
+        safe_status="$(git status --porcelain -- "$rel")"
+        [[ -z "$safe_status" ]] && continue
+        if [[ -f "$PROJECT_DIR/$rel" ]]; then
+            mkdir -p "$backup/$(dirname "$rel")"
+            cp -p "$PROJECT_DIR/$rel" "$backup/$rel" || { rm -rf "$backup"; say 'Cadangan metadata lokal gagal; update dilewati.'; return 0; }
+            preserve_paths+=("$rel")
+        else
+            missing_paths+=("$rel")
+        fi
+    done
+
+    if ((${#reset_paths[@]} > 0)); then
+        git checkout -- "${reset_paths[@]}" || { rm -rf "$backup"; say 'Metadata lokal tidak dapat diamankan; update dilewati.'; return 0; }
+    fi
+
+    before="$(git rev-parse HEAD)"
+    if GIT_TERMINAL_PROMPT=0 git -c credential.interactive=never pull --ff-only --quiet; then
+        for rel in "${preserve_paths[@]}"; do
+            mkdir -p "$PROJECT_DIR/$(dirname "$rel")"
+            cp -p "$backup/$rel" "$PROJECT_DIR/$rel"
+        done
+        after="$(git rev-parse HEAD)"
+        rm -rf "$backup"
+        if [[ "$before" != "$after" ]]; then
+            say 'Update berhasil diunduh. Launcher dimulai ulang dengan versi terbaru...'
+            exec env PADU_SKIP_AUTO_UPDATE=1 "$PROJECT_DIR/PADU.command"
+        fi
+    else
+        for rel in "${preserve_paths[@]}"; do
+            mkdir -p "$PROJECT_DIR/$(dirname "$rel")"
+            cp -p "$backup/$rel" "$PROJECT_DIR/$rel"
+        done
+        rm -rf "$backup"
+        say 'Update otomatis gagal; PADU akan tetap dijalankan dengan versi lokal.'
+    fi
+    for rel in "${missing_paths[@]}"; do
+        [[ -f "$PROJECT_DIR/$rel" ]] && rm -f "$PROJECT_DIR/$rel"
+    done
+}
+
+check_git_updates
+
 if ! command -v brew >/dev/null 2>&1; then
     fail "Homebrew belum terpasang. Pasang Homebrew dari https://brew.sh, lalu jalankan PADU.command lagi."
 fi

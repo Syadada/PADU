@@ -131,16 +131,16 @@ Antarmuka pengguna berbasis Enterprise Light Theme dengan 12 tab analisis terded
 Clone repository lalu jalankan launcher:
 
 ```bash
-git clone https://github.com/Syadada/PADU.git
+git clone --branch syadada/padu https://github.com/Syadada/PADU.git
 cd PADU
 chmod +x PADU.command
 ./PADU.command
 ```
 
-Launcher memeriksa Homebrew, PHP 8.3, Python, Composer, virtual environment, dan dependensi proyek. Ia lalu menjalankan migrasi SQLite akun dan membuka PADU di browser. Setup pertama memerlukan internet; dataset DTSEN setelah diimpor disimpan di DuckDB lokal. Terminal launcher harus tetap terbuka. Tekan **Ctrl+C** untuk menghentikan server. Jika port 8000 sedang dipakai, jalankan `PADU_PORT=8001 ./PADU.command`.
+Launcher memeriksa update Git pada branch aktif dan menerapkan fast-forward otomatis bila tidak ada perubahan kode lokal. Metadata training dan berkas akun/perangkat lokal dicadangkan lalu dipulihkan; tanpa koneksi, versi lokal tetap dijalankan. Launcher juga memeriksa Homebrew, PHP 8.3, Python, Composer, virtual environment, dan dependensi proyek. Ia lalu menjalankan migrasi SQLite akun dan membuka PADU di browser. Setup pertama memerlukan internet; dataset DTSEN setelah diimpor disimpan di DuckDB lokal. Terminal launcher harus tetap terbuka. Tekan **Ctrl+C** untuk menghentikan server. Jika port 8000 sedang dipakai, jalankan `PADU_PORT=8001 ./PADU.command`.
 
 ### Windows
-Gunakan `PADU.exe` yang tersedia di repository Windows atau jalankan aplikasi dengan PHP dan Python yang telah disiapkan. `PADU_Launcher.exe` lama sudah dihapus.
+Gunakan `PADU.exe` yang tersedia di repository Windows atau jalankan aplikasi dengan PHP dan Python yang telah disiapkan. Launcher memeriksa update Git pada branch aktif dan menerapkan fast-forward otomatis bila tidak ada perubahan kode lokal, lalu memulai ulang dirinya. Metadata training dan berkas akun/perangkat lokal tetap dipertahankan. Kegagalan update dicatat di `storage/logs/padu-update.log` dan versi lokal tetap dibuka. `PADU_Launcher.exe` lama sudah dihapus.
 
 ### Windows: setup manual
 Pastikan PHP 8.2+, Composer, dan Python 3 tersedia. Dari PowerShell pada folder repository:
