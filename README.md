@@ -13,7 +13,7 @@
 
 ## 📌 Ringkasan Eksekutif
 
-**PADU (Pengolah dan Analisis Data Terpadu) v2.0 Enterprise** adalah platform analitik dan tata kelola data kependudukan & sosial-ekonomi nasional berkinerja tinggi (*High-Performance Computing*) yang dirancang khusus untuk memproses dataset **DTSEN (Data Terpadu Sosial Ekonomi Nasional) 2026** hingga **15.000.000+ baris data** secara instan (*sub-second response time*).
+**PADU (Pengolah dan Analisis Data Terpadu)** adalah aplikasi web lokal untuk mengimpor, memeriksa kualitas, menjelajahi, menganalisis, dan mengekspor dataset DTSEN serta metadata terkait. Kebutuhan produk tercatat di [SRS.md](SRS.md), dan detail runtime ada di [REQUIREMENTS.md](REQUIREMENTS.md).
 
 PADU berjalan sebagai aplikasi web lokal. **DuckDB menyimpan dan memproses dataset DTSEN**; SQLite hanya digunakan Laravel untuk akun, sesi, dan audit aplikasi. Setup pertama memasang runtime dan dependensi yang diperlukan sehingga memerlukan internet. Setelah dependensi tersedia, aplikasi berjalan lokal.
 
@@ -53,9 +53,9 @@ Aplikasi PADU v2.0 dibangun secara ketat mematuhi tiga regulasi utama Republik I
 
 ## ⚡ Fitur Utama PADU v2.0 Enterprise
 
-### 1. Vectorized OLAP Data Engine (DuckDB + Python Subprocess)
-- Membaca, memfilter, mengurutkan, dan mengagregasi dataset **13+ juta baris data** dalam waktu **< 0.05 detik**.
-- Menerapkan arsitektur *Vectorized Execution* berbasis kolom (*Columnar Storage*), mengeliminasi latensi I/O disk konvensional.
+### 1. Data Engine (DuckDB + Python)
+- Mengimpor dan menganalisis dataset DTSEN melalui DuckDB.
+- SQLite digunakan untuk akun dan data aplikasi Laravel, bukan penyimpanan dataset.
 
 ### 2. 12 Modul Analisis DTSEN 2026 Bersih & Terpadu
 Antarmuka pengguna berbasis Enterprise Light Theme dengan 12 tab analisis terdedikasi:
@@ -136,6 +136,24 @@ Launcher memeriksa Homebrew, PHP 8.3, Python, Composer, virtual environment, dan
 ### Windows
 Gunakan `PADU.exe` yang tersedia di repository Windows atau jalankan aplikasi dengan PHP dan Python yang telah disiapkan. `PADU_Launcher.exe` lama sudah dihapus.
 
+### Windows: setup manual
+Pastikan PHP 8.2+, Composer, dan Python 3 tersedia. Dari PowerShell pada folder repository:
+
+```powershell
+Copy-Item .env.example .env
+composer install
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed --class=UserSeeder --force
+$env:PYTHON_BINARY = "$PWD\.venv\Scripts\python.exe"
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Buka `http://127.0.0.1:8000`. `PADU.exe` hanya dapat berjalan di Windows. Docker tidak diperlukan.
+
 ### Linux: Setup pengembangan
 Pasang PHP 8.2+, Composer, dan Python 3, kemudian:
 
@@ -196,30 +214,18 @@ aplikasi-cepat-analytics/
 │   └── fast_delete.py                      # Subprocess Pembersihan Data Massal
 ├── src-dtsen/                              # Folder Penempatan Berkas CSV Masukan
 ├── src-export/                             # Folder Hasil Ekspor Data Terseleksi
-├── Dokumentasi_DFD_PADU.md                 # Spesifikasi DFD Level 0, 1, 2 (12 Tab DTSEN)
-├── Dokumentasi_SuperAdmin_PADU.md          # Spesifikasi DFD & ERD Super Administrator
-├── Padu_Diagram.drawio                     # Diagram Arsitektur & DFD Sistem (Draw.io)
-├── Padu_Diagram_SuperAdmin.drawio          # Diagram Alur Keamanan Super Admin (Draw.io)
-├── swimlane_tobe_padu.drawio               # Diagram Swimlane Alur Bisnis To-Be Operator
-└── swimlane_tobe_superadmin.drawio         # Diagram Swimlane Alur Bisnis To-Be Super Admin
+├── README.md                               # Panduan setup dan penggunaan
+├── REQUIREMENTS.md                         # Runtime dan dependensi
+└── SRS.md                                  # Kebutuhan sistem PADU
 ```
 
 ---
 
-## 📊 Dokumentasi & Diagram Arsitektur
+## 📊 Dokumen
 
-Dokumentasi lengkap dan berkas diagram arsitektur enterprise tersedia langsung di repositori:
-
-1. **[Dokumentasi DFD Sistem PADU (12 Tab Analisis)](file:///c:/Users/rasyaad/.gemini/antigravity-ide/scratch/aplikasi-cepat-analytics/Dokumentasi_DFD_PADU.md)**:
-   - DFD Level 0 (Diagram Konteks Alur Ingesti ke Ekspor).
-   - DFD Level 1 (4 Proses Inti: Otentikasi BSSN, Ingesti, Analisis DuckDB 7 Metrik, dan Ekspor ZIP).
-   - DFD Level 2 (Sub-proses rinci dari setiap tahapan pemrosesan data).
-2. **[Dokumentasi Tata Kelola Super Administrator & ERD](file:///c:/Users/rasyaad/.gemini/antigravity-ide/scratch/aplikasi-cepat-analytics/Dokumentasi_SuperAdmin_PADU.md)**:
-   - DFD Level 0, 1, dan Level 2 untuk Keamanan Akun, 2FA TOTP, Forensik Log, dan Backup AES-256.
-   - Unified Entity Relationship Diagram (ERD) relasi SQLite `users` dan `audit_logs`.
-3. **Berkas Diagram Interaktif (.drawio)**:
-   - `Padu_Diagram.drawio` & `Padu_Diagram_SuperAdmin.drawio` (DFD As-Is & To-Be).
-   - `swimlane_tobe_padu.drawio` & `swimlane_tobe_superadmin.drawio` (Swimlane Proses Bisnis).
+- [SRS: kebutuhan fungsional, batas sistem, dan kriteria penerimaan](SRS.md)
+- [Kebutuhan runtime dan dependensi](REQUIREMENTS.md)
+- Lihat folder `database/migrations/` untuk skema data akun dan aplikasi.
 
 ---
 
@@ -230,7 +236,7 @@ Dokumentasi lengkap dan berkas diagram arsitektur enterprise tersedia langsung d
 | **Sistem Operasi** | macOS 13+ (Apple Silicon/Intel), Windows 10/11, Linux Ubuntu 22.04+ | macOS terbaru / Windows 11 / Ubuntu 24.04 LTS |
 | **Prosesor (CPU)** | Intel Core i3 / AMD Ryzen 3 (Quad Core) | Intel Core i7 / AMD Ryzen 7 (8 Core / 16 Thread) |
 | **Memori (RAM)** | 8 GB RAM | 16 GB - 32 GB RAM (DDR4 / DDR5) |
-| **Penyimpanan (Disk)** | 5 GB Ruang Kosong (SSD) | SSD NVMe PCIe Gen 4 (Kecepatan Baca > 3500 MB/s) |
+| **Penyimpanan (Disk)** | 5 GB + ukuran dataset dan ruang sementara | SSD dengan ruang yang cukup untuk dataset, database, dan backup |
 | **Peramban Web** | Microsoft Edge v110+, Google Chrome v110+, Mozilla Firefox v110+ | Google Chrome / Microsoft Edge versi terbaru |
 | **Konektivitas** | Internet untuk setup awal dan pemasangan dependensi | Dapat dijalankan lokal setelah dependensi tersedia |
 
