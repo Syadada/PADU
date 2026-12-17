@@ -48,6 +48,9 @@
                     @if($desil && $desil !== 'semua')
                         <span class="bg-blue-100 text-blue-900 px-2 py-0.5 rounded-md font-medium">Desil: <strong>{{ $desil }}</strong></span>
                     @endif
+                    @foreach($extraActiveFilters as $filter)
+                        <span class="bg-blue-100 text-blue-900 px-2 py-0.5 rounded-md font-medium">{{ $filter['label'] }}: <strong>{{ $filter['value'] }}</strong></span>
+                    @endforeach
                 </div>
             </div>
             <a href="{{ route('dtsen.export-page') }}" class="text-[11px] font-bold text-blue-700 hover:text-blue-900 underline whitespace-nowrap self-start md:self-auto">
@@ -64,7 +67,63 @@
         </div>
     @endif
 
-    <!-- 3. KARTU PILIHAN EKSPOR (2 PILIHAN UTAMA) -->
+    <!-- 3. PRATINJAU DATA DAN VARIABEL YANG AKAN DIEKSPOR -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-extrabold text-slate-900">Pratinjau isi ekspor</h3>
+                    <p class="text-xs text-slate-500 mt-1">Paket akan memuat {{ count($exportVariableLabels) }} variabel dan {{ number_format($filteredRows) }} baris yang cocok dengan pencarian/filter aktif.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-800 text-[11px] font-bold">
+                    {{ count($exportPreviewRows) }} baris contoh
+                </span>
+            </div>
+
+            <details class="mt-4 group">
+                <summary class="cursor-pointer text-xs font-bold text-blue-700 hover:text-blue-900">
+                    Lihat daftar semua {{ count($exportVariableLabels) }} variabel yang diekspor
+                </summary>
+                <div class="mt-3 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-wrap gap-1.5">
+                    @foreach($exportVariableLabels as $column => $label)
+                        <span class="px-2 py-1 rounded-md bg-white border border-slate-200 text-[10px] text-slate-700" title="{{ $column }}">{{ $label }}</span>
+                    @endforeach
+                </div>
+            </details>
+        </div>
+
+        @if(!empty($exportPreviewRows) && !empty($exportPreviewColumns))
+            <div class="px-5 py-3 bg-amber-50 border-b border-amber-100 text-[11px] text-amber-900">
+                Pratinjau menampilkan maksimal 8 kolom yang relevan; daftar di atas memuat semua kolom ekspor. NIK/KK disamarkan di pratinjau, tetapi nilai di dalam berkas ekspor mengikuti data tersimpan.
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                        <tr>
+                            <th class="px-4 py-2.5 font-bold">Contoh</th>
+                            @foreach($exportPreviewColumns as $column)
+                                <th class="px-4 py-2.5 font-bold whitespace-nowrap">{{ $exportVariableLabels[$column] ?? $column }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach($exportPreviewRows as $index => $row)
+                            <tr>
+                                <td class="px-4 py-2 text-slate-400">{{ $index + 1 }}</td>
+                                @foreach($exportPreviewColumns as $column)
+                                    <td class="px-4 py-2 text-slate-800 whitespace-nowrap max-w-xs truncate" title="{{ $row[$column] ?? '—' }}">{{ $row[$column] ?? '—' }}</td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="px-5 py-6 text-sm text-slate-500">Tidak ada baris yang cocok, jadi belum ada data contoh untuk ditampilkan.</div>
+        @endif
+    </section>
+
+    <!-- 4. KARTU PILIHAN EKSPOR (2 PILIHAN UTAMA) -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <!-- OPSI 1: EKSPOR HASIL PENCARIAN & FILTER TERPILIH (PAKET ZIP) -->
@@ -151,15 +210,25 @@
                         <i class="fi fi-rr-database"></i>
                     </span>
                     <div>
-                        <h3 class="text-base font-extrabold text-slate-900">2. Ekspor Master Dataset Lengkap (Paket ZIP)</h3>
-                        <p class="text-xs text-slate-500">Mengekspor seluruh {{ number_format($totalRows) }} baris data dan menyimpannya langsung ke folder <code>src-export/</code>.</p>
+                        <h3 class="text-base font-extrabold text-slate-900">2. Ekspor Data Hasil Filter (Paket ZIP)</h3>
+                        <p class="text-xs text-slate-500">Mengekspor seluruh baris yang cocok dengan pencarian dan filter aktif ({{ number_format($filteredRows) }} dari {{ number_format($totalRows) }} baris) ke folder <code>src-export/</code>.</p>
                     </div>
                 </div>
 
-                <form action="{{ route('dtsen.export') }}" method="GET" class="space-y-4">
+                <form action="{{ route('dtsen.export-search') }}" method="GET" class="space-y-4">
                     <input type="hidden" name="search" value="{{ $search }}">
-                    <input type="hidden" name="desil" value="{{ $desil }}">
-                    <input type="hidden" name="quality_status" value="{{ $qualityStatus }}">
+                    <input type="hidden" name="search_by" value="{{ $searchBy }}">
+                    <input type="hidden" name="bulk_search" value="{{ $bulkSearch }}">
+                    <input type="hidden" name="bulk_field" value="{{ $bulkField }}">
+                    <input type="hidden" name="quality_status" value="{{ is_array($qualityStatus) ? implode(',', $qualityStatus) : $qualityStatus }}">
+                    <input type="hidden" name="desil" value="{{ is_array($desil) ? implode(',', $desil) : $desil }}">
+                    <input type="hidden" name="order_by" value="{{ $orderBy }}">
+
+                    @foreach(request()->query() as $qk => $qv)
+                        @if(!in_array($qk, ['page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'desil', 'quality_status', 'order_by', 'format', 'mode', '_token']) && !empty($qv))
+                            <input type="hidden" name="{{ $qk }}" value="{{ is_array($qv) ? implode(',', $qv) : $qv }}">
+                        @endif
+                    @endforeach
 
                     <!-- Pilihan Mode Ekspor -->
                     <div class="space-y-2">
@@ -215,7 +284,7 @@
 
     </div>
 
-    <!-- 4. RIWAYAT BERKAS EKSPOR DI FOLDER SRC-EXPORT/ -->
+    <!-- 5. RIWAYAT BERKAS EKSPOR DI FOLDER SRC-EXPORT/ -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">

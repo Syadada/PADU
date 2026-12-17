@@ -39,6 +39,9 @@ src-dtsen/Hasil_Pencarian_*.csv
 database/*.duckdb
 database/active_dataset.json
 database/dataset_hashes.json
+database/accounts_vault.json
+database/device_lock.json
+storage/app/accounts_vault.json
 !database/database.sqlite
 scratch/import_progress.json
 scratch/*.txt

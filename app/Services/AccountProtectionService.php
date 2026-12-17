@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
@@ -71,9 +70,9 @@ class AccountProtectionService
     /**
      * Terapkan pengikatan perangkat (Device Binding).
      * Jika aplikasi dibuka di laptop/komputer lain yang berbeda (misal hasil copy/share zip):
-     * 1. Otomatis reset database akun: Hapus semua akun selain PADU@local.id
-     * 2. Reset akun PADU@local.id ke status awal & kata sandi bawaan (PaduKalkulator1#)
-     * 3. Kosongkan sisa dataset lama dan kunci ke laptop baru tersebut.
+     * 1. Hapus akun lokal saat mendeteksi salinan aplikasi di perangkat berbeda.
+     * 2. Kosongkan data lokal perangkat sebelumnya dan kunci instalasi ke perangkat baru.
+     * 3. Administrator baru dibuat melalui penyiapan lokal dengan sandi pilihan pengguna.
      */
     public static function enforceDeviceBinding(): void
     {
@@ -99,43 +98,23 @@ class AccountProtectionService
                 // 1. Pastikan tabel users siap
                 self::ensureTableStructure();
 
-                // 2. Hapus seluruh akun pengguna selain padu@local.id
-                DB::table('users')->where('email', '!=', 'padu@local.id')->delete();
-
-                // 3. Reset akun padu@local.id ke kata sandi awal
-                DB::table('users')->updateOrInsert(
-                    ['email' => 'padu@local.id'],
-                    [
-                        'id' => 1,
-                        'name' => 'PADU',
-                        'email' => 'padu@local.id',
-                        'password' => Hash::make('PaduKalkulator1#'),
-                        'role' => 'superadmin',
-                        'first_login' => true,
-                        'failed_login_attempts' => 0,
-                        'locked_until' => null,
-                        'two_factor_enabled' => false,
-                        'two_factor_secret' => null,
-                        'two_factor_recovery_hash' => null,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]
-                );
+                // Jangan pernah membuat ulang akun dengan kredensial bersama.
+                DB::table('users')->delete();
 
                 // 4. Kosongkan residu dataset analitik dari laptop sebelumnya
                 try {
                     \App\Http\Controllers\DtsenController::executeDataPurge();
                 } catch (\Throwable $e) {}
 
-                // 5. Perbarui brankas vault akun hanya berisi akun awal
+                // 5. Perbarui vault akun agar tidak membawa kredensial perangkat lama
                 self::backupAccounts();
 
                 // 6. Ikat lisensi/kunci ke laptop baru
                 self::saveDeviceLock($currentDevice);
 
-                Log::info("[DEVICE_GUARD] Reset perangkat baru selesai. Hanya akun awal PADU@local.id yang tersedia.");
+                Log::info('[DEVICE_GUARD] Reset perangkat baru selesai. Buat administrator lewat setup lokal.');
             } else {
-                // Laptop yang sama: pastikan akun default tetap ada & cadangkan
+                // Perangkat yang sama: pulihkan akun dari vault bila database kosong, lalu cadangkan
                 self::ensureDefaultAccountExists();
             }
         } catch (\Throwable $e) {
@@ -160,7 +139,7 @@ class AccountProtectionService
                 'machine_guid' => $deviceInfo['machine_guid'],
                 'ip_address' => $deviceInfo['ip'],
                 'bound_at' => date('Y-m-d H:i:s'),
-                'note' => 'Aplikasi terkunci pada laptop ini. Jika di-share ke laptop lain, sistem akan otomatis mereset akun ke default PADU@local.id.',
+                'note' => 'Instalasi ini terikat ke perangkat ini. Jika disalin ke perangkat lain, akun dan dataset lokal perangkat sebelumnya akan dibersihkan.',
             ];
 
             file_put_contents($lockFile, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
@@ -199,49 +178,12 @@ class AccountProtectionService
             $userCount = DB::table('users')->count();
 
             if ($userCount === 0) {
-                $restored = self::restoreFromVault();
-                if (!$restored) {
-                    self::createInitialDefaultAccount();
-                }
-            } else {
-                $hasAdmin = DB::table('users')->where('email', 'padu@local.id')->exists();
-                if (!$hasAdmin) {
-                    self::createInitialDefaultAccount();
-                }
-                self::backupAccounts();
+                self::restoreFromVault();
+                return;
             }
+            self::backupAccounts();
         } catch (\Throwable $e) {
             Log::error('[ACCOUNT_GUARD] Gagal memastikan integritas akun: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * Buat akun administrator utama awal (PADU / padu@local.id / PaduKalkulator1#)
-     */
-    public static function createInitialDefaultAccount(): void
-    {
-        try {
-            DB::table('users')->updateOrInsert(
-                ['email' => 'padu@local.id'],
-                [
-                    'id' => 1,
-                    'name' => 'PADU',
-                    'email' => 'padu@local.id',
-                    'password' => Hash::make('PaduKalkulator1#'),
-                    'role' => 'superadmin',
-                    'first_login' => false,
-                    'failed_login_attempts' => 0,
-                    'locked_until' => null,
-                    'two_factor_enabled' => false,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]
-            );
-
-            self::backupAccounts();
-            Log::info('[ACCOUNT_GUARD] Akun awal resmi PADU (padu@local.id) berhasil diamankan ke sistem.');
-        } catch (\Throwable $e) {
-            Log::error('[ACCOUNT_GUARD] Gagal membuat akun default: ' . $e->getMessage());
         }
     }
 
@@ -258,10 +200,6 @@ class AccountProtectionService
             $users = DB::table('users')->get()->map(function ($u) {
                 return (array)$u;
             })->toArray();
-
-            if (empty($users)) {
-                return;
-            }
 
             $jsonData = json_encode([
                 'version' => '2.5',
@@ -303,8 +241,13 @@ class AccountProtectionService
                 return false;
             }
 
+            $restoredCount = 0;
             foreach ($data['users'] as $u) {
                 if (empty($u['email']) || empty($u['password'])) {
+                    continue;
+                }
+                // Never restore the old publicly documented shared credential.
+                if (password_verify('PaduKalkulator1#', (string) $u['password'])) {
                     continue;
                 }
                 
@@ -326,11 +269,12 @@ class AccountProtectionService
                         'created_at' => $u['created_at'] ?? now(),
                         'updated_at' => $u['updated_at'] ?? now(),
                     ]);
+                    $restoredCount++;
                 }
             }
 
-            Log::info('[ACCOUNT_GUARD] Berhasil memulihkan ' . count($data['users']) . ' akun dari brankas data.');
-            return true;
+            Log::info('[ACCOUNT_GUARD] Berhasil memulihkan ' . $restoredCount . ' akun dari brankas lokal.');
+            return $restoredCount > 0;
         } catch (\Throwable $e) {
             Log::error('[ACCOUNT_GUARD] Gagal memulihkan dari vault: ' . $e->getMessage());
             return false;

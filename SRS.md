@@ -30,7 +30,7 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 
 | ID | Kebutuhan |
 |---|---|
-| FR-01 | Sistem menyediakan login, peran Super Administrator/Operator, pembatasan sesi, dan dukungan verifikasi dua faktor. |
+| FR-01 | Sistem menyediakan setup administrator awal lokal tanpa password bawaan bersama, login, peran Super Administrator/Operator, pembatasan sesi, dan verifikasi dua faktor. |
 | FR-02 | Pengguna berwenang dapat mengimpor dataset; proses hanya melaporkan sukses setelah DuckDB selesai ditulis dan dapat dibaca. |
 | FR-03 | Dataset DTSEN tidak ditulis ke SQLite sebagai fallback. Jika DuckDB gagal, sistem melaporkan error dan tidak menyatakan impor berhasil. |
 | FR-04 | Sistem menampilkan tabel data dengan paginasi, pencarian, filter, pemilihan kolom, dan masking data identitas. |
@@ -40,6 +40,7 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 | FR-08 | Administrator dapat mengelola versi metadata, menjalankan pemindaian, serta melihat aturan tersimpan. |
 | FR-09 | Sistem mencatat audit aktivitas dan membuat backup sesuai fitur yang tersedia. |
 | FR-10 | Reset dataset menghapus data analitik DuckDB dan metadata dataset, tanpa menghapus database akun SQLite. |
+| FR-11 | Logout dan penutupan launcher menyimpan dataset aktif; hanya tindakan reset dataset yang eksplisit atau perpindahan instalasi yang membersihkannya. |
 
 ## 5. Kebutuhan non-fungsional
 

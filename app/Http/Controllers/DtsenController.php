@@ -637,6 +637,66 @@ class DtsenController extends Controller
         );
         $records->fragment('tabel-data');
 
+        // Saat pencarian teks aktif, tampilkan kolom yang benar-benar membantu
+        // menjelaskan hasil: kolom yang namanya atau nilainya cocok dengan kueri.
+        // Nama tetap menjadi kolom jangkar agar hasil individu mudah dikenali.
+        $focusColumns = [];
+        if ($effectiveSearch !== '' && $searchBy === 'all' && $items->isNotEmpty()) {
+            $focusTerms = preg_split('/[^\pL\pN]+/u', mb_strtolower($effectiveSearch), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $focusStopWords = [
+                'dan', 'yang', 'di', 'ke', 'dari', 'pada', 'untuk', 'dengan', 'atau', 'ada',
+                'cari', 'carikan', 'tampilkan', 'lihat', 'data', 'penduduk', 'orang', 'warga',
+                'status', 'wilayah', 'daerah', 'provinsi', 'kabupaten', 'kota', 'kecamatan',
+                'desa', 'kelurahan', 'tolong', 'saya', 'mau', 'ingin', 'semua', 'saja',
+            ];
+            $focusTerms = array_values(array_unique(array_filter($focusTerms, function ($term) use ($focusStopWords) {
+                return mb_strlen($term) >= 3 && !in_array($term, $focusStopWords, true);
+            })));
+
+            foreach ($activeColumnsMap as $colKey => $colLabel) {
+                $columnText = mb_strtolower($colKey . ' ' . $colLabel);
+                $matchesQuery = false;
+                foreach ($focusTerms as $term) {
+                    if (str_contains($columnText, $term)) {
+                        $matchesQuery = true;
+                        break;
+                    }
+                }
+
+                if (!$matchesQuery) {
+                    foreach ($items as $item) {
+                        $value = $item->{$colKey} ?? null;
+                        if (!is_scalar($value) || $value === '') {
+                            continue;
+                        }
+                        $valueText = mb_strtolower((string) $value);
+                        foreach ($focusTerms as $term) {
+                            if (str_contains($valueText, $term)) {
+                                $matchesQuery = true;
+                                break 2;
+                            }
+                        }
+                    }
+                }
+
+                if ($matchesQuery) {
+                    $focusColumns[] = $colKey;
+                }
+            }
+
+            if (!empty($focusColumns)) {
+                foreach (['nama', 'nama_lengkap'] as $nameKey) {
+                    if (isset($activeColumnsMap[$nameKey]) && !in_array($nameKey, $focusColumns, true)) {
+                        array_unshift($focusColumns, $nameKey);
+                        break;
+                    }
+                }
+            }
+        }
+        if (empty($focusColumns)) {
+            $focusColumns = $aggregateInsight['focus_columns'] ?? [];
+        }
+
         // Audit Trail Error List
         $issueRecords = collect($duckPageData['issue_items'] ?? [])->map(function($item) {
             $obj = (object)$item;
@@ -797,6 +857,7 @@ class DtsenController extends Controller
             'searchBy',
             'nlqInfo',
             'aggregateInsight',
+            'focusColumns',
             'bulkSearch',
             'bulkField',
             'perPage',
@@ -903,10 +964,91 @@ class DtsenController extends Controller
             'desil' => $desil,
             'order_by' => $orderBy,
             'page' => 1,
-            'per_page' => 1,
+            'per_page' => 5,
             'filters' => $request->all(),
         ]);
-        $filteredRows = $filteredData['total_records'] ?? $totalRows;
+        $filteredRows = (int) ($filteredData['filtered_total'] ?? $totalRows);
+
+        $exportColumns = $filteredData['db_columns'] ?? [];
+        $officialLabels = self::getAllOfficialVariables();
+        $exportVariableLabels = [];
+        foreach ($exportColumns as $column) {
+            $columnKey = strtolower((string) $column);
+            $label = $officialLabels[$columnKey] ?? \App\Services\MetadataTranslatorService::getVariableLabel($columnKey);
+            if (!$label) {
+                $label = preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $columnKey)
+                    ? 'Variabel belum dipetakan'
+                    : ucwords(str_replace(['_', '-'], ' ', $columnKey));
+            }
+            $codeSuffix = '(' . strtoupper($columnKey) . ')';
+            if (!str_ends_with(strtoupper(trim($label)), $codeSuffix)) {
+                $label .= ' ' . $codeSuffix;
+            }
+            $exportVariableLabels[$column] = $label;
+        }
+
+        $exportPreviewRows = $filteredData['items'] ?? [];
+        $previewTerms = preg_split('/[^\pL\pN]+/u', mb_strtolower($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $previewStopWords = ['dan', 'yang', 'di', 'ke', 'dari', 'pada', 'untuk', 'dengan', 'atau', 'cari', 'data', 'penduduk', 'status'];
+        $previewTerms = array_values(array_filter($previewTerms, function ($term) use ($previewStopWords) {
+            return mb_strlen($term) >= 3 && !in_array($term, $previewStopWords, true);
+        }));
+        $matchedPreviewColumns = [];
+        foreach ($exportColumns as $column) {
+            $columnKey = strtolower((string) $column);
+            if (in_array($columnKey, ['id', 'created_at', 'updated_at', 'quality_issues', 'extra_attributes'], true)) {
+                continue;
+            }
+            $columnText = mb_strtolower($columnKey . ' ' . ($exportVariableLabels[$column] ?? ''));
+            $matchesQuery = false;
+            foreach ($previewTerms as $term) {
+                if (str_contains($columnText, $term)) {
+                    $matchesQuery = true;
+                    break;
+                }
+            }
+            if (!$matchesQuery) {
+                foreach ($exportPreviewRows as $previewRow) {
+                    $value = $previewRow[$column] ?? null;
+                    if (!is_scalar($value) || $value === '') continue;
+                    $valueText = mb_strtolower((string) $value);
+                    foreach ($previewTerms as $term) {
+                        if (str_contains($valueText, $term)) {
+                            $matchesQuery = true;
+                            break 2;
+                        }
+                    }
+                }
+            }
+            if ($matchesQuery) $matchedPreviewColumns[] = $column;
+        }
+
+        foreach (['nama', 'nama_lengkap'] as $nameColumn) {
+            if (in_array($nameColumn, $exportColumns, true) && !in_array($nameColumn, $matchedPreviewColumns, true)) {
+                array_unshift($matchedPreviewColumns, $nameColumn);
+                break;
+            }
+        }
+        if (empty($matchedPreviewColumns)) {
+            $matchedPreviewColumns = array_values(array_filter($exportColumns, function ($column) {
+                return !in_array(strtolower((string) $column), ['id', 'created_at', 'updated_at', 'quality_issues', 'extra_attributes'], true);
+            }));
+        }
+        $exportPreviewColumns = array_slice($matchedPreviewColumns, 0, 8);
+        $exportPreviewRows = array_map(function ($row) use ($exportPreviewColumns) {
+            $preview = [];
+            foreach ($exportPreviewColumns as $column) {
+                $value = $row[$column] ?? null;
+                if (is_array($value) || is_object($value)) $value = json_encode($value, JSON_UNESCAPED_UNICODE);
+                $value = $value === null || $value === '' ? '—' : (string) $value;
+                $normalizedColumn = strtolower((string) $column);
+                if (preg_match('/(^|_)(nik|no_kk|kk|nomor_induk_kependudukan|nomor_kartu_keluarga)(_|$)/', $normalizedColumn)) {
+                    $value = strlen($value) >= 8 ? substr($value, 0, 4) . '********' . substr($value, -4) : '****************';
+                }
+                $preview[$column] = $value;
+            }
+            return $preview;
+        }, $filteredData['items'] ?? []);
 
         // Membaca daftar berkas ekspor yang sudah dibuat di folder src-export/
         $srcExportDir = base_path('src-export');
@@ -941,6 +1083,18 @@ class DtsenController extends Controller
             'quality_status' => $qualityStatus !== 'semua' ? $qualityStatus : null,
             'desil' => $desil !== 'semua' ? "Desil {$desil}" : null,
         ]);
+        $extraActiveFilters = [];
+        $reservedFilterKeys = ['page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'quality_status', 'desil', 'order_by', 'format', 'mode', 'per_page', 'export', '_token'];
+        foreach ($request->query() as $filterKey => $filterValue) {
+            $normalizedKey = strtolower((string) $filterKey);
+            if (in_array($normalizedKey, $reservedFilterKeys, true) || $filterValue === null || $filterValue === '') continue;
+            $values = is_array($filterValue) ? $filterValue : explode(',', (string) $filterValue);
+            $values = array_values(array_filter(array_map('trim', $values), fn($value) => $value !== '' && strtolower($value) !== 'semua'));
+            if (empty($values)) continue;
+            $label = $officialLabels[$normalizedKey] ?? \App\Services\MetadataTranslatorService::getVariableLabel($normalizedKey) ?? ucwords(str_replace(['_', '-'], ' ', $normalizedKey));
+            $extraActiveFilters[] = ['label' => $label, 'value' => implode(', ', $values)];
+            $activeFilters[$normalizedKey] = true;
+        }
 
         return view('dtsen.export', compact(
             'totalRows',
@@ -953,7 +1107,11 @@ class DtsenController extends Controller
             'desil',
             'orderBy',
             'exportFiles',
-            'activeFilters'
+            'activeFilters',
+            'extraActiveFilters',
+            'exportVariableLabels',
+            'exportPreviewColumns',
+            'exportPreviewRows'
         ));
     }
 
@@ -990,7 +1148,8 @@ class DtsenController extends Controller
         $searchBy = trim($request->input('search_by', 'all'));
         $bulkSearch = trim($request->input('bulk_search', ''));
         $bulkField = trim($request->input('bulk_field', 'nik'));
-        $qualityStatus = $request->input('quality_status', 'semua');
+        $exportMode = $request->input('mode', 'as_is') === 'cleaned_only' ? 'cleaned_only' : 'as_is';
+        $qualityStatus = $exportMode === 'cleaned_only' ? 'Valid' : $request->input('quality_status', 'semua');
         $orderBy = $request->input('order_by', 'id_desc');
         $format = strtolower(trim($request->input('format', 'xlsx')));
         $isExcel = in_array($format, ['xlsx', 'xls', 'excel']);
@@ -1000,8 +1159,14 @@ class DtsenController extends Controller
         if (!file_exists($srcExportDir)) {
             @mkdir($srcExportDir, 0777, true);
         }
+        if (!is_dir($srcExportDir) || !is_writable($srcExportDir)) {
+            return back()->with('error', 'Folder src-export/ tidak dapat ditulis. Periksa izin folder lalu coba lagi.');
+        }
+        if (!class_exists(\ZipArchive::class)) {
+            return back()->with('error', 'Ekstensi PHP ZipArchive belum aktif, jadi paket ZIP tidak dapat dibuat.');
+        }
 
-        $timestamp = date('Ymd_His');
+        $timestamp = date('Ymd_His') . '_' . bin2hex(random_bytes(3));
         $dataFileName = 'Hasil_Pencarian_DTSEN_' . $timestamp . '.' . $fileExt;
         $exportPath = $srcExportDir . DIRECTORY_SEPARATOR . $dataFileName;
 
@@ -1011,14 +1176,15 @@ class DtsenController extends Controller
             'bulk_search' => $bulkSearch,
             'bulk_field' => $bulkField,
             'quality_status' => $qualityStatus,
+            'mode' => $exportMode,
             'order_by' => $orderBy,
             'filters' => $request->all(),
             'export_path' => $exportPath,
-            'limit' => 100000
+            'limit' => 0
         ]);
 
         clearstatcache(true, $exportPath);
-        if (file_exists($exportPath) && filesize($exportPath) > 0) {
+        if ($exportResult !== null && file_exists($exportPath) && filesize($exportPath) > 0) {
             $dataFileSize = filesize($exportPath);
 
             // Siapkan metadata.txt untuk disertakan ke dalam paket ZIP
@@ -1037,7 +1203,8 @@ class DtsenController extends Controller
                 $metadataContent .= "Pencarian Massal (Bulk): {$bulkCount} entri ({$bulkField})\n";
             }
 
-            $metadataContent .= "Filter Status Validasi : " . ($qualityStatus !== 'semua' ? $qualityStatus : 'Semua Status Kualitas') . "\n" .
+            $metadataContent .= "Mode Ekspor            : " . ($exportMode === 'cleaned_only' ? 'Hanya Baris Valid' : 'Semua Status QC yang Cocok Filter') . "\n" .
+                "Filter Status Validasi : " . ($qualityStatus !== 'semua' ? $qualityStatus : 'Semua Status Kualitas') . "\n" .
                 "Urutan Data (Order)    : {$orderBy}\n" .
                 "Paket Berkas Hasil     : ZIP Archive (.ZIP) memuat Berkas Data + Metadata.txt\n" .
                 "--------------------------------------------------------------------------------\n" .
@@ -1050,17 +1217,25 @@ class DtsenController extends Controller
             $zipPath = $srcExportDir . DIRECTORY_SEPARATOR . $zipName;
 
             $zip = new \ZipArchive();
-            if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
-                $zip->addFile($exportPath, $dataFileName);
-                $zip->addFromString('metadata.txt', $metadataContent);
-                $zip->close();
+            $zipOpened = $zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+            if ($zipOpened !== true) {
+                @unlink($exportPath);
+                return back()->with('error', 'Paket ZIP tidak dapat dibuat. Periksa izin tulis folder src-export/.');
             }
 
-            // Hapus file data uncompressed sementara, sisakan paket ZIP
-            @unlink($exportPath);
-
+            $zipContentsAdded = $zip->addFile($exportPath, $dataFileName)
+                && $zip->addFromString('metadata.txt', $metadataContent);
+            $zipClosed = $zip->close();
             clearstatcache(true, $zipPath);
             $zipSize = file_exists($zipPath) ? filesize($zipPath) : 0;
+            if (!$zipContentsAdded || !$zipClosed || $zipSize <= 0) {
+                @unlink($zipPath);
+                @unlink($exportPath);
+                return back()->with('error', 'Paket ZIP gagal diselesaikan. Silakan coba ekspor kembali.');
+            }
+
+            // Hapus file data sementara setelah paket ZIP berhasil diverifikasi.
+            @unlink($exportPath);
 
             self::logActivity('SUCCESS', "Hasil pencarian berhasil diekspor ke paket ZIP 'src-export/{$zipName}' (" . number_format($zipSize) . " bytes).");
 
@@ -2107,7 +2282,7 @@ class DtsenController extends Controller
                 $fileInfo = !empty($exportedFile) ? " ke 'src-export/{$exportedFile}' ({$sizeStr})" : "";
                 $succMsg = "🟢 Data ({$rowCountStr} baris) selesai diekspor{$fileInfo} dalam {$elapsedT} detik.";
                 self::logActivity('SUCCESS', $succMsg);
-                return redirect()->route('dtsen.index')->with('success', $succMsg);
+                return redirect()->route('dtsen.export-page')->with('success', $succMsg);
             } else {
                 $errMsg = "Gagal mengekspor data via Python Engine: " . substr($output, 0, 200);
                 self::logActivity('ERROR', $errMsg);
@@ -2452,19 +2627,20 @@ class DtsenController extends Controller
         return redirect()->route('dtsen.index')->with('info', 'Catatan aktivitas dan riwayat transaksi sistem kini otomatis disimpan dalam format berkas teks (.txt) di folder "logs-transaksi/" setiap kali aplikasi ditutup.');
     }
 
-    /**
-     * API Finalisasi Sesi & Pembersihan Total Data / RAM (Dipanggil oleh PADU.exe saat ditutup)
-     */
+    /** Finalisasi log saat launcher lokal ditutup; dataset tidak dihapus. */
     public function closeSessionApi(Request $request)
     {
-        self::executeDataPurge();
+        if (!in_array($request->ip(), ['127.0.0.1', '::1'], true)) {
+            abort(403, 'Endpoint penutupan sesi hanya dapat dipanggil dari komputer lokal.');
+        }
+
         $logFile = \App\Services\TransactionLogger::finalizeSession();
         if (function_exists('gc_collect_cycles')) {
             gc_collect_cycles();
         }
         return response()->json([
             'success' => true,
-            'message' => 'Sesi berhasil ditutup, dataset aktif dikosongkan, dan residu RAM dibersihkan.',
+            'message' => 'Sesi berhasil ditutup dan log transaksi disimpan. Dataset tetap tersimpan.',
             'log_file' => $logFile,
         ]);
     }

@@ -23,7 +23,6 @@ function loginForm(config) {
         userInfo: config.userInfo || null,
         errorMessage: '',
         isLocked: false,
-        showResetModal: false,
         lockCountdown: 0,
         timerInterval: null,
         checkEmailUrl: config.checkEmailUrl || '/auth/check-email',

@@ -14,6 +14,8 @@ use App\Http\Controllers\ProfileController;
 
 // --- 1. OTENTIKASI & MANAJEMEN SESI (PUBLIC / GUEST) ---
 Route::middleware('guest')->group(function () {
+    Route::get('/setup', [AuthController::class, 'showInitialSetup'])->name('auth.setup');
+    Route::post('/setup', [AuthController::class, 'createInitialAdmin'])->name('auth.setup.create');
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'processLogin'])->name('login.process');
     Route::post('/auth/check-email', [AuthController::class, 'checkEmail'])->name('auth.check-email');
@@ -23,8 +25,6 @@ Route::middleware('guest')->group(function () {
     Route::post('/login/2fa', [AuthController::class, 'verifyTwoFactor'])->name('auth.two-factor.verify');
     Route::post('/login/2fa-recovery', [AuthController::class, 'verifyEmergencyRecovery'])->name('auth.two-factor.recovery');
     
-    // Pemulihan / Reset Sandi Bawaan PADU (PaduKalkulator1#)
-    Route::post('/auth/emergency-reset', [AuthController::class, 'emergencyReset'])->name('auth.emergency-reset');
 });
 
 // Penutupan Sesi Sistem & Finalisasi Log Transaksi ke Folder logs-transaksi/

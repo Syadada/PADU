@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class AdminController extends Controller
@@ -420,6 +421,12 @@ class AdminController extends Controller
         ]);
 
         $user = Auth::user();
+        $throttleKey = '2fa-setup:' . $user->id . ':' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return back()->withErrors([
+                'code' => 'Terlalu banyak percobaan kode. Coba lagi dalam ' . RateLimiter::availableIn($throttleKey) . ' detik.',
+            ]);
+        }
         $secret = session('setup_2fa_secret');
         $recoveryKey = session('setup_2fa_recovery_key');
 
@@ -430,11 +437,13 @@ class AdminController extends Controller
         $isValid = TwoFactorService::verifyCode($secret, $request->code);
 
         if (!$isValid) {
+            RateLimiter::hit($throttleKey, 300);
             return back()->withErrors([
                 'code' => 'Kode token 6 digit salah. Pastikan jam di ponsel dan komputer Anda sinkron.',
             ]);
         }
 
+        RateLimiter::clear($throttleKey);
         $user->two_factor_secret = $secret;
         $user->two_factor_recovery_hash = Hash::make($recoveryKey);
         $user->two_factor_enabled = true;

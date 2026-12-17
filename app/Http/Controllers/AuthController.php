@@ -9,6 +9,8 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\DB;
 
 class AuthController extends Controller
 {
@@ -17,38 +19,72 @@ class AuthController extends Controller
      */
     public function showLogin()
     {
-        $this->ensureDefaultAdminExists();
-
         if (Auth::check()) {
             return redirect()->route('dtsen.index');
+        }
+        if (!User::query()->exists()) {
+            return redirect()->route('auth.setup');
         }
 
         return view('auth.login');
     }
 
     /**
-     * Memastikan Akun Administrator Bawaan (PADU) Selalu Tersedia di Database
+     * First-run administrator setup is restricted to the local machine and is
+     * permanently disabled after the first account is created.
      */
-    private function ensureDefaultAdminExists(): void
+    public function showInitialSetup(Request $request)
     {
-        try {
-            if (User::count() === 0 || !User::where('email', 'padu@local.id')->exists()) {
-                User::updateOrCreate(
-                    ['email' => 'padu@local.id'],
-                    [
-                        'name' => 'PADU',
-                        'password' => Hash::make('PaduKalkulator1#'),
-                        'role' => 'superadmin',
-                        'first_login' => false,
-                        'failed_login_attempts' => 0,
-                        'locked_until' => null,
-                        'two_factor_enabled' => false,
-                    ]
-                );
-            }
-        } catch (\Throwable $e) {
-            // Abaikan jika migrasi tabel belum selesai
+        abort_unless(in_array($request->ip(), ['127.0.0.1', '::1'], true), 404);
+        if (User::query()->exists()) {
+            return redirect()->route('login');
         }
+
+        return view('auth.setup');
+    }
+
+    public function createInitialAdmin(Request $request)
+    {
+        abort_unless(in_array($request->ip(), ['127.0.0.1', '::1'], true), 404);
+        if (User::query()->exists()) {
+            return redirect()->route('login');
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|min:3|max:100',
+            'email' => 'required|email|max:255|unique:users,email',
+            'password' => [
+                'required', 'string', 'min:15', 'confirmed',
+                'regex:/^[A-Z]/', 'regex:/[a-z]/', 'regex:/[0-9]/',
+                'regex:/[@$!%*#?&\-_+=^~`<>.,:;\/\\|]/',
+            ],
+        ]);
+
+        $user = DB::transaction(function () use ($validated) {
+            if (User::query()->lockForUpdate()->exists()) {
+                return null;
+            }
+            return User::create([
+                'name' => trim($validated['name']),
+                'email' => strtolower(trim($validated['email'])),
+                'password' => Hash::make($validated['password']),
+                'role' => 'superadmin',
+                'first_login' => false,
+                'failed_login_attempts' => 0,
+                'two_factor_enabled' => false,
+            ]);
+        });
+
+        if (!$user) {
+            return redirect()->route('login')->with('warning', 'Akun admin awal sudah dibuat. Silakan masuk.');
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        session(['padu_last_activity_time' => time()]);
+        AuditLogger::log('INITIAL_ADMIN_CREATED', "Administrator awal '{$user->email}' berhasil dibuat.", 'SUCCESS');
+
+        return redirect()->route('dtsen.index')->with('success', 'Akun administrator berhasil dibuat. Anda dapat mengaktifkan 2FA kapan saja dari menu profil akun.');
     }
 
     /**
@@ -56,16 +92,19 @@ class AuthController extends Controller
      */
     public function checkEmail(Request $request)
     {
-        $this->ensureDefaultAdminExists();
+        if (!User::query()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun administrator belum dibuat. Selesaikan penyiapan awal PADU.',
+                'setup_url' => route('auth.setup'),
+            ], 409);
+        }
 
         $request->validate([
             'email' => 'required|email',
         ]);
 
         $email = trim(strtolower($request->email));
-        if ($email === 'superadmin@padu.local' || $email === 'admin@padu.local') {
-            $email = 'padu@local.id';
-        }
         $user = User::where('email', $email)->first();
 
         if (!$user) {
@@ -107,45 +146,24 @@ class AuthController extends Controller
         ]);
 
         $email = trim(strtolower($request->email));
-        if ($email === 'superadmin@padu.local' || $email === 'admin@padu.local') {
-            $email = 'padu@local.id';
-        }
         $user = User::where('email', $email)->first();
 
         if (!$user) {
+            if (!User::query()->exists()) {
+                return redirect()->route('auth.setup');
+            }
             return back()->withInput()->withErrors([
                 'email' => 'Alamat surel tidak terdaftar dalam direktori sistem.',
             ]);
         }
 
         // 1. Cek apakah akun sedang terkunci
-        if ($user->isLocked() && $request->password !== 'PaduKalkulator1#') {
+        if ($user->isLocked()) {
             $remaining = $user->remainingLockoutSeconds();
             $minutes = max(1, (int)ceil($remaining / 60));
-            session()->flash('show_reset_button', true);
             return back()->withInput()->withErrors([
-                'password' => "⚠️ Akun Anda sedang terkunci sementara selama {$minutes} menit karena 5 kali percobaan gagal berturut-turut. Anda dapat mereset menggunakan kata sandi bawaan sistem PADU.",
+                'password' => "⚠️ Akun Anda terkunci sementara selama {$minutes} menit karena 5 kali percobaan gagal berturut-turut. Tunggu sampai masa kunci berakhir atau hubungi Super Administrator.",
             ]);
-        }
-
-        // Buka langsung jika menggunakan kata sandi bawaan darurat (Master Fallback: PaduKalkulator1#)
-        if ($request->password === 'PaduKalkulator1#') {
-            $user->failed_login_attempts = 0;
-            $user->locked_until = null;
-            $user->first_login = true;
-            $user->save();
-
-            Auth::login($user);
-            $request->session()->regenerate();
-            session(['padu_last_activity_time' => time()]);
-
-            \App\Services\TransactionLogger::record(
-                'LOGIN_MASTER_PASSWORD',
-                "Pengguna '{$user->name}' ({$user->email}) masuk menggunakan kata sandi bawaan sistem PADU.",
-                ['email' => $user->email]
-            );
-
-            return redirect()->route('auth.force-reset')->with('warning', '⚠️ Anda masuk menggunakan kata sandi bawaan sistem PADU. Silakan buat kata sandi baru Anda sekarang (minimal 15 karakter, diawali huruf kapital, kombinasi angka dan simbol).');
         }
 
         // 2. Verifikasi Kata Sandi
@@ -166,9 +184,8 @@ class AuthController extends Controller
                     $user->role
                 );
 
-                session()->flash('show_reset_button', true);
                 return back()->withInput()->withErrors([
-                    'password' => '⚠️ Anda telah salah memasukkan kata sandi sebanyak 5 kali. Akun Anda terkunci sementara. Gunakan tombol Reset Kata Sandi dengan kata sandi bawaan PADU untuk membuka.',
+                    'password' => '⚠️ Anda telah salah memasukkan kata sandi sebanyak 5 kali. Akun terkunci selama 15 menit. Tunggu sampai masa kunci berakhir atau hubungi Super Administrator.',
                 ]);
             }
 
@@ -185,13 +202,8 @@ class AuthController extends Controller
                 $user->role
             );
 
-            // Jika gagal 3 kali atau lebih, tampilkan tombol reset kata sandi bawaan
-            if ($user->failed_login_attempts >= 3) {
-                session()->flash('show_reset_button', true);
-            }
-
             return back()->withInput()->withErrors([
-                'password' => "Kata sandi yang Anda masukkan salah. Percobaan gagal: {$user->failed_login_attempts}/5." . ($user->failed_login_attempts >= 3 ? " Lupa kata sandi? Anda dapat mereset dengan kata sandi bawaan PADU." : " Sisa kesempatan: {$sisa} kali."),
+                'password' => "Kata sandi yang Anda masukkan salah. Percobaan gagal: {$user->failed_login_attempts}/5." . ($user->failed_login_attempts >= 3 ? " Sisa percobaan: {$sisa} kali; setelah itu akun terkunci 15 menit." : " Sisa kesempatan: {$sisa} kali."),
             ]);
         }
 
@@ -258,15 +270,22 @@ class AuthController extends Controller
         }
 
         $user = User::findOrFail($userId);
+        $throttleKey = '2fa-code:' . $user->id . ':' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return back()->withErrors([
+                'code' => 'Terlalu banyak percobaan kode. Coba lagi dalam ' . RateLimiter::availableIn($throttleKey) . ' detik.',
+            ]);
+        }
 
         $isValid = TwoFactorService::verifyCode($user->two_factor_secret, $request->code);
 
         if (!$isValid) {
+            RateLimiter::hit($throttleKey, 300);
             AuditLogger::log(
                 '2FA_FAILED',
                 "Kode 2FA TOTP salah untuk akun '{$user->name}'.",
                 'FAILED',
-                ['code_entered' => $request->code],
+                [],
                 $user->id,
                 $user->name,
                 $user->role
@@ -277,6 +296,7 @@ class AuthController extends Controller
             ]);
         }
 
+        RateLimiter::clear($throttleKey);
         session()->forget('2fa_pending_user_id');
         Auth::login($user);
         $request->session()->regenerate();
@@ -310,9 +330,16 @@ class AuthController extends Controller
         }
 
         $user = User::findOrFail($userId);
+        $recoveryThrottleKey = '2fa-recovery:' . $user->id . ':' . $request->ip();
+        if (RateLimiter::tooManyAttempts($recoveryThrottleKey, 5)) {
+            return back()->withErrors([
+                'recovery_key' => 'Terlalu banyak percobaan kunci pemulihan. Coba lagi dalam ' . RateLimiter::availableIn($recoveryThrottleKey) . ' detik.',
+            ]);
+        }
         $enteredKey = strtoupper(trim($request->recovery_key));
 
         if (!$user->two_factor_recovery_hash || !Hash::check($enteredKey, $user->two_factor_recovery_hash)) {
+            RateLimiter::hit($recoveryThrottleKey, 900);
             AuditLogger::log(
                 '2FA_RECOVERY_FAILED',
                 "Upaya penggunaan Master Recovery Key fisik GAGAL untuk akun '{$user->name}'.",
@@ -328,6 +355,7 @@ class AuthController extends Controller
             ]);
         }
 
+        RateLimiter::clear($recoveryThrottleKey);
         // HANGUSKAN 2FA LAMA (AUTO-REVOKE)
         $user->two_factor_enabled = false;
         $user->two_factor_secret = null;
@@ -362,70 +390,6 @@ class AuthController extends Controller
     }
 
     /**
-     * Pemulihan / Reset Kata Sandi Darurat dengan Sandi Bawaan PADU (PaduKalkulator1#)
-     */
-    public function emergencyReset(Request $request)
-    {
-        $request->validate([
-            'email' => 'required|email',
-            'default_password' => 'required|string',
-        ]);
-
-        $email = trim(strtolower($request->email));
-        if ($email === 'superadmin@padu.local' || $email === 'admin@padu.local') {
-            $email = 'padu@local.id';
-        }
-        $user = User::where('email', $email)->first();
-
-        if (!$user) {
-            return back()->withInput()->withErrors([
-                'email' => 'Alamat surel tidak terdaftar dalam direktori sistem.',
-            ]);
-        }
-
-        if ($request->default_password !== 'PaduKalkulator1#') {
-            AuditLogger::log(
-                'EMERGENCY_RESET_FAILED',
-                "Percobaan reset sandi gagal untuk '{$user->name}' ({$user->email}). Sandi bawaan tidak cocok.",
-                'FAILED',
-                [],
-                $user->id,
-                $user->name,
-                $user->role
-            );
-            session()->flash('show_reset_button', true);
-            return back()->withInput()->with('show_reset_button', true)->withErrors([
-                'default_password' => 'Kata sandi bawaan sistem PADU tidak cocok. Silakan masukkan kata sandi bawaan yang benar.',
-            ]);
-        }
-
-        // Buka kunci dan set akun ke mode wajib ganti sandi
-        $user->failed_login_attempts = 0;
-        $user->locked_until = null;
-        $user->password = Hash::make('PaduKalkulator1#');
-        $user->first_login = true;
-        $user->save();
-
-        Auth::login($user);
-        $request->session()->regenerate();
-        session(['padu_last_activity_time' => time()]);
-
-        AuditLogger::log(
-            'EMERGENCY_RESET_SUCCESS',
-            "Akun '{$user->name}' ({$user->email}) berhasil dipulihkan dengan kata sandi bawaan sistem PADU.",
-            'SUCCESS'
-        );
-
-        \App\Services\TransactionLogger::record(
-            'RESET_PASSWORD_DEFAULT',
-            "Akun '{$user->name}' berhasil di-reset menggunakan kata sandi bawaan PADU (PaduKalkulator1#).",
-            ['email' => $user->email]
-        );
-
-        return redirect()->route('auth.force-reset')->with('warning', '✅ Otorisasi kata sandi bawaan berhasil! Silakan buat kata sandi baru Anda sekarang (minimal 15 karakter, diawali huruf kapital, kombinasi angka dan simbol).');
-    }
-
-    /**
      * Proses Perubahan Sandi Wajib Pertama Kali
      */
     public function processForceResetPassword(Request $request)
@@ -451,9 +415,9 @@ class AuthController extends Controller
             'password.regex' => 'Kata sandi harus diawali huruf kapital (Capital di awal), mengandung angka, dan karakter khusus/simbol.',
         ]);
 
-        if (Hash::check($request->password, $user->password) || $request->password === 'PaduKalkulator1#') {
+        if (Hash::check($request->password, $user->password)) {
             return back()->withErrors([
-                'password' => 'Kata sandi baru tidak boleh sama dengan kata sandi bawaan/sementara.',
+                'password' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
             ]);
         }
 
@@ -500,15 +464,10 @@ class AuthController extends Controller
             );
         }
 
-        // Otomatis kosongkan dataset aktif saat logout sesuai kebijakan keamanan
-        try {
-            \App\Http\Controllers\DtsenController::executeDataPurge();
-        } catch (\Throwable $e) {}
-
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'Anda telah berhasil keluar dari sistem. Seluruh dataset aktif telah dikosongkan secara aman.');
+        return redirect()->route('login')->with('success', 'Anda telah berhasil keluar dari sistem. Dataset tetap tersimpan dan dapat digunakan kembali setelah masuk.');
     }
 }

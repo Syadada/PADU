@@ -19,16 +19,22 @@ PADU berjalan sebagai aplikasi web lokal. **DuckDB menyimpan dan memproses datas
 
 ---
 
-## 🔑 Kredensial Masuk Awal (Official Handover)
+## 🔐 Penyiapan Akun Administrator
 
-Sistem menerapkan **Role-Based Access Control (RBAC)** dua tingkat dengan alur autentikasi bertahap (*Email-First Staged Login*):
+Pada instalasi baru, buka aplikasi di komputer lokal dan buat akun Super Administrator pada halaman penyiapan awal. Akun pertama menggunakan sandi unik yang Anda tentukan; PADU tidak memakai kredensial bawaan bersama. Setelah akun dibuat, Anda langsung masuk ke halaman pengolahan. 2FA tersedia sebagai opsi di menu keamanan akun.
 
-| Tingkat Peran | Alamat Surel Dinas | Kata Sandi Bawaan Sementara | Prosedur Masuk Pertama Kali |
-| :--- | :--- | :--- | :--- |
-| **👑 Super Administrator** | `PADU@local.id` | `PaduKalkulator1#` | **Wajib Langsung Ubah Kata Sandi Baru** (Min. 15 Karakter, Capital di awal, angka & simbol) |
+#### Jika lupa sandi Super Administrator
+
+Di komputer yang menjalankan PADU, buka PowerShell/Terminal pada folder aplikasi lalu jalankan:
+
+```powershell
+.\php\php.exe artisan padu:reset-admin-password
+```
+
+Kalau PHP tersedia di PATH, `php artisan padu:reset-admin-password` juga bisa digunakan. Perintah meminta konfirmasi dan sandi baru secara tersembunyi, membuka kunci login, menyimpan audit, dan mempertahankan dataset. Jika ada beberapa akun Super Administrator, tambahkan email akun setelah nama perintah. 2FA tetap aktif; gunakan authenticator atau recovery key. Jika perangkat 2FA dan recovery key sama-sama tidak tersedia, tambahkan `--disable-2fa`, lalu daftarkan ulang 2FA setelah login. Jangan hapus database untuk mereset sandi.
 
 > [!IMPORTANT]
-> **Kebijakan Keamanan Akun BSSN No. 4/2021**:
+> **Kebijakan Keamanan Akun**:
 > 1. **Panjang Password**: Password baru minimal **15 karakter** (wajib mengandung huruf besar, huruf kecil, angka, dan simbol/karakter khusus).
 > 2. **Pencegahan Brute-Force**: Sistem otomatis mengunci akun (**Account Lockout**) selama **15 menit** jika terjadi 5 kali salah password berturut-turut.
 > 3. **Inactivity Session Timeout**: Sesi pengguna otomatis kedaluwarsa jika tidak ada aktivitas selama **15 menit**.
@@ -73,7 +79,7 @@ Antarmuka pengguna berbasis Enterprise Light Theme dengan 12 tab analisis terded
 12. **👤 Profil & Pengaturan Akun**: Ringkasan kredensial aktif, sesi terakhir, dan perubahan kata sandi mandiri.
 
 ### 3. Arsitektur Autentikasi Dua Faktor (2FA) Luring (RFC 6238 TOTP)
-- Super Administrator terlindungi oleh 2FA murni luring tanpa internet atau pulsa SMS.
+- Super Administrator dapat mengaktifkan 2FA murni luring dari menu keamanan akun; 2FA bersifat opsional.
 - Dilengkapi **Master Recovery Key fisik 24-karakter** (`PADU-XXXX-XXXX-XXXX-XXXX`) untuk lembar amplop bersegel di brankas Pimpinan. Jika digunakan, perangkat lama otomatis dihanguskan (*auto-revoke*).
 
 ### 4. Cadangan Sistem Terenkripsi AES-256 Sekali Pakai

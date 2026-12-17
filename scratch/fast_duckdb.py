@@ -504,7 +504,19 @@ def parse_semantic_nlq(search_str, existing_cols, table_ref):
                 elif val_match == 'diploma':
                     clauses.append(f'(LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%diploma%\' OR LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%d1%\' OR LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%d2%\' OR LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%d3%\' OR LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%d4%\' OR LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%akademi%\')')
                 elif val_match == 'tidak':
-                    clauses.append(f'(LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%tidak%\' OR LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%belum%\' OR LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%putus%\')')
+                    school_cols = find_all_cols([
+                        'partisipasi_sekolah', 'ijazah_tertinggi_yang_dimiliki',
+                        'jenjang_tertinggi_yang_diduduki', 'pendidikan_terakhir',
+                    ])
+                    if pdd_col not in school_cols:
+                        school_cols.append(pdd_col)
+                    school_terms = [
+                        f'(LOWER(CAST("{c}" AS VARCHAR)) LIKE \'%tidak%\' OR '
+                        f'LOWER(CAST("{c}" AS VARCHAR)) LIKE \'%belum%\' OR '
+                        f'LOWER(CAST("{c}" AS VARCHAR)) LIKE \'%putus%\')'
+                        for c in school_cols
+                    ]
+                    clauses.append('(' + ' OR '.join(school_terms) + ')')
                 else:
                     clauses.append(f'LOWER(CAST("{pdd_col}" AS VARCHAR)) LIKE \'%{val_match}%\'')
                 tags.append(f'Pendidikan: {tag_name}')
@@ -938,7 +950,7 @@ def parse_semantic_nlq(search_str, existing_cols, table_ref):
         'bansos', 'bantuan', 'sosial', 'penerima', 'pkh', 'bpnt', 'blt', 'pbi', 'kis',
         'non', 'bukan', 'sudah', 'belum', 'tidak', 'masih', 'sedang',
         # Pertanyaan, percakapan & kata pengisi informal
-        'masih', 'gak', 'nggak', 'ngga', 'gk', 'tampil', 'muncul', 'keluar', 'udah', 'udh', 'blm',
+        'masih', 'lagi', 'gak', 'nggak', 'ngga', 'gk', 'tampil', 'muncul', 'keluar', 'udah', 'udh', 'blm',
         'benar', 'bener', 'betul', 'salah', 'gini', 'gitu', 'begini', 'begitu', 'kenapa', 'mengapa',
         'kok', 'dong', 'sih', 'tuh', 'nih', 'lah', 'kah', 'pun', 'coba', 'cek', 'periksa',
         'bisa', 'bisaan', 'gimana', 'bagaimana', 'apa', 'apakah', 'siapa', 'siapakah', 'kapan', 'mana'
@@ -946,10 +958,16 @@ def parse_semantic_nlq(search_str, existing_cols, table_ref):
     tokens = [w.strip() for w in re.split(r'[^a-zA-Z0-9]+', cleaned_for_residuals) if w.strip()]
     residual_words = [w for w in tokens if len(w) >= 3 and w not in domain_stop_words]
 
-    if residual_words and not found_wilayah:
-        target_cols_for_residual = find_all_cols(['nama', 'nama_lengkap', 'kecamatan', 'kabupaten_kota', 'desa_kelurahan', 'alamat'])
-        if not target_cols_for_residual:
-            target_cols_for_residual = list(col_map.values())[:5]
+    if residual_words:
+        # Cari setiap istilah di seluruh kolom dataset, bukan hanya kolom yang
+        # sudah dikenal parser. Ini mencakup variabel hasil mapping maupun yang
+        # belum dipetakan, termasuk kolom wilayah dengan nama/urutan berbeda.
+        # Lewati kolom teknis internal yang bukan isi data untuk dicari user.
+        internal_cols = {'id', 'created_at', 'updated_at'}
+        target_cols_for_residual = list(dict.fromkeys(
+            c_orig for c_low, c_orig in col_map.items()
+            if c_low not in internal_cols
+        ))
         res_terms = []
         for rw in residual_words:
             rw_clean = rw.replace("'", "''")
@@ -2053,6 +2071,7 @@ def run_duckdb_query():
             export_file = os.path.join(os.path.dirname(db_path), 'search_export.csv')
         
         limit_rows = int(params.get('limit', 100000))
+        limit_sql = f' LIMIT {limit_rows}' if limit_rows > 0 else ''
         cols_list = list(existing_cols.values())
         select_cols = ", ".join([f'"{c}"' for c in cols_list])
         
@@ -2124,7 +2143,7 @@ def run_duckdb_query():
             is_xlsx = export_file.lower().endswith(('.xlsx', '.xls'))
             temp_csv = (export_file + '.tmp.csv') if is_xlsx else export_file
             temp_csv_clean = temp_csv.replace('\\', '/')
-            con.execute(f"COPY (SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause} LIMIT {limit_rows}) TO '{temp_csv_clean}' (HEADER, DELIMITER ',');")
+            con.execute(f"COPY (SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause}{limit_sql}) TO '{temp_csv_clean}' (HEADER, DELIMITER ',');")
             
             if is_xlsx:
                 import openpyxl, csv
@@ -2142,7 +2161,8 @@ def run_duckdb_query():
                     pass
 
             exported_count = con.execute(f"SELECT COUNT(*) FROM {table_ref}{where_sql};").fetchone()[0]
-            exported_count = min(exported_count, limit_rows)
+            if limit_rows > 0:
+                exported_count = min(exported_count, limit_rows)
             print(f"[DUCKDB_EXPORT_RESULT] {json.dumps({'export_path': export_file, 'rows': exported_count})}", flush=True)
         except Exception as e:
             print(f"[DUCKDB_ERROR] Export search CSV failed: {e}", flush=True)

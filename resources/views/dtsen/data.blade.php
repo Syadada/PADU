@@ -3,7 +3,7 @@
 @section('content')
 <script>
     window.PADU_ALL_COL_KEYS = @json(array_keys($activeColumnsMap));
-    window.PADU_FOCUS_COLS = @json($aggregateInsight['focus_columns'] ?? []);
+    window.PADU_FOCUS_COLS = @json($focusColumns ?? ($aggregateInsight['focus_columns'] ?? []));
 </script>
 <div class="space-y-6" x-data="dtsenDataPageApp(window.PADU_ALL_COL_KEYS, window.PADU_FOCUS_COLS)">
     
