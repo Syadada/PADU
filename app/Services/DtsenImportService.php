@@ -312,6 +312,7 @@ class DtsenImportService
         }
         $totalRows = (int)str_replace(['.', ','], '', $matches[1]);
         \App\Services\MetadataTranslatorService::clearCache();
+        BastMetadataQualityService::finalizeImportedMetadata();
 
         return [
             'total_rows' => $totalRows,

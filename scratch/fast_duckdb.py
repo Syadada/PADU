@@ -4,6 +4,9 @@ import json
 import base64
 import duckdb
 import re
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from missing_values import data_columns, column_positions, prepare_quality_view, quality_summaries, page_findings
+from metadata_checks import active_variables, compile_checks
 
 # Muat Kamus Sinonim Semantik Dinamis dari Engine Pelatihan Metadata
 DYNAMIC_SYNONYMS_MAP = {}
@@ -15,6 +18,54 @@ try:
             DYNAMIC_SYNONYMS_MAP = _syn_data.get('synonyms', {})
 except Exception:
     pass
+
+def load_catalog_synonyms():
+    """Include active uploaded codebooks without changing the legacy registry."""
+    root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        'storage', 'app', 'bast_metadata')
+    catalog_path = os.path.join(root, 'catalog.json')
+    if not os.path.isfile(catalog_path):
+        return
+    try:
+        with open(catalog_path, encoding='utf-8') as f:
+            catalog = json.load(f)
+        if not catalog.get('legacy_dtsen', {}).get('active'):
+            DYNAMIC_SYNONYMS_MAP.clear()
+        for catalog_id, item in catalog.items():
+            if not item.get('active'):
+                continue
+            filename = ('active_rules.json' if catalog_id == 'legacy_dtsen' else
+                        'podes_2021_dictionary.json' if catalog_id == 'legacy_podes' else
+                        os.path.join('versions', catalog_id + '.json'))
+            path = os.path.join(root, filename)
+            if not os.path.isfile(path):
+                continue
+            with open(path, encoding='utf-8') as f:
+                rules = json.load(f)
+            variables = (v for ds in rules.get('datasets', {}).values()
+                         for v in ds.get('variables', []))
+            if 'datasets' not in rules:
+                variables = iter(rules.get('variables', {}).values())
+            for variable in variables:
+                key = str(variable.get('key') or variable.get('code') or '').strip().lower()
+                if not key:
+                    continue
+                label = str(variable.get('label') or '').strip()
+                aliases = [key]
+                if label.lower() not in ('variabel belum dipetakan', 'belum dipetakan', key):
+                    aliases.append(label)
+                aliases.extend(variable.get('raw_aliases') or [])
+                aliases.extend(variable.get('aliases') or [])
+                mapped = DYNAMIC_SYNONYMS_MAP.setdefault(key, [])
+                for alias in aliases:
+                    phrase = str(alias or '').strip().lower()
+                    if phrase and phrase not in mapped:
+                        mapped.append(phrase)
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+
+
+load_catalog_synonyms()
 
 def resolve_target_column(key, ex_cols):
     k = str(key).strip().lower()
@@ -30,12 +81,6 @@ def resolve_target_column(key, ex_cols):
             if target_col in ex_cols:
                 if k == target_col or k_clean == target_col or k in syn_list or k_clean in syn_list:
                     return ex_cols[target_col]
-        # Cek jika ada token kata unik yang cocok dengan sinonim
-        for w in k.split():
-            if len(w) >= 3 and w not in ('dan', 'atau', 'per', 'yang', 'dari', 'pada'):
-                for target_col, syn_list in DYNAMIC_SYNONYMS_MAP.items():
-                    if target_col in ex_cols and w in syn_list:
-                        return ex_cols[target_col]
 
     syns = {
         'gaji': 'gaji_bulanan', 'pendapatan': 'gaji_bulanan', 'income': 'gaji_bulanan', 'salary': 'gaji_bulanan', 'penghasilan': 'gaji_bulanan', 'upah': 'gaji_bulanan', 'omzet': 'omzet_usaha_utama',
@@ -1216,7 +1261,7 @@ def parse_aggregate_insight(search_str, existing_cols, con, table_ref):
     except Exception:
         return None
 
-def build_where_clause(con, table_ref, params):
+def build_where_clause(con, table_ref, params, metadata_checks=()):
     try:
         cols_info = con.execute(f"DESCRIBE {table_ref};").fetchall()
         existing_cols = {r[0].lower(): r[0] for r in cols_info}
@@ -1225,6 +1270,16 @@ def build_where_clause(con, table_ref, params):
 
     where_clauses = []
     nlq_info = {"is_nlq": False, "tags": [], "explanation": ""}
+    missing_col = (params.get('filters') or {}).get('missing_column')
+    if missing_col and str(missing_col).lower() in existing_cols:
+        from missing_values import missing_sql
+        where_clauses.append(missing_sql(existing_cols[str(missing_col).lower()]))
+    qc_col = (params.get('filters') or {}).get('qc_column')
+    if qc_col:
+        for check in metadata_checks:
+            if check["column"].lower() == str(qc_col).lower():
+                where_clauses.append(check["condition"])
+                break
 
     # 1. Search filter & Search By
     search = clean_str(params.get('search'))
@@ -1422,7 +1477,7 @@ def build_where_clause(con, table_ref, params):
                 where_clauses.append(f'LOWER(CAST("{target_custom}" AS VARCHAR)) LIKE \'%{c_clean}%\'')
 
         excluded_param_keys = (
-            'page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'quality_status', '_token', 
+            'page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'quality_status', '_token', 'missing_column', 'qc_column',
             'salary_filter_col', 'salary_filter_val', 'custom_filter_col', 'custom_filter_val',
             'order_by', 'sort_by', 'salary_sort', 'per_page', 'limit', 'salary_limit',
             'salary_metric_var', 'salary_group_col', 'salary_search', 'export'
@@ -1605,7 +1660,22 @@ def run_duckdb_query():
         print(f"[DUCKDB_EMPTY] Dataset duckdb file missing", flush=True)
         sys.exit(0)
 
-    where_sql, existing_cols, nlq_info = build_where_clause(con, table_ref, params)
+    missing_columns = []
+    positions = {}
+    metadata_checks = []
+    coverage = None
+    metadata_error = None
+    if mode in ('page_data', 'export_search_csv', 'kpi_metrics', 'salary_breakdown', 'preview'):
+        missing_columns = data_columns(con)
+        positions = column_positions(con)
+        try:
+            metadata_checks, coverage = compile_checks(con, missing_columns, active_variables(), positions)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            metadata_error = str(exc)
+        table_ref = prepare_quality_view(con, missing_columns, metadata_checks,
+                                         preserve_metadata=bool(metadata_error), include_issues=mode == 'export_search_csv',
+                                         positions=positions)
+    where_sql, existing_cols, nlq_info = build_where_clause(con, table_ref, params, metadata_checks)
 
     if mode == 'total_system_rows':
         try:
@@ -1697,6 +1767,7 @@ def run_duckdb_query():
                 order_clause = "id DESC"
 
             rows = con.execute(f"SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause} LIMIT {per_page} OFFSET {offset};").fetchall()
+            findings_by_id = page_findings(con, [r[cols_list.index('id')] for r in rows], missing_columns, metadata_checks, positions)
 
             items = []
             for r in rows:
@@ -1709,6 +1780,7 @@ def run_duckdb_query():
                         row_dict[col_name] = None
                     else:
                         row_dict[col_name] = str(val)
+                row_dict["quality_issues"] = (row_dict.get("quality_issues") or []) + findings_by_id.get(r[cols_list.index('id')], [])
                 items.append(row_dict)
 
             # 4. Filtered summary stats
@@ -1736,12 +1808,14 @@ def run_duckdb_query():
 
             # 5. Top 6 issue records for audit sidebar
             issue_rows = con.execute(f"SELECT {select_cols} FROM {table_ref} WHERE quality_status = 'Critical' ORDER BY id DESC LIMIT 6;").fetchall()
+            critical_findings = page_findings(con, [r[cols_list.index('id')] for r in issue_rows], missing_columns, metadata_checks, positions)
             issue_items = []
             for r in issue_rows:
                 row_dict = {}
                 for idx, col_name in enumerate(cols_list):
                     val = r[idx]
                     row_dict[col_name] = val if isinstance(val, (list, dict)) else (str(val) if val is not None else None)
+                row_dict["quality_issues"] = (row_dict.get("quality_issues") or []) + critical_findings.get(r[cols_list.index('id')], [])
                 issue_items.append(row_dict)
 
             result = {
@@ -1755,6 +1829,12 @@ def run_duckdb_query():
                 "db_columns": cols_list,
                 "nlq_info": nlq_info,
                 "aggregate_insight": nlq_info.get("aggregate_insight", None)
+            }
+            missing, findings = quality_summaries(con, table_ref, missing_columns, metadata_checks, where_sql, positions)
+            result["missing_values"] = missing
+            result["metadata_qc"] = {
+                "coverage": coverage, "error": metadata_error,
+                "findings": findings,
             }
 
             print(f"[DUCKDB_PAGE_RESULT] {json.dumps(result)}", flush=True)
@@ -1924,6 +2004,8 @@ def run_duckdb_query():
                 for idx, col_name in enumerate(cols_list):
                     val = r[idx]
                     row_dict[col_name] = val if isinstance(val, (list, dict)) else (str(val) if val is not None else None)
+                findings = page_findings(con, [record_id], missing_columns, metadata_checks, positions)
+                row_dict["quality_issues"] = (row_dict.get("quality_issues") or []) + findings.get(record_id, [])
                 print(f"[DUCKDB_PREVIEW_RESULT] {json.dumps({'item': row_dict})}", flush=True)
             else:
                 print(f"[DUCKDB_PREVIEW_RESULT] {json.dumps({'item': None})}", flush=True)

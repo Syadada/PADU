@@ -14,7 +14,7 @@
                     <i class="fi fi-rr-document"></i> BAST DTSEN Versi 3/2026
                 </span>
                 <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md bg-emerald-500/15 text-emerald-800 border border-emerald-400/30">
-                    <i class="fi fi-rr-bolt text-blue-400"></i> 100 Standar Variabel Terverifikasi
+                    <i class="fi fi-rr-bolt text-blue-400"></i> {{ $versionInfo['total_variables'] }} Variabel Aktif
                 </span>
             </div>
             <h1 class="text-2xl font-black text-slate-900 mt-2 flex items-center gap-2">
@@ -26,6 +26,10 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <form action="{{ route('admin.metadata.check-active') }}" method="POST">
+                @csrf
+                <button type="submit" class="px-4 py-3 rounded-xl border border-slate-300 font-bold text-sm">Periksa QC Metadata Aktif</button>
+            </form>
             <form action="{{ route('admin.metadata.scan-active') }}" method="POST" onsubmit="return confirm('Pindai database dataset aktif dan pelajari otomatis variabel baru yang belum terdaftar?');">
                 @csrf
                 <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs border border-teal-200 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer">
@@ -169,8 +173,8 @@
             @csrf
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label class="text-xs font-bold">Nama kamus untuk katalog<input name="catalog_name" class="mt-1 w-full rounded-lg border-slate-300" placeholder="DTSEN BAST Versi 3"></label>
-                <label class="text-xs font-bold">Kategori sumber<input name="catalog_category" class="mt-1 w-full rounded-lg border-slate-300" placeholder="DTSEN / PODES"></label>
+                <label class="text-xs font-bold">Nama kamus untuk katalog<input name="catalog_name" class="mt-1 w-full rounded-lg border-slate-300" placeholder="Kosong = nama file"></label>
+                <label class="text-xs font-bold">Kategori sumber<input name="catalog_category" class="mt-1 w-full rounded-lg border-slate-300" placeholder="Kosong = nama file"></label>
                 <label class="text-xs font-bold">Tahun metadata<input name="catalog_year" class="mt-1 w-full rounded-lg border-slate-300" placeholder="2026"></label>
                 <!-- File Input -->
                 <div class="space-y-1.5">
@@ -192,7 +196,7 @@
                     <input type="text" id="metadata_version_note" name="version_note" aria-label="Catatan Label Versi" placeholder="Contoh: Versi 3.1 Revisi Kemensos Oktober 2026"
                            class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500 font-medium">
                     <p class="text-[11px] text-slate-500">
-                        Jika dikosongkan, versi akan diekstrak otomatis dari judul dokumen di lembar Excel Rekap.
+                        Jika dikosongkan, label versi memakai nama kamus atau nama file yang diunggah.
                     </p>
                 </div>
             </div>

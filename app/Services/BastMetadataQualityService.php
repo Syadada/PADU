@@ -16,38 +16,7 @@ class BastMetadataQualityService
      */
     public static function getActiveRules(): array
     {
-        $storagePath = storage_path('app/' . self::$rulesFilePath);
-        
-        if (file_exists($storagePath)) {
-            $content = file_get_contents($storagePath);
-            $json = json_decode($content, true);
-            if (is_array($json) && !empty($json['datasets'])) {
-                return $json;
-            }
-        }
-
-        // Jika belum ada JSON, coba generate otomatis dari file Excel bawaan
-        self::rebuildFromExcel(storage_path('app/' . self::$defaultExcelPath));
-
-        if (file_exists($storagePath)) {
-            $json = json_decode(file_get_contents($storagePath), true);
-            if (is_array($json)) {
-                return $json;
-            }
-        }
-
-        return [
-            'metadata_info' => [
-                'version' => '3/2026',
-                'title' => 'Metadata DTSEN Versi 3/2026 BPS-Bappenas',
-                'source' => 'BPS-Bappenas'
-            ],
-            'datasets' => [
-                'keluarga' => ['title' => 'Set Data Keluarga', 'variables' => []],
-                'anggota_keluarga' => ['title' => 'Set Data Anggota Keluarga', 'variables' => []]
-            ],
-            'total_variables' => 0
-        ];
+        return OfficialMetadataCatalog::mergedActiveRules();
     }
 
     /**
@@ -78,15 +47,15 @@ class BastMetadataQualityService
         }
 
         return [
-            'version' => $rules['metadata_info']['version'] ?? 'Versi 3/2026',
-            'title' => $rules['metadata_info']['title'] ?? 'Lampiran BAST Metadata DTSEN BPS-Bappenas',
-            'source' => $rules['metadata_info']['source'] ?? 'BPS-Bappenas',
-            'total_variables' => $rules['total_variables'] ?? 100,
-            'total_keluarga' => $rules['total_keluarga_vars'] ?? 52,
-            'total_anggota' => $rules['total_anggota_vars'] ?? 48,
+            'version' => $rules['metadata_info']['version'] ?? '—',
+            'title' => $rules['metadata_info']['title'] ?? 'Belum ada kamus aktif',
+            'source' => $rules['metadata_info']['source'] ?? '—',
+            'total_variables' => $rules['total_variables'] ?? 0,
+            'total_keluarga' => $rules['total_keluarga_vars'] ?? 0,
+            'total_anggota' => $rules['total_anggota_vars'] ?? 0,
             'total_extra' => $rules['total_extra_vars'] ?? $totalLearned,
             'total_auto_learned' => $totalLearned,
-            'last_trained_at' => $rules['parsed_at'] ?? $lastModified,
+            'last_trained_at' => $rules['metadata_info']['parsed_at'] ?? $rules['parsed_at'] ?? $lastModified,
             'rules_file_size' => file_exists($storagePath) ? DtsenImportService::formatBytes(filesize($storagePath)) : '0 KB',
             'excel_exists' => file_exists(storage_path('app/' . self::$defaultExcelPath))
         ];
@@ -102,29 +71,97 @@ class BastMetadataQualityService
             throw new \InvalidArgumentException('Format berkas harus berupa Excel (.xlsx, .xls), CSV (.csv), atau JSON (.json).');
         }
 
-        $dir = storage_path('app/bast_metadata');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
+        $dir = storage_path('app/bast_metadata/uploads');
+        File::ensureDirectoryExists($dir);
+        $safeName = bin2hex(random_bytes(12)) . '.' . $ext;
+        $targetPath = $file->move($dir, $safeName)->getPathname();
+        return self::trainStoredMetadata($targetPath, $safeName, $customVersionName ?: $file->getClientOriginalName());
+    }
 
-        $timestamp = date('Ymd_His');
-        $safeName = 'BAST_Metadata_' . ($customVersionName ? preg_replace('/[^a-zA-Z0-9_-]/', '_', $customVersionName) : 'Upload') . '_' . $timestamp . '.' . $ext;
+    public static function trainFromLocalFile(string $path): array
+    {
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['xlsx', 'xls', 'csv', 'json'], true) || !is_file($path)) {
+            return ['success' => false, 'message' => 'Berkas kamus tidak didukung.'];
+        }
+        $dir = storage_path('app/bast_metadata/uploads');
+        File::ensureDirectoryExists($dir);
+        $safeName = bin2hex(random_bytes(12)) . '.' . $ext;
         $targetPath = $dir . DIRECTORY_SEPARATOR . $safeName;
+        if (!File::copy($path, $targetPath)) {
+            return ['success' => false, 'message' => 'Berkas kamus gagal disalin.'];
+        }
+        return self::trainStoredMetadata($targetPath, $safeName, basename($path));
+    }
 
-        $file->move($dir, $safeName);
-
-        // Update default link juga jika berhasil
-        $result = self::rebuildFromExcel($targetPath, $customVersionName);
-        
-        if ($result['success'] && in_array($ext, ['xlsx', 'xls'])) {
-            // Perbarui file default dengan yang baru
-            copy($targetPath, storage_path('app/' . self::$defaultExcelPath));
+    private static function trainStoredMetadata(string $targetPath, string $safeName, string $title): array
+    {
+        $python = self::catalogPythonBinary();
+        if (!$python) {
+            File::delete($targetPath);
+            return ['success' => false, 'message' => 'Python belum tersedia untuk training metadata.'];
         }
 
-        return array_merge($result, [
-            'archived_file' => $safeName,
-            'file_size' => DtsenImportService::formatBytes(file_exists($targetPath) ? filesize($targetPath) : 0),
+        $process = new \Symfony\Component\Process\Process([
+            $python, base_path('scratch/train_metadata_catalog.py'), $targetPath,
+            '--title', $title,
         ]);
+        $process->setTimeout(180);
+        $process->run();
+        if (!$process->isSuccessful()) {
+            File::delete($targetPath);
+            return ['success' => false, 'message' => 'Training gagal. ' . trim($process->getErrorOutput())];
+        }
+        $rules = json_decode($process->getOutput(), true);
+        if (!is_array($rules) || empty($rules['total_variables'])) {
+            File::delete($targetPath);
+            return ['success' => false, 'message' => 'Hasil training metadata kosong atau tidak dapat dibaca.'];
+        }
+        return ['success' => true, 'version' => $rules['metadata_info']['version'],
+            'total_variables' => $rules['total_variables'], 'rules' => $rules, 'archived_file' => $safeName];
+    }
+
+    private static function catalogPythonBinary(): ?string
+    {
+        foreach ([getenv('PYTHON_BINARY') ?: null, base_path('.venv/Scripts/python.exe'),
+            base_path('.venv/bin/python'), base_path('python/python.exe'), base_path('php/python.exe')] as $path) {
+            if ($path && is_file($path)) return $path;
+        }
+        $finder = new \Symfony\Component\Process\ExecutableFinder();
+        return $finder->find('python3') ?: $finder->find('python');
+    }
+
+    public static function checkActiveDataset(): array
+    {
+        $database = database_path('dataset.duckdb');
+        $python = self::catalogPythonBinary();
+        if (!is_file($database) || !$python) {
+            return ['success' => false, 'message' => 'Dataset aktif atau Python belum tersedia.'];
+        }
+        $process = new \Symfony\Component\Process\Process([
+            $python, base_path('scratch/check_metadata_catalog.py'), $database,
+        ]);
+        $process->setInput(json_encode(self::getActiveRules(), JSON_THROW_ON_ERROR));
+        $process->setTimeout(180);
+        $process->run();
+        if (!$process->isSuccessful()) {
+            return ['success' => false, 'message' => 'Pemeriksaan metadata gagal. ' . trim($process->getErrorOutput())];
+        }
+        $result = json_decode($process->getOutput(), true);
+        return is_array($result) ? ['success' => true] + $result :
+            ['success' => false, 'message' => 'Hasil pemeriksaan metadata tidak dapat dibaca.'];
+    }
+
+    public static function finalizeImportedMetadata(): void
+    {
+        try {
+            $scan = self::scanAndLearnFromActiveDataset();
+            if (empty($scan['success'])) \Illuminate\Support\Facades\Log::warning('Pemindaian metadata setelah impor gagal.', $scan);
+            $check = self::checkActiveDataset();
+            if (empty($check['success'])) \Illuminate\Support\Facades\Log::warning('Pemeriksaan metadata setelah impor gagal.', $check);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Pemrosesan metadata setelah impor gagal.', ['error' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -140,8 +177,8 @@ class BastMetadataQualityService
             ];
         }
 
-        $pyScript = base_path('scratch/metadata_trainer.py');
-        $pyBin = self::getPythonBinary();
+        $pyScript = base_path('scratch/scan_metadata_catalog.py');
+        $pyBin = self::catalogPythonBinary();
 
         if (!$pyBin) {
             return [
@@ -150,21 +187,36 @@ class BastMetadataQualityService
             ];
         }
 
-        $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " --scan-duckdb " . escapeshellarg($duckFile) . " 2>&1";
-        $output = shell_exec($cmd);
-
-        $rulesFile = storage_path('app/' . self::$rulesFilePath);
-        $totalVars = 0;
-        if (file_exists($rulesFile)) {
-            $data = json_decode(file_get_contents($rulesFile), true);
-            $totalVars = $data['total_variables'] ?? 0;
+        $known = [];
+        foreach (self::getActiveRules()['datasets'] as $dataset) {
+            foreach ($dataset['variables'] ?? [] as $variable) {
+                foreach (array_merge([$variable['key'] ?? ''], $variable['raw_aliases'] ?? []) as $key) {
+                    $known[] = strtolower(trim((string)$key));
+                }
+            }
+        }
+        $process = new \Symfony\Component\Process\Process([$pyBin, $pyScript, $duckFile]);
+        $process->setInput(json_encode(array_values(array_unique($known))));
+        $process->setTimeout(180);
+        $process->run();
+        if (!$process->isSuccessful()) {
+            return ['success' => false, 'message' => 'Pemindaian gagal. ' . trim($process->getErrorOutput())];
+        }
+        $rules = json_decode($process->getOutput(), true);
+        if (!is_array($rules) || !isset($rules['total_variables'])) {
+            return ['success' => false, 'message' => 'Hasil pemindaian tidak dapat dibaca.'];
+        }
+        $totalVars = (int)$rules['total_variables'];
+        if ($totalVars > 0) {
+            OfficialMetadataCatalog::archive('Hasil pindai ' . date('Y-m-d H:i:s'), 'Pindai dataset', date('Y'), 'dataset.duckdb', $rules);
+            \App\Services\MetadataTranslatorService::clearCache();
         }
 
         return [
             'success' => true,
-            'message' => 'Berhasil memindai dataset aktif dan mendaftarkan variabel baru.',
+            'message' => 'Pemindaian selesai. Label hasil inferensi perlu dikonfirmasi pengguna.',
             'total_variables' => $totalVars,
-            'output' => $output
+            'output' => ''
         ];
     }
 
@@ -228,11 +280,13 @@ class BastMetadataQualityService
         $issues = [];
         $status = 'Valid';
 
-        // Index kamus variabel dari kedua sheet
+        // Index seluruh kamus aktif, termasuk metadata di luar keluarga.
         $varDict = [];
-        foreach (['anggota_keluarga', 'keluarga'] as $dsKey) {
-            foreach ($rules['datasets'][$dsKey]['variables'] ?? [] as $v) {
-                $varDict[strtolower($v['key'])] = $v;
+        foreach ($rules['datasets'] ?? [] as $dataset) {
+            foreach ($dataset['variables'] ?? [] as $v) {
+                foreach (array_merge([$v['key'] ?? ''], $v['raw_aliases'] ?? []) as $key) {
+                    if ($key !== '') $varDict[strtolower(trim($key))] = $v;
+                }
             }
         }
 
@@ -243,7 +297,12 @@ class BastMetadataQualityService
             $cleanRow[$lowerKey] = is_string($val) ? trim($val) : $val;
         }
 
+        $hasPersonIdentity = (bool) array_intersect(array_keys($cleanRow), [
+            'nomor_induk_kependudukan', 'nik', 'nomor_kartu_keluarga', 'no_kk', 'kk'
+        ]);
+        if ($hasPersonIdentity) {
         // 1. EVALUASI NIK (Nomor Induk Kependudukan)
+        if (array_intersect(array_keys($cleanRow), ['nomor_induk_kependudukan', 'nik'])) {
         $nikVal = $cleanRow['nomor_induk_kependudukan'] ?? ($cleanRow['nik'] ?? null);
         if ($nikVal === null || $nikVal === '') {
             $status = 'Critical';
@@ -257,6 +316,7 @@ class BastMetadataQualityService
                 $status = 'Critical';
                 $issues[] = "[CRITICAL] NIK '{$nikVal}' tidak valid. Harus persis 16 digit angka murni.";
             }
+        }
         }
 
         // 2. EVALUASI NOMOR KARTU KELUARGA (KK)
@@ -273,6 +333,7 @@ class BastMetadataQualityService
         }
 
         // 3. EVALUASI NAMA LENGKAP
+        if (array_intersect(array_keys($cleanRow), ['nama', 'nama_lengkap'])) {
         $namaVal = $cleanRow['nama'] ?? ($cleanRow['nama_lengkap'] ?? null);
         if ($namaVal === null || $namaVal === '') {
             $status = 'Critical';
@@ -286,6 +347,9 @@ class BastMetadataQualityService
                 $status = 'Critical';
                 $issues[] = "[CRITICAL] Nama '{$namaVal}' tidak valid (mengandung karakter simbol khusus).";
             }
+        }
+        }
+
         }
 
         // 4. EVALUASI DESIL KESEJAHTERAAN
@@ -309,31 +373,50 @@ class BastMetadataQualityService
 
         // 6. EVALUASI KODE KATEGORIKAL BERDASARKAN KAMUS BAST TERLATIH
         foreach ($cleanRow as $col => $val) {
-            if ($val === null || $val === '') continue;
+            if ($val === null || $val === '') {
+                if (!empty($varDict[$col]['rules']['required'])) {
+                    if ($status === 'Valid') $status = 'Warning';
+                    $issues[] = "[WARNING] Variabel '{$varDict[$col]['label']}' wajib diisi.";
+                }
+                continue;
+            }
             if (isset($varDict[$col])) {
                 $metaVar = $varDict[$col];
-                $allowedCodes = $metaVar['rules']['allowed_codes'] ?? [];
+                $rule = $metaVar['rules'] ?? [];
+                $value = (string) $val;
+                $length = function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
+                $invalid = null;
+                if (isset($rule['max_length']) && $length > (int)$rule['max_length']) {
+                    $invalid = 'melebihi panjang maksimum';
+                } elseif (isset($rule['exact_length']) && $length !== (int)$rule['exact_length']) {
+                    $invalid = 'panjang tidak sesuai';
+                } elseif (isset($rule['range'][0], $rule['range'][1]) &&
+                    (!is_numeric($value) || $value < $rule['range'][0] || $value > $rule['range'][1])) {
+                    $invalid = 'di luar rentang';
+                } elseif (!empty($rule['regex']) && @preg_match('/' . str_replace('/', '\/', $rule['regex']) . '/u', $value) === 0) {
+                    $invalid = 'format tidak sesuai';
+                } elseif (preg_match('/^(int|integer|bigint|smallint)\b/i', $rule['datatype'] ?? $metaVar['datatype'] ?? '') &&
+                    !preg_match('/^-?[0-9]+$/', $value)) {
+                    $invalid = 'bukan bilangan bulat';
+                }
+                if ($invalid !== null) {
+                    if ($status === 'Valid') $status = 'Warning';
+                    $issues[] = "[WARNING] Variabel '{$metaVar['label']}' {$invalid}.";
+                }
+                $allowedCodes = $rule['allowed_codes'] ?? [];
                 
                 if (!empty($allowedCodes)) {
                     $validCodes = array_column($allowedCodes, 'code');
                     $validLabels = array_map('strtolower', array_column($allowedCodes, 'label'));
                     $strVal = strtolower((string)$val);
                     
-                    $matched = in_array((string)$val, $validCodes) || in_array($strVal, $validLabels);
-                    if (!$matched) {
-                        // Cek substring label (misal 'pria' vs 'laki-laki')
-                        foreach ($validLabels as $vLbl) {
-                            if (str_contains($strVal, $vLbl) || str_contains($vLbl, $strVal)) {
-                                $matched = true;
-                                break;
-                            }
-                        }
-                    }
+                    $matched = in_array((string)$val, array_map('strval', $validCodes), true)
+                        || in_array($strVal, $validLabels, true);
 
                     if (!$matched) {
                         if ($status === 'Valid') $status = 'Warning';
                         $sampleCodes = implode(', ', array_slice(array_column($allowedCodes, 'label'), 0, 4));
-                        $issues[] = "[WARNING] Nilai variabel '{$metaVar['label']}' ('{$val}') tidak sesuai pilihan standar BAST DTSEN ({$sampleCodes}).";
+                        $issues[] = "[WARNING] Nilai variabel '{$metaVar['label']}' ('{$val}') tidak sesuai pilihan kamus aktif ({$sampleCodes}).";
                     }
                 }
             }

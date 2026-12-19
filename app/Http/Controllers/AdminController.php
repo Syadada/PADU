@@ -524,6 +524,12 @@ class AdminController extends Controller
                     $label = 'Variabel belum dipetakan';
                 }
                 $variable['label'] = $label . ' (' . strtoupper($key) . ')';
+                $variable['code_list'] = [];
+                foreach ($variable['rules']['allowed_codes'] ?? [] as $option) {
+                    if (isset($option['code'], $option['label'])) {
+                        $variable['code_list'][(string)$option['code']] = (string)$option['label'];
+                    }
+                }
             }
             unset($variable);
             return $variables;
@@ -587,7 +593,10 @@ class AdminController extends Controller
         try {
             $user = Auth::user();
             $file = $request->file('metadata_file');
-            $customVersion = $request->input('version_note');
+            $originalName = $file->getClientOriginalName();
+            $catalogName = trim((string) $request->input('catalog_name')) ?: $originalName;
+            $category = trim((string) $request->input('catalog_category')) ?: $originalName;
+            $customVersion = trim((string) $request->input('version_note')) ?: $catalogName;
 
             $result = BastMetadataQualityService::trainFromUploadedExcel($file, $customVersion);
 
@@ -595,16 +604,20 @@ class AdminController extends Controller
                 return back()->with('error', $result['message']);
             }
 
-            \App\Services\OfficialMetadataCatalog::archive(trim((string)$request->input('catalog_name')) ?: ($customVersion ?: $result['version']), trim((string)$request->input('catalog_category')) ?: 'DTSEN', trim((string)$request->input('catalog_year')) ?: date('Y'), $file->getClientOriginalName());
+            \App\Services\OfficialMetadataCatalog::archive($catalogName, $category, trim((string)$request->input('catalog_year')) ?: date('Y'), $originalName, $result['rules'], $result['archived_file']);
             \App\Services\MetadataTranslatorService::clearCache();
 
             AuditLogger::log(
                 'METADATA_RULES_TRAINED',
-                "Super Admin '{$user->name}' berhasil melatih dan memperbarui aturan BAST DTSEN ({$result['version']}). Total: {$result['total_variables']} variabel.",
+                "Super Admin '{$user->name}' berhasil melatih metadata {$catalogName}. Total: {$result['total_variables']} variabel.",
                 'SUCCESS'
             );
 
-            return redirect()->route('admin.metadata')->with('success', "Aturan Kualitas BAST DTSEN Berhasil Diperbarui! Versi: {$result['version']} ({$result['total_variables']} Variabel Terlatih).");
+            $message = "Metadata {$catalogName} berhasil dilatih dan diaktifkan ({$result['total_variables']} variabel).";
+            if (!empty($result['rules']['training_warnings'])) {
+                $message .= ' Perlu diperiksa. ' . implode(' ', $result['rules']['training_warnings']);
+            }
+            return redirect()->route('admin.metadata')->with('success', $message);
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal memproses berkas metadata: ' . $e->getMessage());
         }
@@ -628,6 +641,17 @@ class AdminController extends Controller
     /**
      * Pindai & Pelajari Otomatis Variabel Baru dari Dataset Aktif (DuckDB)
      */
+    public function checkMetadataDataset(Request $request)
+    {
+        try {
+            $result = BastMetadataQualityService::checkActiveDataset();
+            if (!$result['success']) return back()->with('error', $result['message']);
+            return back()->with('success', "Pemeriksaan selesai. {$result['checked_columns']} kolom diperiksa, {$result['rows_with_metadata_issues']} baris memiliki temuan metadata.");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Pemeriksaan metadata gagal. ' . $e->getMessage());
+        }
+    }
+
     public function scanActiveDataset(Request $request)
     {
         try {
@@ -640,11 +664,11 @@ class AdminController extends Controller
 
             AuditLogger::log(
                 'METADATA_AUTOSCAN_COMPLETED',
-                "Super Admin '{$user->name}' menjalankan auto-scan dataset aktif. Total variabel terdaftar di registry: {$result['total_variables']}.",
+                "Super Admin '{$user->name}' menjalankan auto-scan dataset aktif. Variabel baru: {$result['total_variables']}.",
                 'SUCCESS'
             );
 
-            return redirect()->route('admin.metadata')->with('success', "Pemindaian dataset aktif selesai! Registry kini memuat {$result['total_variables']} variabel terlatih.");
+            return redirect()->route('admin.metadata')->with('success', "Pemindaian selesai. Ditemukan {$result['total_variables']} variabel baru untuk ditinjau.");
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal memindai dataset aktif: ' . $e->getMessage());
         }

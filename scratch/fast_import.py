@@ -473,18 +473,7 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             except Exception:
                 pass
 
-    # Drop any ghost columns that have no real header and are entirely NULL/empty
-    active_cols_after_rename = [c[1] for c in con.execute("PRAGMA table_info('raw_stream');").fetchall()]
-    for c in active_cols_after_rename:
-        if re.match(r'^(col_\d+|column\d+)$', c, re.I):
-            non_null_cnt = con.execute(f'SELECT COUNT(*) FROM raw_stream WHERE "{c}" IS NOT NULL AND TRIM(CAST("{c}" AS VARCHAR)) != \'\';').fetchone()[0]
-            if non_null_cnt == 0:
-                try:
-                    con.execute(f'ALTER TABLE raw_stream DROP COLUMN "{c}";')
-                    if c in used_cleans:
-                        used_cleans.remove(c)
-                except Exception:
-                    pass
+    # Keep all named columns, including columns whose values are entirely empty.
 
     # 3. Create table individus with sequential id, and pre-initialize quality_issues and quality_status
     con.execute("CREATE OR REPLACE TABLE individus AS SELECT row_number() OVER () AS id, []::VARCHAR[] AS quality_issues, 'Valid'::VARCHAR AS quality_status, * FROM raw_stream;")
@@ -696,15 +685,8 @@ def run_fast_import(input_path, db_path, original_file_name=None):
         except Exception as e_swap:
             print(f"[ERROR] Atomic swap failed: {e_swap}", flush=True)
 
-    # Auto-Discovery & Pelatihan Variabel Baru (Mencegah variabel baru tidak terbaca)
-    try:
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        from metadata_trainer import profile_and_learn_columns_from_duckdb
-        trainer_res = profile_and_learn_columns_from_duckdb(duck_file, 'individus')
-        if trainer_res.get('newly_discovered_count', 0) > 0:
-            print(f"[METADATA_TRAINER] Otomatis mempelajari {trainer_res['newly_discovered_count']} variabel baru dari dataset ({len(trainer_res.get('newly_discovered_variables', []))} terdaftar).", flush=True)
-    except Exception as e_trainer:
-        print(f"[METADATA_TRAINER] Peringatan: {e_trainer}", flush=True)
+    # The Laravel import service registers new columns in a separate catalog.
+    # Never overwrite official codebooks with inferred dataset metadata.
 
     # Save persistent active dataset metadata JSON
     try:

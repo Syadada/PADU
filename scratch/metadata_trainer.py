@@ -375,7 +375,7 @@ def train_from_codebook(filepath, version_note=None):
             if 'rekap' in sname.lower():
                 r_ws = wb[sname]
                 t_val = r_ws.cell(1, 5).value or r_ws.cell(1, 1).value or r_ws.cell(2, 2).value
-                if t_val:
+                if t_val and not version_note:
                     codebook_title = str(t_val).strip()
                     v_match = re.search(r'Versi\s*([\d\.\/\w]+)', codebook_title, re.IGNORECASE)
                     if v_match:

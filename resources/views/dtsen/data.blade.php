@@ -1237,7 +1237,9 @@
                                         $errCount = count($errList);
                                         $tooltipStr = !empty($errList) ? implode(' | ', $errList) : '';
                                     @endphp
-                                    @if($row->quality_status === 'Valid' && $errCount === 0)
+                                    @if($row->quality_status === 'Warning')
+                                        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] whitespace-nowrap inline-flex w-fit items-center gap-1" title="{{ $tooltipStr }}"><i class="fi fi-rr-triangle-warning"></i> Warning ({{ $errCount }} temuan)</span>
+                                    @elseif($row->quality_status === 'Valid' && $errCount === 0)
                                         <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] whitespace-nowrap inline-flex w-fit items-center gap-1"><i class="fi fi-rr-check"></i> Valid</span>
                                     @elseif($errCount >= 3)
                                         <span class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-black text-[10px] whitespace-nowrap shadow-xs inline-flex w-fit items-center gap-1" title="{{ $tooltipStr }}"><i class="fi fi-rr-cross-circle"></i> {{ $errCount }} EROR TERDETEKSI</span>
@@ -1640,6 +1642,84 @@
                     {{ $records->links() }}
                 </div>
             </div>
+
+            @if(($totalSystemRows ?? 0) > 0)
+                <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+                    <h3 class="font-extrabold text-sm text-slate-900">Audit QC seluruh variabel</h3>
+                    @if(!empty($metadataQc['error']))
+                        <p class="text-xs text-rose-800">Kamus aktif gagal dibaca. Pemeriksaan aturan belum lengkap. {{ $metadataQc['error'] }}</p>
+                    @else
+                        <p class="text-xs text-slate-600">
+                            Semua kolom data diperiksa untuk nilai kosong.
+                            {{ count($qcCoverage['checked_columns'] ?? []) }} kolom memiliki aturan nilai aktif.
+                            {{ count($qcCoverage['without_rules'] ?? []) }} kolom belum memiliki aturan nilai.
+                            Temuan mengikuti pencarian dan filter saat ini.
+                        </p>
+                        @if(request('qc_column'))
+                            <a class="text-xs font-bold text-blue-700 underline" href="{{ route('dtsen.data', request()->except(['page', 'qc_column'])) }}#tabel-data">Hapus filter temuan QC</a>
+                        @endif
+                        @if(!empty($qcFindings))
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-80 overflow-y-auto">
+                                @foreach($qcFindings as $finding)
+                                    <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 flex items-center justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-slate-900 break-words">{{ $finding['label'] }}</div>
+                                            <div class="text-xs text-amber-800">{{ number_format($finding['count'], 0, ',', '.') }} baris tidak sesuai aturan</div>
+                                        </div>
+                                        <a class="text-xs font-bold text-amber-900 underline shrink-0" href="{{ route('dtsen.data', array_merge(request()->except(['page', 'qc_column']), ['qc_column' => $finding['column']])) }}#tabel-data">Lihat baris</a>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <p class="text-xs font-semibold text-emerald-800">Tidak ada pelanggaran aturan aktif pada hasil ini.</p>
+                        @endif
+                        @if(!empty($unruledLabels))
+                            <details class="text-xs text-slate-700">
+                                <summary class="cursor-pointer font-bold">Kolom tanpa aturan nilai ({{ count($unruledLabels) }})</summary>
+                                <div class="mt-2 max-h-60 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-1">
+                                    @foreach($unruledLabels as $label)<div>{{ $label }}</div>@endforeach
+                                </div>
+                            </details>
+                        @endif
+                        @if(!empty($qcCoverage['skipped']))
+                            <details class="text-xs text-amber-900">
+                                <summary class="cursor-pointer font-bold">Aturan yang belum dapat dijalankan ({{ count($qcCoverage['skipped']) }})</summary>
+                                @foreach($qcCoverage['skipped'] as $skip)
+                                    <div>{{ $skip['column'] }} · {{ $skip['reason'] }}</div>
+                                @endforeach
+                            </details>
+                        @endif
+                    @endif
+                </section>
+                <section class="mt-5 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h3 class="font-extrabold text-sm text-amber-950 flex items-center gap-2">
+                                <i class="fi fi-rr-triangle-warning"></i> Insight nilai kosong
+                            </h3>
+                            <p class="text-xs text-amber-900 mt-1">Pemeriksaan seluruh hasil sesuai pencarian dan filter saat ini. Nilai kosong atau hanya spasi masuk kategori kuning untuk ditinjau. Angka 0 tetap dianggap terisi.</p>
+                        </div>
+                        @if(request('missing_column'))
+                            <a class="text-xs font-bold text-amber-900 underline" href="{{ route('dtsen.data', request()->except(['page', 'missing_column'])) }}#tabel-data">Hapus filter nilai kosong</a>
+                        @endif
+                    </div>
+                    @if(empty($missingValues))
+                        <p class="text-xs font-semibold text-emerald-800">Tidak ditemukan nilai kosong pada hasil ini.</p>
+                    @else
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-80 overflow-y-auto">
+                            @foreach($missingValues as $finding)
+                                <div class="rounded-xl bg-white border border-amber-200 px-3 py-2 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-slate-900 break-words">{{ $finding['label'] }}</div>
+                                        <div class="text-xs text-amber-800">{{ number_format($finding['count'], 0, ',', '.') }} baris kosong</div>
+                                    </div>
+                                    <a class="text-xs font-bold text-amber-900 underline shrink-0" href="{{ route('dtsen.data', array_merge(request()->except(['page', 'missing_column']), ['missing_column' => $finding['column']])) }}#tabel-data">Lihat baris</a>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+            @endif
 
             @if(!empty($aggregateInsight))
                 <!-- SECTION RINGKASAN EKSEKUTIF & INSIGHT ANALITIK (HUMAN, CLEAN, DETERMINISTIK) -->

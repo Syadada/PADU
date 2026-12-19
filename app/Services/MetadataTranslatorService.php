@@ -9,6 +9,7 @@ class MetadataTranslatorService
     private static ?array $cachedDictionary = null;
     private static ?array $aliasMap = null;
     private static ?array $cachedPodesDictionary = null;
+    private static ?array $cachedActiveLabels = null;
 
     public static function clearCache(): void
     {
@@ -16,6 +17,7 @@ class MetadataTranslatorService
         self::$aliasMap = null;
         self::$cachedPodesDictionary = null;
         self::$cachedRegisteredLabels = null;
+        self::$cachedActiveLabels = null;
     }
 
     /**
@@ -64,6 +66,7 @@ class MetadataTranslatorService
                     foreach ($decoded['variables'] as $k => $v) {
                         if (!empty($v['label'])) {
                             self::$cachedRegisteredLabels[strtolower($k)] = $v['label'];
+                            self::$cachedRegisteredLabels[self::normalizeVariableKey((string)$k)] = $v['label'];
                             foreach (self::variableAliases($v) as $alias) {
                                 $aliasKey = self::normalizeVariableKey($alias);
                                 if ($aliasKey !== '') self::$cachedRegisteredLabels[$aliasKey] = $v['label'];
@@ -82,61 +85,50 @@ class MetadataTranslatorService
     public static function getVariableLabel(string $code): ?string
     {
         $clean = self::normalizeVariableKey($code);
-        foreach (self::getManuallyMappedLabels() as $key => $label) if (self::normalizeVariableKey($key) === $clean) return $label;
-
-        // Prefer an exact metadata key before aliases: malformed/combined
-        // headers can otherwise claim common aliases such as "provinsi".
-        foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
-            foreach ($catalogRules['datasets'] ?? [] as $dataset) foreach ($dataset['variables'] ?? [] as $variable) {
-                $variableKey = (string)($variable['key'] ?? $variable['code'] ?? '');
-                if (self::normalizeVariableKey($variableKey) !== $clean || empty($variable['label'])) continue;
-                if (self::isUsefulVariableLabel((string)$variable['label'], $code)) {
-                    return self::cleanVariableLabel((string)$variable['label'], $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
-                }
-            }
-        }
-        $catalogLabel = null;
-        foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
-            foreach ($catalogRules['datasets'] ?? [] as $dataset) foreach ($dataset['variables'] ?? [] as $variable) {
-                $aliasKeys = array_map([self::class, 'normalizeVariableKey'], self::variableAliases($variable));
-                if (in_array($clean, $aliasKeys, true) && !empty($variable['label']) && self::isUsefulVariableLabel((string)$variable['label'], $code)) {
-                    $label = self::cleanVariableLabel((string)$variable['label'], $code);
-                    $catalogLabel = $label . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
-                }
-            }
-        }
-        if ($catalogLabel !== null) return $catalogLabel;
-
-        $registryFile = storage_path('app/bast_metadata/variable_registry.json');
-        if (is_file($registryFile)) {
-            $registry = json_decode(file_get_contents($registryFile), true) ?: [];
-            foreach ($registry['variables'] ?? [] as $registryKey => $variable) {
-                if (!is_array($variable) || self::normalizeVariableKey((string)$registryKey) !== $clean) continue;
-                $label = (string)($variable['label'] ?? '');
-                if (self::isUsefulVariableLabel($label, $code)) {
-                    return self::cleanVariableLabel($label, $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
-                }
-            }
-        }
-        $regLabels = self::getRegisteredLabels();
-        foreach ($regLabels as $key => $label) if (self::normalizeVariableKey($key) === $clean && self::isUsefulVariableLabel((string)$label, $code)) return self::cleanVariableLabel((string)$label, $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
+        if ($clean === '') return null;
+        $labels = self::getActiveVariableLabels();
+        $raw = strtolower(trim(explode(',', $code)[0]));
+        if (isset($labels[$raw])) return $labels[$raw];
+        if (isset($labels[$clean])) return preg_replace('/\s*\([^()]*\)\s*$/', '', $labels[$clean]) . ' (' . strtoupper($raw) . ')';
 
         return self::getPodesLabel($code);
     }
 
     public static function getActiveVariableLabels(): array
     {
-        $labels = [];
+        if (self::$cachedActiveLabels !== null) return self::$cachedActiveLabels;
+        $exact = [];
+        $aliases = [];
+        $manual = [];
         foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
             foreach ($catalogRules['datasets'] ?? [] as $dataset) foreach ($dataset['variables'] ?? [] as $variable) {
-                if (empty($variable['label']) || !self::isUsefulVariableLabel((string)$variable['label'], (string)($variable['key'] ?? $variable['code'] ?? ''))) continue;
+                $key = strtolower(trim((string)($variable['key'] ?? $variable['code'] ?? '')));
+                if ($key === '' || empty($variable['label']) || !self::isUsefulVariableLabel((string)$variable['label'], (string)($variable['key'] ?? $variable['code'] ?? ''))) continue;
+                $label = self::cleanVariableLabel((string)$variable['label'], (string)($variable['key'] ?? $variable['code']));
+                $exact[$key] = $label;
+                $exact[self::normalizeVariableKey($key)] = $label;
+                if (($variable['source'] ?? '') === 'user_mapped') {
+                    $manual[$key] = $label;
+                    $manual[self::normalizeVariableKey($key)] = $label;
+                }
                 foreach (self::variableAliases($variable) as $alias) {
-                    $key = strtolower(trim($alias));
-                    if ($key !== '') $labels[$key] = self::cleanVariableLabel((string)$variable['label'], $key) . ' (' . strtoupper($key) . ')';
+                    $aliasKey = self::normalizeVariableKey($alias);
+                    if ($aliasKey !== '') {
+                        $aliases[$aliasKey] = $label;
+                        $aliases[strtolower(trim($alias))] = $label;
+                    }
                 }
             }
         }
-        return $labels;
+        $labels = array_replace($aliases, $exact);
+        foreach (self::getManuallyMappedLabels() as $key => $label) {
+            $labels[$key] = self::cleanVariableLabel($label, $key);
+            $labels[self::normalizeVariableKey($key)] = self::cleanVariableLabel($label, $key);
+        }
+        $labels = array_replace($labels, $manual);
+        foreach ($labels as $key => &$label) $label .= ' (' . strtoupper($key) . ')';
+        unset($label);
+        return self::$cachedActiveLabels = $labels;
     }
 
     public static function getManuallyMappedLabels(): array
@@ -203,10 +195,9 @@ class MetadataTranslatorService
         }
 
         $regLabels = self::getRegisteredLabels();
-        foreach ($regLabels as $key => $label) {
-            if (self::normalizeVariableKey($key) === self::normalizeVariableKey($code) && self::isUsefulVariableLabel((string)$label, $code)) {
-                return self::cleanVariableLabel((string)$label, $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
-            }
+        $label = $regLabels[$clean] ?? $regLabels[self::normalizeVariableKey($code)] ?? null;
+        if ($label !== null && self::isUsefulVariableLabel((string)$label, $code)) {
+            return self::cleanVariableLabel((string)$label, $code) . ' (' . strtoupper(trim(explode(',', $code)[0])) . ')';
         }
         return null;
     }
@@ -222,13 +213,19 @@ class MetadataTranslatorService
         }
 
         $dict = [];
+        $codeAliases = [];
 
         foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
             foreach ($catalogRules['datasets'] ?? [] as $ds) foreach ($ds['variables'] ?? [] as $v) {
                 $varKey = strtolower(trim($v['key'] ?? ''));
                 foreach ($v['rules']['allowed_codes'] ?? [] as $c) {
                     $code = trim((string)($c['code'] ?? '')); $label = trim((string)($c['label'] ?? ''));
-                    if ($varKey !== '' && $code !== '' && $label !== '') $dict[$varKey][$code] = $label;
+                    if ($varKey !== '' && $code !== '' && $label !== '') {
+                        $dict[$varKey][$code] = $label;
+                        foreach (self::variableAliases($v) as $alias) {
+                            $codeAliases[strtolower(trim($alias))][$code] = $label;
+                        }
+                    }
                 }
             }
         }
@@ -236,7 +233,7 @@ class MetadataTranslatorService
         // Backward compatibility until a versioned catalog has been initialized.
         $catalogRules = OfficialMetadataCatalog::activeRules();
         $rulesFile = storage_path('app/bast_metadata/active_rules.json');
-        if (empty($catalogRules) && file_exists($rulesFile)) {
+        if (empty($catalogRules) && !is_file(storage_path('app/bast_metadata/catalog.json')) && file_exists($rulesFile)) {
             try {
                 $rules = json_decode(file_get_contents($rulesFile), true);
                 if (is_array($rules) && !empty($rules['datasets'])) {
@@ -274,6 +271,10 @@ class MetadataTranslatorService
         }
 
         // 2. Tambahkan aturan terjemahan umum standar BPS / DTSEN / PODES jika belum ada
+        foreach ($codeAliases as $alias => $codes) {
+            if (!isset($dict[$alias])) $dict[$alias] = $codes;
+        }
+
         $builtin = [
             'jenis_kelamin' => [
                 '1' => 'Laki-laki',

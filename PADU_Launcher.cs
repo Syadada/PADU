@@ -13,12 +13,9 @@ namespace PaduLauncher
 {
     public class Program
     {
-        public static bool SkipAutomaticUpdate;
-
         [STAThread]
         public static void Main(string[] args)
         {
-            SkipAutomaticUpdate = args != null && Array.IndexOf(args, "--skip-update-once") >= 0;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
@@ -44,8 +41,6 @@ namespace PaduLauncher
         private Button btnOpenLogs;
         private Button btnClearCache;
         private Button btnStopExit;
-        private string updateNotice = "";
-        private bool updateHandoff;
 
         public MainForm()
         {
@@ -366,7 +361,7 @@ namespace PaduLauncher
                     if (trayIcon != null) trayIcon.ShowBalloonTip(1800, "PADU tetap berjalan", "Launcher dan server tetap aktif di system tray.", ToolTipIcon.Info);
                     return;
                 }
-                if (!updateHandoff) StopServer();
+                StopServer();
                 if (trayIcon != null)
                 {
                     trayIcon.Visible = false;
@@ -381,23 +376,6 @@ namespace PaduLauncher
             {
               try
               {
-                SetStartupStatus("Memeriksa update PADU", "Menghubungkan ke Git untuk memeriksa versi terbaru...", Color.FromArgb(37, 99, 235));
-                try
-                {
-                    if (!Program.SkipAutomaticUpdate && TryStartAutoUpdateHandoff()) return;
-                }
-                catch (Exception updateException)
-                {
-                    updateNotice = "update tidak dapat diperiksa; versi lokal tetap dijalankan";
-                    try
-                    {
-                        string logDir = Path.Combine(projectDir, "storage", "logs");
-                        Directory.CreateDirectory(logDir);
-                        File.AppendAllText(Path.Combine(logDir, "launcher-startup.log"), DateTime.Now.ToString("s") + " Pemeriksaan update dilewati: " + updateException.Message + Environment.NewLine);
-                    }
-                    catch {}
-                }
-
                 SetStartupStatus("Menyiapkan runtime", "Memeriksa PHP, Python, dan modul analitik...", Color.FromArgb(37, 99, 235));
                 SetStartupStatus("Memeriksa runtime Windows", "Memeriksa komponen Visual C++ yang dibutuhkan PHP dan Python...", Color.FromArgb(37, 99, 235));
                 RunPowerShellSetup("setup_vc_runtime.ps1", "");
@@ -540,7 +518,7 @@ namespace PaduLauncher
                 {
                     lblStatus.Text = "🟢 Web Server PADU Berjalan Normal";
                     lblStatus.ForeColor = Color.FromArgb(34, 197, 94); // Emerald 500
-                    lblUrl.Text = "Alamat: " + appUrl + (string.IsNullOrEmpty(updateNotice) ? "" : " | " + updateNotice);
+                    lblUrl.Text = "Alamat: " + appUrl;
                 });
 
                 OpenBrowser();
@@ -560,162 +538,6 @@ namespace PaduLauncher
 
             serverThread.IsBackground = true;
             serverThread.Start();
-        }
-
-        private bool TryStartAutoUpdateHandoff()
-        {
-            string gitDir = Path.Combine(projectDir, ".git");
-            if (!Directory.Exists(gitDir) && !File.Exists(gitDir)) return false;
-
-            int exitCode;
-            string error;
-            RunCapturedProcess("git", "rev-parse --is-inside-work-tree", 10000, out error, out exitCode);
-            if (exitCode != 0) return false;
-
-            string upstream = RunCapturedProcess("git", "rev-parse --abbrev-ref --symbolic-full-name @{u}", 10000, out error, out exitCode).Trim();
-            if (exitCode != 0 || string.IsNullOrEmpty(upstream))
-            {
-                updateNotice = "branch belum memiliki upstream Git";
-                return false;
-            }
-
-            RunCapturedProcess("git", "fetch --quiet", 45000, out error, out exitCode);
-            if (exitCode != 0)
-            {
-                updateNotice = "update belum dapat diperiksa; versi lokal tetap dijalankan";
-                return false;
-            }
-
-            string counts = RunCapturedProcess("git", "rev-list --left-right --count HEAD...@{u}", 10000, out error, out exitCode).Trim();
-            if (exitCode != 0) return false;
-            string[] countParts = counts.Split(new char[] { '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            int ahead = 0;
-            int behind = 0;
-            if (countParts.Length > 1)
-            {
-                int.TryParse(countParts[0], out ahead);
-                int.TryParse(countParts[1], out behind);
-            }
-            if (ahead > 0 && behind > 0)
-            {
-                updateNotice = "branch lokal berbeda dari GitHub; sinkronisasi otomatis dilewati";
-                return false;
-            }
-            if (behind < 1)
-            {
-                updateNotice = "versi Git sudah terbaru";
-                return false;
-            }
-
-            string localChanges = RunCapturedProcess("git", "status --porcelain --untracked-files=normal", 10000, out error, out exitCode);
-            if (exitCode != 0 || !CanPreserveLocalChanges(localChanges))
-            {
-                updateNotice = "update tersedia, tetapi ditunda agar perubahan lokal tidak tertimpa";
-                return false;
-            }
-
-            string updater = Path.Combine(projectDir, "padu-update-windows.ps1");
-            if (!File.Exists(updater))
-            {
-                updateNotice = "update tersedia; launcher updater belum tersedia";
-                return false;
-            }
-
-            string powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell\\v1.0\\powershell.exe");
-            if (!File.Exists(powershell)) powershell = "powershell.exe";
-            string launcherPath = Process.GetCurrentProcess().MainModule.FileName;
-            string arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + updater + "\" -ProjectDir \"" + projectDir + "\" -LauncherPath \"" + launcherPath + "\" -ParentPid " + Process.GetCurrentProcess().Id;
-
-            try
-            {
-                ProcessStartInfo psi = new ProcessStartInfo(powershell, arguments);
-                psi.WorkingDirectory = projectDir;
-                psi.CreateNoWindow = true;
-                psi.UseShellExecute = false;
-                psi.WindowStyle = ProcessWindowStyle.Hidden;
-                Process.Start(psi);
-                updateHandoff = true;
-                allowLauncherExit = true;
-                BeginInvoke((MethodInvoker)delegate { Close(); });
-                return true;
-            }
-            catch (Exception ex)
-            {
-                updateNotice = "update tersedia, tetapi launcher gagal memulai proses update";
-                try
-                {
-                    string logDir = Path.Combine(projectDir, "storage", "logs");
-                    Directory.CreateDirectory(logDir);
-                    File.AppendAllText(Path.Combine(logDir, "launcher-startup.log"), DateTime.Now.ToString("s") + " Gagal memulai updater: " + ex.Message + Environment.NewLine);
-                }
-                catch {}
-                return false;
-            }
-        }
-
-        private bool CanPreserveLocalChanges(string statusOutput)
-        {
-            if (string.IsNullOrWhiteSpace(statusOutput)) return true;
-            string[] protectedPaths = new string[] {
-                "database/accounts_vault.json",
-                "database/device_lock.json",
-                "database/dataset_hashes.json",
-                "storage/app/bast_metadata/active_rules.json",
-                "storage/app/bast_metadata/learned_variables_log.json",
-                "storage/app/bast_metadata/semantic_synonyms.json",
-                "storage/app/bast_metadata/variable_registry.json"
-            };
-
-            string[] lines = statusOutput.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (string line in lines)
-            {
-                if (line.Length < 4 || (line.Substring(0, 2) != " M" && line.Substring(0, 2) != " D")) return false;
-                string path = line.Substring(3).Trim().Trim('"').Replace('\\', '/');
-                bool knownLocalData = false;
-                foreach (string protectedPath in protectedPaths)
-                {
-                    if (string.Equals(path, protectedPath, StringComparison.OrdinalIgnoreCase))
-                    {
-                        knownLocalData = true;
-                        break;
-                    }
-                }
-                if (!knownLocalData) return false;
-            }
-            return true;
-        }
-
-        private string RunCapturedProcess(string executable, string arguments, int timeoutMs, out string errorOutput, out int exitCode)
-        {
-            ProcessStartInfo psi = new ProcessStartInfo(executable, arguments);
-            psi.WorkingDirectory = projectDir;
-            psi.CreateNoWindow = true;
-            psi.UseShellExecute = false;
-            psi.RedirectStandardOutput = true;
-            psi.RedirectStandardError = true;
-
-            using (Process process = new Process())
-            {
-                process.StartInfo = psi;
-                StringBuilder stdout = new StringBuilder();
-                StringBuilder stderr = new StringBuilder();
-                process.OutputDataReceived += (sender, eventArgs) => { if (eventArgs.Data != null) stdout.AppendLine(eventArgs.Data); };
-                process.ErrorDataReceived += (sender, eventArgs) => { if (eventArgs.Data != null) stderr.AppendLine(eventArgs.Data); };
-                process.Start();
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-                if (!process.WaitForExit(timeoutMs))
-                {
-                    try { process.Kill(); } catch {}
-                    exitCode = -1;
-                    errorOutput = "process timeout";
-                    return "";
-                }
-                process.WaitForExit();
-                exitCode = process.ExitCode;
-                errorOutput = stderr.ToString();
-                return stdout.ToString();
-            }
         }
 
         private void SetStartupStatus(string status, string detail, Color color)
@@ -763,18 +585,18 @@ namespace PaduLauncher
             if (string.IsNullOrEmpty(pythonBinary) || !File.Exists(pythonBinary))
                 throw new InvalidOperationException("Python belum tersedia dan instalasi otomatis gagal. Periksa koneksi internet dan izin tulis folder aplikasi.");
 
-            string importCheck = "import sys; assert sys.version_info >= (3, 8); import duckdb, openpyxl";
+            string importCheck = "import sys; assert sys.version_info >= (3, 8); import duckdb, openpyxl, xlrd";
             if (RunProcess(pythonBinary, "-c \"" + importCheck + "\"", 30000) != 0)
             {
                 SetStartupStatus("Memasang modul analitik", "Menyiapkan DuckDB dan OpenPyXL...", Color.FromArgb(37, 99, 235));
-                int installResult = RunProcess(pythonBinary, "-m pip install --disable-pip-version-check --quiet duckdb openpyxl", 600000);
+                int installResult = RunProcess(pythonBinary, "-m pip install --disable-pip-version-check --quiet duckdb openpyxl xlrd", 600000);
                 if (installResult != 0 || RunProcess(pythonBinary, "-c \"" + importCheck + "\"", 30000) != 0)
                 {
                     RunPowerShellSetup("setup_python.ps1", "-ForcePortable");
                     string portablePython = Path.Combine(projectDir, "python", "python.exe");
                     if (!File.Exists(portablePython) || RunProcess(portablePython, "-c \"" + importCheck + "\"", 30000) != 0)
                     {
-                        RunProcess(portablePython, "-m pip install --disable-pip-version-check --quiet duckdb openpyxl", 600000);
+                        RunProcess(portablePython, "-m pip install --disable-pip-version-check --quiet duckdb openpyxl xlrd", 600000);
                         if (!File.Exists(portablePython) || RunProcess(portablePython, "-c \"" + importCheck + "\"", 30000) != 0)
                             throw new InvalidOperationException("Modul Python duckdb/openpyxl gagal dipasang otomatis. Periksa koneksi internet dan log launcher.");
                     }

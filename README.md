@@ -127,6 +127,14 @@ Antarmuka pengguna berbasis Enterprise Light Theme dengan 12 tab analisis terded
 
 ## 🚀 Panduan Menjalankan Sistem
 
+### Training Kamus Data Resmi
+
+Pada halaman Metadata BAST, unggah codebook XLSX, XLS, CSV, atau JSON. Kolom kode dan nama variabel digunakan untuk pemetaan. Definisi, tipe data, dan pilihan kode isian ikut dibaca jika tersedia. XLS memerlukan modul Python xlrd yang disiapkan oleh launcher.
+
+Setiap training menyimpan versi tersendiri. Pilih beberapa kamus aktif melalui kotak centang katalog. Untuk kode yang sama, entri dari katalog aktif yang disimpan paling akhir diprioritaskan. Nama katalog yang kosong menggunakan nama berkas. Kode tanpa nama yang dapat dikenali tetap perlu dipetakan pengguna.
+
+Setelah mengubah kamus, gunakan **Periksa QC Metadata Aktif** untuk memeriksa ulang dataset yang sudah diimpor. Impor baru juga menjalankan pemeriksaan metadata. Pemeriksaan menambahkan temuan pada status QC dan mempertahankan temuan lain yang sudah ada.
+
 ### macOS: Launcher lokal
 Clone repository lalu jalankan launcher:
 
@@ -140,7 +148,7 @@ chmod +x PADU.command
 Launcher memeriksa update Git pada branch aktif dan menerapkan fast-forward otomatis bila tidak ada perubahan kode lokal. Metadata training dan berkas akun/perangkat lokal dicadangkan lalu dipulihkan; tanpa koneksi, versi lokal tetap dijalankan. Launcher juga memeriksa Homebrew, PHP 8.3, Python, Composer, virtual environment, dan dependensi proyek. Ia lalu menjalankan migrasi SQLite akun dan membuka PADU di browser. Setup pertama memerlukan internet; dataset DTSEN setelah diimpor disimpan di DuckDB lokal. Terminal launcher harus tetap terbuka. Tekan **Ctrl+C** untuk menghentikan server. Jika port 8000 sedang dipakai, jalankan `PADU_PORT=8001 ./PADU.command`.
 
 ### Windows
-Gunakan `PADU.exe` yang tersedia di repository Windows atau jalankan aplikasi dengan PHP dan Python yang telah disiapkan. Launcher memeriksa update Git pada branch aktif dan menerapkan fast-forward otomatis bila tidak ada perubahan kode lokal, lalu memulai ulang dirinya. Metadata training dan berkas akun/perangkat lokal tetap dipertahankan. Kegagalan update dicatat di `storage/logs/padu-update.log` dan versi lokal tetap dibuka. `PADU_Launcher.exe` lama sudah dihapus.
+Gunakan `PADU.exe` yang tersedia di repository Windows atau jalankan aplikasi dengan PHP dan Python yang telah disiapkan. Launcher menjalankan versi lokal tanpa memeriksa atau menarik pembaruan Git. Untuk memperbarui aplikasi, tutup launcher lalu jalankan `git pull --ff-only` pada branch yang digunakan.
 
 ### Windows: setup manual
 Pastikan PHP 8.2+, Composer, dan Python 3 tersedia. Dari PowerShell pada folder repository:

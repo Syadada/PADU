@@ -12,7 +12,7 @@ $pyDir = Join-Path $baseDir "python"
 
 if (Test-Path "$pyDir\python.exe") {
     Write-Host "[OK] Portable Python sudah terpasang. Memeriksa modul..."
-    & "$pyDir\python.exe" -m pip install --disable-pip-version-check --quiet duckdb openpyxl
+    & "$pyDir\python.exe" -m pip install --disable-pip-version-check --quiet duckdb openpyxl xlrd
     if ($LASTEXITCODE -ne 0) { Write-Error "Gagal memasang modul Python wajib."; exit 1 }
     exit 0
 }
@@ -24,7 +24,7 @@ if (-not $ForcePortable) {
         if ($out -like "*Python 3*") {
             Write-Host "[OK] Python 3 terdeteksi di System PATH."
             Write-Host "[PYTHON] Memasang/memastikan modul DuckDB dan OpenPyXL..."
-            & python -m pip install --disable-pip-version-check --quiet duckdb openpyxl
+            & python -m pip install --disable-pip-version-check --quiet duckdb openpyxl xlrd
             if ($LASTEXITCODE -ne 0) { Write-Error "Gagal memasang modul Python wajib."; exit 1 }
             exit 0
         }
@@ -81,11 +81,11 @@ if ($downloaded) {
 
     try {
         Write-Host "[DUCKDB] Memasang modul akselerasi DuckDB..."
-        & "$pyDir\python.exe" -m pip install --disable-pip-version-check --quiet duckdb openpyxl
+        & "$pyDir\python.exe" -m pip install --disable-pip-version-check --quiet duckdb openpyxl xlrd
         if ($LASTEXITCODE -ne 0) { throw "pip gagal memasang duckdb/openpyxl" }
     } catch {}
 
-    & "$pyDir\python.exe" -c "import duckdb, openpyxl"
+    & "$pyDir\python.exe" -c "import duckdb, openpyxl, xlrd"
     if ($LASTEXITCODE -ne 0) { Write-Error "Modul duckdb/openpyxl belum tersedia setelah setup."; exit 1 }
     Write-Host "[SUKSES] Portable Python dan modul wajib berhasil disiapkan di: $pyDir"
 } else {

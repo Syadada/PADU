@@ -622,7 +622,7 @@ class DtsenController extends Controller
             if (is_string($issues)) {
                 $issues = json_decode($issues, true) ?: [$issues];
             }
-            $obj->quality_issues = $issues ?: [];
+            $obj->quality_issues = self::formatMissingIssues($issues ?: []);
             return $obj;
         });
 
@@ -711,7 +711,7 @@ class DtsenController extends Controller
             if (is_string($issues)) {
                 $issues = json_decode($issues, true) ?: [$issues];
             }
-            $obj->quality_issues = $issues ?: [];
+            $obj->quality_issues = self::formatMissingIssues($issues ?: []);
             return $obj;
         });
 
@@ -835,6 +835,36 @@ class DtsenController extends Controller
         $salaryFilterCol = $request->input('salary_filter_col');
         $salaryFilterVal = $request->input('salary_filter_val');
 
+        $missingValues = [];
+        foreach ($duckPageData['missing_values'] ?? [] as $finding) {
+            $key = $finding['column'];
+            $missingValues[] = [
+                'column' => $key,
+                'label' => \App\Services\MetadataTranslatorService::getVariableLabel($key)
+                    ?? ($activeColumnsMap[$key] ?? ucwords(str_replace('_', ' ', $key))),
+                'count' => (int)$finding['count'],
+            ];
+        }
+        usort($missingValues, fn($a, $b) => $b['count'] <=> $a['count']);
+        $metadataQc = $duckPageData['metadata_qc'] ?? [];
+        $qcCoverage = $metadataQc['coverage'] ?? [];
+        $unruledLabels = [];
+        foreach ($qcCoverage['without_rules'] ?? [] as $key) {
+            $unruledLabels[] = \App\Services\MetadataTranslatorService::getVariableLabel($key)
+                ?? ($activeColumnsMap[$key] ?? $key);
+        }
+        $qcFindings = [];
+        foreach ($metadataQc['findings'] ?? [] as $finding) {
+            $key = $finding['column'];
+            $qcFindings[] = [
+                'column' => $key,
+                'label' => \App\Services\MetadataTranslatorService::getVariableLabel($key)
+                    ?? ($finding['label'] ?? $key),
+                'count' => (int)$finding['count'],
+            ];
+        }
+        usort($qcFindings, fn($a, $b) => $b['count'] <=> $a['count']);
+
         $allIndividuDict = self::getOfficialIndividuVariables();
         $allKeluargaDict = self::getOfficialKeluargaVariables();
 
@@ -857,6 +887,11 @@ class DtsenController extends Controller
             'searchBy',
             'nlqInfo',
             'aggregateInsight',
+            'missingValues',
+            'metadataQc',
+            'qcCoverage',
+            'qcFindings',
+            'unruledLabels',
             'focusColumns',
             'bulkSearch',
             'bulkField',
@@ -1686,16 +1721,24 @@ class DtsenController extends Controller
         // 1. Latih Metadata Otomatis jika terdapat berkas codebook/kamus
         $trainedCount = 0;
         $pyBin = $this->getPythonBinary();
-        $trainerScript = base_path('scratch/metadata_trainer.py');
-
-        if (!empty($codebookFiles) && file_exists($trainerScript) && $pyBin) {
-            foreach ($codebookFiles as $cbPath) {
-                $cmd = "{$pyBin} " . escapeshellarg($trainerScript) . " " . escapeshellarg($cbPath) . " 2>&1";
-                @shell_exec($cmd);
+        $trainingErrors = [];
+        foreach ($codebookFiles as $cbPath) {
+            try {
+                $result = \App\Services\BastMetadataQualityService::trainFromLocalFile($cbPath);
+                if (!$result['success']) {
+                    $trainingErrors[] = basename($cbPath) . ' ' . $result['message'];
+                    continue;
+                }
+                \App\Services\OfficialMetadataCatalog::archive(
+                    basename($cbPath), basename($cbPath), date('Y'), basename($cbPath),
+                    $result['rules'], $result['archived_file']
+                );
                 $trainedCount++;
+            } catch (\Throwable $e) {
+                $trainingErrors[] = basename($cbPath) . ' ' . $e->getMessage();
             }
-            \App\Services\MetadataTranslatorService::clearCache();
         }
+        \App\Services\MetadataTranslatorService::clearCache();
 
         // 2. Tentukan berkas data utama yang akan langsung dimuat
         $primaryDataPath = null;
@@ -1714,13 +1757,6 @@ class DtsenController extends Controller
 
         $primaryName = $primaryDataPath ? basename($primaryDataPath) : null;
         $loadedRows = 0;
-
-        // Otomatis latih profil variabel baru dari berkas dataset utama sebelum diimpor
-        if ($primaryDataPath && file_exists($primaryDataPath) && $trainerScript && file_exists($trainerScript) && $pyBin) {
-            $profileCmd = "{$pyBin} -c " . escapeshellarg("import sys; sys.path.append('scratch'); from metadata_trainer import profile_and_learn_columns_from_dataset_file; profile_and_learn_columns_from_dataset_file(r'{$primaryDataPath}')") . " 2>&1";
-            @shell_exec($profileCmd);
-            \App\Services\MetadataTranslatorService::clearCache();
-        }
 
         // 3. Muat berkas utama langsung ke DuckDB jika ada data
         if ($primaryDataPath && file_exists($primaryDataPath)) {
@@ -1760,6 +1796,9 @@ class DtsenController extends Controller
         if ($trainedCount > 0) {
             $detailMsg .= " {$trainedCount} berkas kamus metadata otomatis dilatih.";
         }
+        if ($trainingErrors) {
+            $detailMsg .= ' Training gagal untuk ' . count($trainingErrors) . ' berkas. ' . implode(' ', $trainingErrors);
+        }
         if ($primaryName) {
             $detailMsg .= " Dataset '{$primaryName}' langsung dimuat ke Data Master (" . number_format($loadedRows) . " baris).";
         }
@@ -1783,40 +1822,16 @@ class DtsenController extends Controller
     public function trainActiveColumns(Request $request)
     {
         try {
-            $pyBin = $this->getPythonBinary();
-            $trainerScript = base_path('scratch/metadata_trainer.py');
-            if (!$pyBin || !file_exists($trainerScript)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Python atau script metadata_trainer.py tidak ditemukan di server.'
-                ], 500);
-            }
-
-            // Jalankan deteksi & pelatihan otomatis via DuckDB dataset aktif
-            $cmd = "{$pyBin} " . escapeshellarg($trainerScript) . " --scan-duckdb 2>&1";
-            $output = shell_exec($cmd);
-
-            // Bersihkan cache translator agar label baru langsung terbaca di sistem
-            \App\Services\MetadataTranslatorService::clearCache();
-
-            // Ambil statistik terkini
-            $statsCmd = "{$pyBin} " . escapeshellarg($trainerScript) . " --stats 2>&1";
-            $statsOut = shell_exec($statsCmd);
-            $stats = @json_decode($statsOut, true) ?? [];
-
-            self::logActivity('SUCCESS', "Melatih & mendaftarkan variabel baru dari dataset aktif ke kamus metadata.");
-
+            $result = \App\Services\BastMetadataQualityService::scanAndLearnFromActiveDataset();
+            if (!$result['success']) return response()->json($result, 422);
+            self::logActivity('SUCCESS', 'Memindai variabel dataset aktif.');
             return response()->json([
                 'success' => true,
-                'message' => 'Seluruh variabel baru berhasil dipelajari, diklasifikasikan, dan didaftarkan ke kamus metadata!',
-                'output' => $output,
-                'stats' => $stats
+                'message' => $result['message'],
+                'stats' => ['new_variables' => $result['total_variables']],
             ]);
         } catch (\Throwable $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal melatih variabel: ' . $e->getMessage()
-            ], 500);
+            return response()->json(['success' => false, 'message' => 'Gagal memindai variabel: ' . $e->getMessage()], 500);
         }
     }
 
@@ -1830,30 +1845,27 @@ class DtsenController extends Controller
         $key = strtolower(trim(preg_replace('/[^a-zA-Z0-9_]/', '_', $rawKey), '_'));
         if ($key === '') return back()->with('error', 'Kode variabel tidak valid.');
 
-        $path = storage_path('app/bast_metadata/variable_registry.json');
-        $registry = is_file($path) ? json_decode(file_get_contents($path), true) : [];
-        if (!is_array($registry)) $registry = [];
-        $registry['variables'] = is_array($registry['variables'] ?? null) ? $registry['variables'] : [];
-        $existing = is_array($registry['variables'][$key] ?? null) ? $registry['variables'][$key] : [];
-        $oldAliases = $existing['raw_aliases'] ?? [];
-        if (!is_array($oldAliases)) $oldAliases = [$oldAliases];
-        $aliases = array_values(array_unique(array_merge($oldAliases, [$rawKey, $key])));
-        $registry['variables'][$key] = array_merge($existing, [
+        $variable = [
             'key' => $key,
             'label' => trim($data['label']),
             'definition' => 'Label ditetapkan pengguna berdasarkan pemeriksaan contoh nilai dataset.',
             'category' => 'Pemetaan Manual Pengguna',
             'source' => 'user_mapped',
-            'label_locked' => true,
-            'raw_aliases' => $aliases,
-            'learned_at' => date('Y-m-d H:i:s'),
-        ]);
-        $registry['total_variables'] = count($registry['variables']);
-        $registry['last_updated'] = date('Y-m-d H:i:s');
-        if (!is_dir(dirname($path))) mkdir(dirname($path), 0755, true);
-        if (file_put_contents($path, json_encode($registry, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
-            return back()->with('error', 'Gagal menyimpan pemetaan metadata ke registry.');
+            'raw_aliases' => [$rawKey, $key],
+        ];
+        foreach (\App\Services\BastMetadataQualityService::getActiveRules()['datasets'] as $dataset) {
+            foreach ($dataset['variables'] ?? [] as $existing) {
+                if (strtolower($existing['key'] ?? '') === $key) {
+                    $variable = array_merge($existing, $variable);
+                }
+            }
         }
+        $rules = [
+            'metadata_info' => ['title' => 'Pemetaan Manual', 'version' => date('Y-m-d')],
+            'datasets' => ['variabel_tambahan' => ['variables' => [$variable]]],
+            'total_variables' => 1,
+        ];
+        \App\Services\OfficialMetadataCatalog::archive('Pemetaan ' . $key, 'Pemetaan Manual', date('Y'), $key, $rules);
         \App\Services\MetadataTranslatorService::clearCache();
         return back()->with('success', "Label '{$data['label']}' disimpan untuk variabel {$rawKey}.");
     }
@@ -1887,8 +1899,20 @@ class DtsenController extends Controller
     /**
      * Helper proses output dari Python Fast Import Engine
      */
+    private static function formatMissingIssues(array $issues): array
+    {
+        return array_map(static function ($issue) {
+            if (!is_string($issue) || !str_starts_with($issue, '[KOSONG] ')) return $issue;
+            $key = substr($issue, strlen('[KOSONG] '));
+            $label = \App\Services\MetadataTranslatorService::getVariableLabel($key)
+                ?? ucwords(str_replace('_', ' ', $key));
+            return '[KOSONG] ' . $label;
+        }, $issues);
+    }
+
     private function processImportOutput(string $output, string $fileName, int $fileSize): void
     {
+        \App\Services\BastMetadataQualityService::finalizeImportedMetadata();
         $uploadedHeaders = self::getAllOfficialVariables();
 
         if (preg_match('/\[HEADERS_JSON\]\s*(\[.*\])/', $output, $matches)) {
