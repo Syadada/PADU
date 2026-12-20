@@ -1,6 +1,23 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    @@media (hover: hover) and (pointer: fine) {
+        .data-row-action {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 120ms ease;
+        }
+        .data-table-row:hover .data-row-action,
+        .data-table-row:focus-within .data-row-action {
+            opacity: 1;
+            pointer-events: auto;
+        }
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .data-row-action { transition: none; }
+    }
+</style>
 <script>
     window.PADU_ALL_COL_KEYS = @json(array_keys($activeColumnsMap));
     window.PADU_FOCUS_COLS = @json($focusColumns ?? ($aggregateInsight['focus_columns'] ?? []));
@@ -1229,7 +1246,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-200">
                         @forelse($records as $index => $row)
-                            <tr class="hover:bg-slate-50/80 transition-colors">
+                            <tr class="data-table-row hover:bg-slate-50/80 transition-colors">
                                 <td class="px-4 py-3 text-xs text-slate-500 font-bold">{{ $records->firstItem() + $index }}</td>
                                 <td class="px-4 py-3 text-xs">
                                     @php
@@ -1301,7 +1318,7 @@
                                 @endforeach
 
                                 <td class="px-4 py-3 text-xs text-center whitespace-nowrap">
-                                    <button type="button" @click="openPreview({{ $row->id }})" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] rounded-lg shadow-sm cursor-pointer inline-flex items-center gap-1 transition-all">
+                                    <button type="button" @click="openPreview({{ $row->id }})" aria-label="Detail baris {{ $records->firstItem() + $index }}" class="data-row-action px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] rounded-lg shadow-sm cursor-pointer inline-flex items-center gap-1 transition-all">
                                         <i class="fi fi-rr-eye"></i> <span>Detail</span>
                                     </button>
                                 </td>
