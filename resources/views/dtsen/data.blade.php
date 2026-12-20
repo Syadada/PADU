@@ -1241,13 +1241,17 @@
                                 </th>
                             @endforeach
 
-                            <th class="px-4 py-3 text-xs font-bold text-slate-700 uppercase tracking-wider text-center bg-slate-100">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
                         @forelse($records as $index => $row)
                             <tr class="data-table-row hover:bg-slate-50/80 transition-colors">
-                                <td class="px-4 py-3 text-xs text-slate-500 font-bold">{{ $records->firstItem() + $index }}</td>
+                                <td class="px-4 py-3 text-xs text-slate-500 font-bold">
+                                    {{ $records->firstItem() + $index }}
+                                    <button x-show="visibleCols.length === 0" type="button" @click="openPreview({{ $row->id }})" aria-label="Detail baris {{ $records->firstItem() + $index }}" class="data-row-action mt-1 text-[11px] font-semibold text-blue-700 hover:underline focus-visible:underline">
+                                        Detail
+                                    </button>
+                                </td>
                                 <td class="px-4 py-3 text-xs">
                                     @php
                                         $errList = is_array($row->quality_issues) ? $row->quality_issues : [];
@@ -1314,14 +1318,14 @@
                                                 <span class="font-semibold text-slate-900">{{ $displayVal }}</span>
                                             @endif
                                         @endif
+                                        <div x-show="window.PADU_ALL_COL_KEYS.find(key => isColVisible(key)) === @js($colKey)">
+                                            <button type="button" @click="openPreview({{ $row->id }})" aria-label="Detail baris {{ $records->firstItem() + $index }}" class="data-row-action mt-1 text-[11px] font-semibold text-blue-700 hover:underline focus-visible:underline">
+                                                Detail
+                                            </button>
+                                        </div>
                                     </td>
                                 @endforeach
 
-                                <td class="px-4 py-3 text-xs text-center whitespace-nowrap">
-                                    <button type="button" @click="openPreview({{ $row->id }})" aria-label="Detail baris {{ $records->firstItem() + $index }}" class="data-row-action px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[11px] rounded-lg shadow-sm cursor-pointer inline-flex items-center gap-1 transition-all">
-                                        <i class="fi fi-rr-eye"></i> <span>Detail</span>
-                                    </button>
-                                </td>
                             </tr>
                         @empty
                             @php
