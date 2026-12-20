@@ -511,6 +511,9 @@ class AdminController extends Controller
                 if (!is_array($variable)) continue;
                 $key = (string)($variable['key'] ?? $variable['code'] ?? '');
                 if ($key === '') continue;
+                $variable['key'] = $key;
+                $variable['datatype'] = trim((string)($variable['datatype'] ?? '')) ?: 'Belum ditentukan';
+                $variable['definition'] = (string)($variable['definition'] ?? '');
 
                 $resolvedLabel = \App\Services\MetadataTranslatorService::getVariableLabel($key);
                 $existingLabel = trim((string)($variable['label'] ?? ''));

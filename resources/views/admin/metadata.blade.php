@@ -304,11 +304,11 @@
                             </td>
                             <td class="py-2.5 px-3">
                                 <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
-                                    {{ $var['datatype'] }}
+                                    {{ $var['datatype'] ?? 'Belum ditentukan' }}
                                 </span>
                             </td>
                             <td class="py-2.5 px-3 text-slate-600 max-w-xs text-[11px] leading-relaxed">
-                                {{ $var['definition'] ?: '-' }}
+                                {{ ($var['definition'] ?? '') ?: '-' }}
                             </td>
                             <td class="py-2.5 px-3 text-[11px] text-slate-600 max-w-sm">
                                 @if(!empty($var['code_list']))

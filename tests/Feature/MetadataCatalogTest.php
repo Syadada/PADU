@@ -43,11 +43,17 @@ class MetadataCatalogTest extends TestCase
             $this->assertSame('Ada Wilayah Desa (R107A)', MetadataTranslatorService::getVariableLabel('r107a'));
             $this->assertSame('Ya', MetadataTranslatorService::translate('r107a', '1'));
             $this->assertTrue(BastMetadataQualityService::evaluateRow(['r107a' => '9'])['is_warning']);
+            OfficialMetadataCatalog::archive('Kamus lama', 'PODES', '2021', 'lama.json', [
+                'datasets' => ['variabel_tambahan' => ['variables' => [
+                    ['key' => 'r999a', 'label' => 'Variabel lama tanpa tipe'],
+                ]]],
+            ]);
             config(['session.driver' => 'array', 'cache.default' => 'array']);
             $user = new User(['name' => 'Admin', 'email' => 'admin@example.test', 'role' => 'superadmin']);
             $user->id = 1;
             $this->actingAs($user)->withoutMiddleware()->get(route('admin.metadata'))
-                ->assertOk()->assertSee('Ada Wilayah')->assertSee('Periksa QC Metadata Aktif');
+                ->assertOk()->assertSee('Ada Wilayah')->assertSee('Periksa QC Metadata Aktif')
+                ->assertSee('Variabel lama tanpa tipe')->assertSee('Belum ditentukan');
             OfficialMetadataCatalog::activate([$firstId]);
             MetadataTranslatorService::clearCache();
             $this->assertArrayNotHasKey('r502c', MetadataTranslatorService::getActiveVariableLabels());
