@@ -1246,12 +1246,7 @@
                     <tbody class="divide-y divide-slate-200">
                         @forelse($records as $index => $row)
                             <tr class="data-table-row hover:bg-slate-50/80 transition-colors">
-                                <td class="px-4 py-3 text-xs text-slate-500 font-bold">
-                                    {{ $records->firstItem() + $index }}
-                                    <button x-show="visibleCols.length === 0" type="button" @click="openPreview({{ $row->id }})" aria-label="Detail baris {{ $records->firstItem() + $index }}" class="data-row-action mt-1 text-[11px] font-semibold text-blue-700 hover:underline focus-visible:underline">
-                                        Detail
-                                    </button>
-                                </td>
+                                <td class="px-4 py-3 text-xs text-slate-500 font-bold">{{ $records->firstItem() + $index }}</td>
                                 <td class="px-4 py-3 text-xs">
                                     @php
                                         $errList = is_array($row->quality_issues) ? $row->quality_issues : [];
@@ -1271,6 +1266,11 @@
                                     @else
                                         <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px] whitespace-nowrap inline-flex w-fit items-center gap-1" title="{{ $tooltipStr }}"><i class="fi fi-rr-cross-circle"></i> Critical (1 Eror)</span>
                                     @endif
+                                    <div>
+                                        <button type="button" @click="openPreview({{ $row->id }})" aria-label="Detail baris {{ $records->firstItem() + $index }}" class="data-row-action mt-1 text-[11px] font-semibold text-blue-700 hover:underline focus-visible:underline">
+                                            Detail
+                                        </button>
+                                    </div>
                                 </td>
 
                                 <!-- Dynamic Cell Values -->
@@ -1318,11 +1318,6 @@
                                                 <span class="font-semibold text-slate-900">{{ $displayVal }}</span>
                                             @endif
                                         @endif
-                                        <div x-show="window.PADU_ALL_COL_KEYS.find(key => isColVisible(key)) === @js($colKey)">
-                                            <button type="button" @click="openPreview({{ $row->id }})" aria-label="Detail baris {{ $records->firstItem() + $index }}" class="data-row-action mt-1 text-[11px] font-semibold text-blue-700 hover:underline focus-visible:underline">
-                                                Detail
-                                            </button>
-                                        </div>
                                     </td>
                                 @endforeach
 
