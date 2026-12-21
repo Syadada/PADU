@@ -138,7 +138,7 @@ def write_formatted_excel(csv_path, excel_path):
     from itertools import chain, islice
     from openpyxl import Workbook
     from openpyxl.cell import WriteOnlyCell
-    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.styles import Alignment
     from openpyxl.utils import get_column_letter
 
     wb = Workbook(write_only=True)
@@ -159,8 +159,6 @@ def write_formatted_excel(csv_path, excel_path):
         cells = []
         for title in header:
             cell = WriteOnlyCell(ws, value=title)
-            cell.font = Font(name="Calibri", bold=True, color="FFFFFF")
-            cell.fill = PatternFill("solid", fgColor="1D4ED8")
             cell.alignment = Alignment(vertical="center", wrap_text=True)
             cells.append(cell)
         ws.append(cells)

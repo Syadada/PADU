@@ -91,7 +91,8 @@ class SearchExportTest(unittest.TestCase):
                 self.assertEqual(workbook.active.freeze_panes, "A2")
                 self.assertEqual(workbook.active.auto_filter.ref, "A1:B2")
                 self.assertGreaterEqual(workbook.active.column_dimensions["A"].width, 16)
-                self.assertTrue(workbook.active["A1"].font.bold)
+                self.assertIsNone(workbook.active["A1"].fill.patternType)
+                self.assertFalse(workbook.active["A1"].font.bold)
             finally:
                 workbook.close()
 
