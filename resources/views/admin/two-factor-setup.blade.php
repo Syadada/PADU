@@ -138,7 +138,8 @@
                         </div>
                         <button type="button" 
                                 @click="printSheet()" 
-                                class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold border border-amber-500 shadow-md transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 active:scale-95">
+                                style="background-color: #fef3c7 !important; color: #78350f !important; border-color: #d97706 !important;"
+                                class="px-3.5 py-2 rounded-xl text-xs font-bold border shadow-md transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 active:scale-95">
                             <i class="fi fi-rr-print"></i>
                             <span x-text="hasPrinted ? 'Cetak Ulang Dokumen' : 'Cetak Amplop & Buka Kunci'"></span>
                         </button>
