@@ -117,13 +117,33 @@
                         <button type="button" @click="showExportModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-base flex items-center"><i class="fi fi-rr-cross"></i></button>
                     </div>
 
-                    <form action="{{ route('dtsen.export') }}" method="GET" class="space-y-4">
-                        <input type="hidden" name="search" value="{{ $search }}">
-                        <input type="hidden" name="desil" value="{{ $desil }}">
-                        <input type="hidden" name="jenis_kelamin" value="{{ $jenisKelamin }}">
-                        <input type="hidden" name="pendidikan" value="{{ $pendidikan }}">
-                        <input type="hidden" name="status_bekerja" value="{{ $statusBekerja }}">
-                        <input type="hidden" name="status_kawin" value="{{ $statusKawin }}">
+                    <form action="{{ route('dtsen.export-search') }}" method="GET" class="space-y-4">
+                        @foreach(request()->query() as $key => $value)
+                            @if(!in_array($key, ['page', 'mode', 'format', 'selected_columns', 'columns_mode'], true))
+                                @if(is_array($value))
+                                    @foreach($value as $item)
+                                        @if(is_scalar($item))
+                                            <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
+                                        @endif
+                                    @endforeach
+                                @elseif(is_scalar($value))
+                                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                                @endif
+                            @endif
+                        @endforeach
+                        <input type="hidden" name="columns_mode" value="visible">
+                        <template x-for="column in visibleCols" :key="column">
+                            <input type="hidden" name="selected_columns[]" :value="column">
+                        </template>
+                        <p class="text-xs text-slate-600">Ekspor mengikuti hasil pencarian dan filter aktif, dengan <strong x-text="visibleCols.length"></strong> kolom yang tampil di tabel.</p>
+                        <details class="text-xs text-slate-600">
+                            <summary class="cursor-pointer font-semibold">Lihat kolom yang akan diekspor</summary>
+                            <ul class="mt-2 max-h-32 overflow-y-auto space-y-1">
+                                <template x-for="column in visibleCols" :key="column">
+                                    <li x-text="columnLabels[column] || column"></li>
+                                </template>
+                            </ul>
+                        </details>
 
                         <!-- 1. Mode Ekspor Data -->
                         <div class="space-y-2">
@@ -170,7 +190,7 @@
                             <button type="button" @click="showExportModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200">
                                 Batal
                             </button>
-                            <button type="submit" @click="showExportModal = false" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer">
+                            <button type="submit" :disabled="visibleCols.length === 0" @click="showExportModal = false" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
                                 <i class="fi fi-rr-download"></i> <span>Ekspor Langsung ke Folder src-export/</span>
                             </button>
                         </div>
@@ -1674,6 +1694,7 @@ function dtsenApp() {
     } catch (e) {}
 
     return {
+        columnLabels: @json($activeColumnsMap),
         isMasked: false,
         showPreviewModal: false,
         showColumnModal: false,

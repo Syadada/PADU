@@ -123,6 +123,16 @@ def clean_str(val):
     s = str(val).strip()
     return '' if s.lower() in ('none', 'null', 'semua') else s
 
+def fuzzy_word_condition(column, word):
+    if not word.isalpha() or len(word) < 5:
+        return None
+    if any(part in column.lower() for part in ('nik', 'kependudukan', 'kartu_keluarga', 'kode', 'tanggal', 'tgl')):
+        return None
+    value = f'LOWER(CAST("{column}" AS VARCHAR))'
+    words = f"regexp_split_to_array({value}, '[^a-z0-9]+')"
+    return f"len(list_filter({words}, token -> length(token) BETWEEN {len(word)-1} AND {len(word)+1} AND levenshtein(token, '{word.lower()}') <= 1)) > 0"
+
+
 def parse_semantic_nlq(search_str, existing_cols, table_ref):
     if not search_str or len(search_str.strip()) < 2:
         return None, [], None, None
@@ -1017,6 +1027,8 @@ def parse_semantic_nlq(search_str, existing_cols, table_ref):
         for rw in residual_words:
             rw_clean = rw.replace("'", "''")
             sub_terms = [f'LOWER(CAST("{c}" AS VARCHAR)) LIKE \'%{rw_clean}%\'' for c in target_cols_for_residual]
+            sub_terms.extend(condition for c in target_cols_for_residual
+                             if (condition := fuzzy_word_condition(c, rw_clean)))
             if sub_terms:
                 res_terms.append('(' + ' OR '.join(sub_terms) + ')')
                 tags.append(f'Kata: {rw.title()}')
@@ -1308,7 +1320,9 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
             target_str = digits if digits else search_clean
             where_clauses.append(f'CAST("{kk_col}" AS VARCHAR) LIKE \'%{target_str}%\'')
         elif search_by in ('nama', 'nama_lengkap'):
-            where_clauses.append(f'LOWER(CAST("{nama_col}" AS VARCHAR)) LIKE \'%{search_clean}%\'')
+            exact = f'LOWER(CAST("{nama_col}" AS VARCHAR)) LIKE \'%{search_clean}%\''
+            fuzzy = fuzzy_word_condition(nama_col, search)
+            where_clauses.append(f'({exact} OR {fuzzy})' if fuzzy else exact)
         elif search_by in ('wilayah', 'daerah'):
             prov_col = existing_cols.get('provinsi')
             kab_col = existing_cols.get('kabupaten_kota', existing_cols.get('kabupaten'))
@@ -1321,6 +1335,11 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
             if kec_col: w_parts.append(f'LOWER(CAST("{kec_col}" AS VARCHAR)) LIKE \'%{search_clean}%\'')
             if desa_col: w_parts.append(f'LOWER(CAST("{desa_col}" AS VARCHAR)) LIKE \'%{search_clean}%\'')
             if alamat_col: w_parts.append(f'LOWER(CAST("{alamat_col}" AS VARCHAR)) LIKE \'%{search_clean}%\'')
+            for column in (prov_col, kab_col, kec_col, desa_col, alamat_col):
+                if column:
+                    fuzzy = fuzzy_word_condition(column, search)
+                    if fuzzy:
+                        w_parts.append(fuzzy)
             if w_parts:
                 where_clauses.append('(' + ' OR '.join(w_parts) + ')')
         elif search_by in ('jenis_kelamin', 'jk', 'gender'):
@@ -1368,7 +1387,9 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
                 where_clauses.append(f'LOWER(CAST("{sba_col}" AS VARCHAR)) LIKE \'%{search_clean}%\'')
         elif search_by in existing_cols:
             actual_col = existing_cols[search_by]
-            where_clauses.append(f'LOWER(CAST("{actual_col}" AS VARCHAR)) LIKE \'%{search_clean}%\'')
+            exact = f'LOWER(CAST("{actual_col}" AS VARCHAR)) LIKE \'%{search_clean}%\''
+            fuzzy = fuzzy_word_condition(actual_col, search)
+            where_clauses.append(f'({exact} OR {fuzzy})' if fuzzy else exact)
         else:
             # 1. Cek Kueri Analitik / Agregasi Otomatis (Tanpa LLM)
             agg_insight = parse_aggregate_insight(search, existing_cols, con, table_ref)
@@ -1410,6 +1431,8 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
                     searchable_cols = [col_orig for col_lower, col_orig in existing_cols.items() if col_lower not in skip_cols]
                     if searchable_cols:
                         or_terms = [f'LOWER(CAST("{c}" AS VARCHAR)) LIKE \'%{search_clean}%\'' for c in searchable_cols]
+                        or_terms.extend(condition for c in searchable_cols
+                                        if (condition := fuzzy_word_condition(c, search)))
                         where_clauses.append('(' + ' OR '.join(or_terms) + ')')
 
     # 1b. Bulk Search (NIK / KK)
@@ -1480,7 +1503,7 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
             'page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'quality_status', '_token', 'missing_column', 'qc_column',
             'salary_filter_col', 'salary_filter_val', 'custom_filter_col', 'custom_filter_val',
             'order_by', 'sort_by', 'salary_sort', 'per_page', 'limit', 'salary_limit',
-            'salary_metric_var', 'salary_group_col', 'salary_search', 'export'
+            'salary_metric_var', 'salary_group_col', 'salary_search', 'export', 'selected_columns', 'columns_mode'
         )
 
         for req_key, user_val in filters_map.items():
@@ -2155,6 +2178,17 @@ def run_duckdb_query():
         limit_rows = int(params.get('limit', 100000))
         limit_sql = f' LIMIT {limit_rows}' if limit_rows > 0 else ''
         cols_list = list(existing_cols.values())
+        if params.get('columns_mode') == 'visible':
+            requested = params.get('selected_columns', [])
+            if not isinstance(requested, list) or not requested:
+                print('[DUCKDB_ERROR] No visible columns selected', flush=True)
+                con.close()
+                return
+            cols_list = list(dict.fromkeys(existing_cols[str(c).lower()] for c in requested if str(c).lower() in existing_cols))
+            if not cols_list:
+                print('[DUCKDB_ERROR] Selected columns not found', flush=True)
+                con.close()
+                return
         select_cols = ", ".join([f'"{c}"' for c in cols_list])
         
         order_param = str(params.get('order_by', params.get('sort_by', ''))).lower().strip()

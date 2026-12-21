@@ -1179,6 +1179,11 @@ class DtsenController extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '1024M');
 
+        $selectedColumns = $request->input('selected_columns', []);
+        if ($request->input('columns_mode') === 'visible' && (!is_array($selectedColumns) || count($selectedColumns) === 0)) {
+            return back()->with('error', 'Pilih minimal satu kolom tabel untuk diekspor.');
+        }
+
         $search = trim($request->input('search', ''));
         $searchBy = trim($request->input('search_by', 'all'));
         $bulkSearch = trim($request->input('bulk_search', ''));
@@ -1214,6 +1219,8 @@ class DtsenController extends Controller
             'mode' => $exportMode,
             'order_by' => $orderBy,
             'filters' => $request->all(),
+            'selected_columns' => $selectedColumns,
+            'columns_mode' => $request->input('columns_mode', 'all'),
             'export_path' => $exportPath,
             'limit' => 0
         ]);
