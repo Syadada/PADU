@@ -133,6 +133,20 @@ def fuzzy_word_condition(column, word):
     return f"len(list_filter({words}, token -> length(token) BETWEEN {len(word)-1} AND {len(word)+1} AND levenshtein(token, '{word.lower()}') <= 1)) > 0"
 
 
+def export_column_label(column, labels):
+    key = column.lower().strip()
+    normalized = re.sub(r'[^a-z0-9]', '', key)
+    label = str(labels.get(key) or labels.get(normalized) or '').strip()
+    label = re.sub(r'^\s*\d+\.\s*', '', label)
+    suffix = f'({column.upper()})'
+    if label.lower().endswith(suffix.lower()):
+        label = label[:-len(suffix)].strip()
+    if not label or label.lower() == key:
+        label = ('Variabel belum dipetakan' if re.fullmatch(r'[a-z]{1,6}[0-9]{2,}[a-z0-9_]*', key)
+                 else key.replace('_', ' ').replace('-', ' ').title())
+    return f'{label} {suffix}'
+
+
 def write_formatted_excel(csv_path, excel_path):
     import csv
     from itertools import chain, islice
@@ -2291,7 +2305,18 @@ def run_duckdb_query():
                 print('[DUCKDB_ERROR] Selected columns not found', flush=True)
                 con.close()
                 return
-        select_cols = ", ".join([f'"{c}"' for c in cols_list])
+        label_path = params.get('label_path')
+        if label_path:
+            with open(label_path, encoding='utf-8') as label_file:
+                labels = json.load(label_file)
+            projections = []
+            for column in cols_list:
+                quoted_column = column.replace('"', '""')
+                label = export_column_label(column, labels).replace('"', '""')
+                projections.append(f'"{quoted_column}" AS "{label}"')
+            select_cols = ", ".join(projections)
+        else:
+            select_cols = ", ".join([f'"{c}"' for c in cols_list])
         
         order_param = str(params.get('order_by', params.get('sort_by', ''))).lower().strip()
         if nlq_info and nlq_info.get('order_by'):

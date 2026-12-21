@@ -1170,20 +1170,33 @@ class DtsenController extends Controller
         $dataFileName = 'Hasil_Pencarian_DTSEN_' . $timestamp . '.' . $fileExt;
         $exportPath = $srcExportDir . DIRECTORY_SEPARATOR . $dataFileName;
 
-        $exportResult = $this->runDuckDbQuery('export_search_csv', [
-            'search' => $search,
-            'search_by' => $searchBy,
-            'bulk_search' => $bulkSearch,
-            'bulk_field' => $bulkField,
-            'quality_status' => $qualityStatus,
-            'mode' => $exportMode,
-            'order_by' => $orderBy,
-            'filters' => $request->all(),
-            'selected_columns' => $selectedColumns,
-            'columns_mode' => $request->input('columns_mode', $search !== '' ? 'search' : 'filters'),
-            'export_path' => $exportPath,
-            'limit' => 0
-        ]);
+        $labelPath = $exportPath . '.labels.json';
+        $labels = array_change_key_case(array_replace(
+            self::getAllOfficialVariables(),
+            \App\Services\MetadataTranslatorService::getActiveVariableLabels()
+        ), CASE_LOWER);
+        if (file_put_contents($labelPath, json_encode($labels, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) === false) {
+            return back()->with('error', 'Daftar nama variabel ekspor gagal disiapkan.');
+        }
+        try {
+            $exportResult = $this->runDuckDbQuery('export_search_csv', [
+                'search' => $search,
+                'search_by' => $searchBy,
+                'bulk_search' => $bulkSearch,
+                'bulk_field' => $bulkField,
+                'quality_status' => $qualityStatus,
+                'mode' => $exportMode,
+                'order_by' => $orderBy,
+                'filters' => $request->all(),
+                'selected_columns' => $selectedColumns,
+                'columns_mode' => $request->input('columns_mode', $search !== '' ? 'search' : 'filters'),
+                'label_path' => $labelPath,
+                'export_path' => $exportPath,
+                'limit' => 0
+            ]);
+        } finally {
+            @unlink($labelPath);
+        }
 
         clearstatcache(true, $exportPath);
         if ($exportResult !== null && file_exists($exportPath) && filesize($exportPath) > 0) {

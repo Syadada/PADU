@@ -11,7 +11,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scratch"))
-from fast_duckdb import build_where_clause, matching_search_columns, filtered_variable_columns
+from fast_duckdb import build_where_clause, matching_search_columns, filtered_variable_columns, export_column_label
 
 
 class SearchExportTest(unittest.TestCase):
@@ -41,6 +41,13 @@ class SearchExportTest(unittest.TestCase):
         columns = {"nama": "nama", "desa": "desa", "desil_nasional": "desil_nasional"}
         self.assertEqual(filtered_variable_columns({"desa": "Cimanggu", "desil": "semua"}, columns), ["desa"])
         self.assertEqual(filtered_variable_columns({"filter_col": "nama", "filter_val": "Siti"}, columns), ["nama"])
+
+    def test_export_labels_include_names_and_codes(self):
+        self.assertEqual(export_column_label("r103n", {"r103n": "Nama Kecamatan (R103N)"}),
+                         "Nama Kecamatan (R103N)")
+        self.assertEqual(export_column_label("nama", {"nama": "3. Nama Lengkap"}),
+                         "Nama Lengkap (NAMA)")
+        self.assertEqual(export_column_label("r999a", {}), "Variabel belum dipetakan (R999A)")
 
     def test_search_export_defaults_to_matching_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -95,6 +102,18 @@ class SearchExportTest(unittest.TestCase):
                 self.assertFalse(workbook.active["A1"].font.bold)
             finally:
                 workbook.close()
+
+            label_file = folder / "labels.json"
+            label_file.write_text(json.dumps({"nama": "Nama Lengkap", "desa": "Nama Desa (DESA)"}), encoding="utf-8")
+            params.update(export_path=str(output), label_path=str(label_file))
+            encoded = base64.b64encode(json.dumps(params).encode()).decode()
+            result = subprocess.run([sys.executable, str(ROOT / "scratch/fast_duckdb.py"),
+                                     str(folder / "database.sqlite"), "export_search_csv", encoded],
+                                    capture_output=True, text=True, check=True)
+            self.assertIn("[DUCKDB_EXPORT_RESULT]", result.stdout)
+            with output.open(encoding="utf-8", newline="") as stream:
+                self.assertEqual(list(csv.reader(stream)),
+                                 [["Nama Lengkap (NAMA)", "Nama Desa (DESA)"], ["Siti", "Cimanggu"]])
 
 
 if __name__ == "__main__":
