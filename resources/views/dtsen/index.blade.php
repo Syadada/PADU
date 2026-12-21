@@ -1697,7 +1697,7 @@ function dtsenApp() {
         showPreviewModal: false,
         showColumnModal: false,
         previewData: null,
-        visibleCols: @json($search !== '') ? @json(array_values($focusColumns)) : (validSavedCols.length > 0 ? validSavedCols : [...allColKeys]),
+        visibleCols: @json($autoFocusColumns) ? @json(array_values($focusColumns)) : (validSavedCols.length > 0 ? validSavedCols : [...allColKeys]),
         showTranslatedLabels: initialShowTranslated,
         toggleTranslatorMode() {
             this.showTranslatedLabels = !this.showTranslatedLabels;

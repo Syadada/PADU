@@ -643,6 +643,13 @@ class DtsenController extends Controller
         $focusColumns = array_values(array_intersect(
             array_map('strtolower', $duckPageData['matched_columns'] ?? []), array_keys($activeColumnsMap)
         ));
+        $filterColumns = array_values(array_intersect(
+            array_map('strtolower', $duckPageData['filter_columns'] ?? []), array_keys($activeColumnsMap)
+        ));
+        $autoFocusColumns = $effectiveSearch !== '' || !empty($filterColumns);
+        if ($effectiveSearch === '') {
+            $focusColumns = $filterColumns;
+        }
         if ($effectiveSearch !== '' && $items->isNotEmpty()) {
             $focusTerms = preg_split('/[^\pL\pN]+/u', mb_strtolower($effectiveSearch), -1, PREG_SPLIT_NO_EMPTY) ?: [];
             $focusStopWords = [
@@ -886,6 +893,7 @@ class DtsenController extends Controller
             'qcFindings',
             'unruledLabels',
             'focusColumns',
+            'autoFocusColumns',
             'bulkSearch',
             'bulkField',
             'perPage',
@@ -997,7 +1005,9 @@ class DtsenController extends Controller
         ]);
         $filteredRows = (int) ($filteredData['filtered_total'] ?? $totalRows);
 
-        $exportColumns = $filteredData['db_columns'] ?? [];
+        $exportColumns = $search !== ''
+            ? ($filteredData['matched_columns'] ?? [])
+            : (($filteredData['filter_columns'] ?? []) ?: ($filteredData['db_columns'] ?? []));
         $officialLabels = self::getAllOfficialVariables();
         $exportVariableLabels = [];
         foreach ($exportColumns as $column) {
@@ -1016,53 +1026,7 @@ class DtsenController extends Controller
         }
 
         $exportPreviewRows = $filteredData['items'] ?? [];
-        $previewTerms = preg_split('/[^\pL\pN]+/u', mb_strtolower($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $previewStopWords = ['dan', 'yang', 'di', 'ke', 'dari', 'pada', 'untuk', 'dengan', 'atau', 'cari', 'data', 'penduduk', 'status'];
-        $previewTerms = array_values(array_filter($previewTerms, function ($term) use ($previewStopWords) {
-            return mb_strlen($term) >= 3 && !in_array($term, $previewStopWords, true);
-        }));
-        $matchedPreviewColumns = [];
-        foreach ($exportColumns as $column) {
-            $columnKey = strtolower((string) $column);
-            if (in_array($columnKey, ['id', 'created_at', 'updated_at', 'quality_issues', 'extra_attributes'], true)) {
-                continue;
-            }
-            $columnText = mb_strtolower($columnKey . ' ' . ($exportVariableLabels[$column] ?? ''));
-            $matchesQuery = false;
-            foreach ($previewTerms as $term) {
-                if (str_contains($columnText, $term)) {
-                    $matchesQuery = true;
-                    break;
-                }
-            }
-            if (!$matchesQuery) {
-                foreach ($exportPreviewRows as $previewRow) {
-                    $value = $previewRow[$column] ?? null;
-                    if (!is_scalar($value) || $value === '') continue;
-                    $valueText = mb_strtolower((string) $value);
-                    foreach ($previewTerms as $term) {
-                        if (str_contains($valueText, $term)) {
-                            $matchesQuery = true;
-                            break 2;
-                        }
-                    }
-                }
-            }
-            if ($matchesQuery) $matchedPreviewColumns[] = $column;
-        }
-
-        foreach (['nama', 'nama_lengkap'] as $nameColumn) {
-            if (in_array($nameColumn, $exportColumns, true) && !in_array($nameColumn, $matchedPreviewColumns, true)) {
-                array_unshift($matchedPreviewColumns, $nameColumn);
-                break;
-            }
-        }
-        if (empty($matchedPreviewColumns)) {
-            $matchedPreviewColumns = array_values(array_filter($exportColumns, function ($column) {
-                return !in_array(strtolower((string) $column), ['id', 'created_at', 'updated_at', 'quality_issues', 'extra_attributes'], true);
-            }));
-        }
-        $exportPreviewColumns = array_slice($matchedPreviewColumns, 0, 8);
+        $exportPreviewColumns = array_slice($exportColumns, 0, 8);
         $exportPreviewRows = array_map(function ($row) use ($exportPreviewColumns) {
             $preview = [];
             foreach ($exportPreviewColumns as $column) {
@@ -1216,7 +1180,7 @@ class DtsenController extends Controller
             'order_by' => $orderBy,
             'filters' => $request->all(),
             'selected_columns' => $selectedColumns,
-            'columns_mode' => $request->input('columns_mode', $search !== '' ? 'search' : 'all'),
+            'columns_mode' => $request->input('columns_mode', $search !== '' ? 'search' : 'filters'),
             'export_path' => $exportPath,
             'limit' => 0
         ]);

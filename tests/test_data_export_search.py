@@ -11,7 +11,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scratch"))
-from fast_duckdb import build_where_clause, matching_search_columns
+from fast_duckdb import build_where_clause, matching_search_columns, filtered_variable_columns
 
 
 class SearchExportTest(unittest.TestCase):
@@ -36,6 +36,11 @@ class SearchExportTest(unittest.TestCase):
         where, columns, _ = build_where_clause(self.db, "individus", {"search": "cimangu"})
         matched = matching_search_columns(self.db, "individus", where, list(columns.values()), "cimangu")
         self.assertEqual(set(matched), {"desa", "r103n"})
+
+    def test_filter_columns_ignore_inactive_filters(self):
+        columns = {"nama": "nama", "desa": "desa", "desil_nasional": "desil_nasional"}
+        self.assertEqual(filtered_variable_columns({"desa": "Cimanggu", "desil": "semua"}, columns), ["desa"])
+        self.assertEqual(filtered_variable_columns({"filter_col": "nama", "filter_val": "Siti"}, columns), ["nama"])
 
     def test_search_export_defaults_to_matching_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -80,9 +85,13 @@ class SearchExportTest(unittest.TestCase):
                                      str(folder / "database.sqlite"), "export_search_csv", encoded],
                                     capture_output=True, text=True, check=True)
             self.assertIn("[DUCKDB_EXPORT_RESULT]", result.stdout)
-            workbook = load_workbook(excel, read_only=True)
+            workbook = load_workbook(excel)
             try:
                 self.assertEqual(list(workbook.active.values), [("nama", "desa"), ("Siti", "Cimanggu")])
+                self.assertEqual(workbook.active.freeze_panes, "A2")
+                self.assertEqual(workbook.active.auto_filter.ref, "A1:B2")
+                self.assertGreaterEqual(workbook.active.column_dimensions["A"].width, 16)
+                self.assertTrue(workbook.active["A1"].font.bold)
             finally:
                 workbook.close()
 

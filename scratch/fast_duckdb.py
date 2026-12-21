@@ -133,6 +133,46 @@ def fuzzy_word_condition(column, word):
     return f"len(list_filter({words}, token -> length(token) BETWEEN {len(word)-1} AND {len(word)+1} AND levenshtein(token, '{word.lower()}') <= 1)) > 0"
 
 
+def write_formatted_excel(csv_path, excel_path):
+    import csv
+    from itertools import chain, islice
+    from openpyxl import Workbook
+    from openpyxl.cell import WriteOnlyCell
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook(write_only=True)
+    ws = wb.create_sheet(title="Hasil Pencarian DTSEN")
+    ws.freeze_panes = "A2"
+    ws.sheet_format.defaultRowHeight = 18
+    with open(csv_path, encoding="utf-8", newline="") as source:
+        reader = csv.reader(source)
+        header = next(reader, None)
+        if not header:
+            wb.close()
+            raise ValueError("Berkas ekspor tidak memiliki kolom")
+        sample = list(islice(reader, 200))
+        for index, title in enumerate(header):
+            lengths = [len(str(title))] + [len(str(row[index])) for row in sample if index < len(row)]
+            ws.column_dimensions[get_column_letter(index + 1)].width = min(60, max(16, max(lengths) + 3))
+        ws.row_dimensions[1].height = 34
+        cells = []
+        for title in header:
+            cell = WriteOnlyCell(ws, value=title)
+            cell.font = Font(name="Calibri", bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="1D4ED8")
+            cell.alignment = Alignment(vertical="center", wrap_text=True)
+            cells.append(cell)
+        ws.append(cells)
+        row_count = 1
+        for row in chain(sample, reader):
+            ws.append(row)
+            row_count += 1
+        ws.auto_filter.ref = f"A1:{get_column_letter(len(header))}{row_count}"
+    wb.save(excel_path)
+    wb.close()
+
+
 def matching_search_columns(con, table_ref, where_sql, columns, search):
     """Find data columns containing search terms across all matching rows."""
     stop = {'dan', 'yang', 'dari', 'pada', 'untuk', 'dengan', 'atau', 'cari',
@@ -164,6 +204,25 @@ def matching_search_columns(con, table_ref, where_sql, columns, search):
         flags = con.execute('SELECT ' + ', '.join(expressions) + f' FROM {table_ref}{where_sql}').fetchone()
         matches.extend(column for column, flag in zip(batch, flags) if flag)
     return matches
+
+
+def filtered_variable_columns(filters, existing_cols):
+    if not isinstance(filters, dict):
+        return []
+    aliases = {'desil': 'desil_nasional', 'filter_col': ''}
+    found = []
+    for key, value in filters.items():
+        key = str(key).lower()
+        if key == 'filter_col':
+            if not clean_str(filters.get('filter_val')):
+                continue
+            key = clean_str(value).lower()
+        elif not clean_str(value):
+            continue
+        target = key if key in existing_cols else aliases.get(key, '')
+        if target in existing_cols and target not in ('id', 'quality_issues', 'extra_attributes'):
+            found.append(existing_cols[target])
+    return list(dict.fromkeys(found))
 
 
 def parse_semantic_nlq(search_str, existing_cols, table_ref):
@@ -1883,6 +1942,7 @@ def run_duckdb_query():
                 "stats": stats,
                 "issue_items": issue_items,
                 "db_columns": cols_list,
+                "filter_columns": filtered_variable_columns(params.get('filters'), existing_cols),
                 "matched_columns": matching_search_columns(
                     con, table_ref, where_sql, cols_list, clean_str(params.get('search'))
                 ) if clean_str(params.get('search')) and filtered_total else [],
@@ -2214,6 +2274,8 @@ def run_duckdb_query():
         limit_rows = int(params.get('limit', 100000))
         limit_sql = f' LIMIT {limit_rows}' if limit_rows > 0 else ''
         cols_list = list(existing_cols.values())
+        if params.get('columns_mode') == 'filters':
+            cols_list = filtered_variable_columns(params.get('filters'), existing_cols) or cols_list
         if params.get('columns_mode') == 'search':
             cols_list = matching_search_columns(con, table_ref, where_sql, cols_list, clean_str(params.get('search')))
             if not cols_list:
@@ -2304,15 +2366,7 @@ def run_duckdb_query():
             con.execute(f"COPY (SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause}{limit_sql}) TO '{temp_csv_clean}' (HEADER, DELIMITER ',');")
             
             if is_xlsx:
-                import openpyxl, csv
-                wb = openpyxl.Workbook(write_only=True)
-                ws = wb.create_sheet(title="Hasil Pencarian DTSEN")
-                with open(temp_csv, 'r', encoding='utf-8') as f:
-                    reader = csv.reader(f)
-                    for row in reader:
-                        ws.append(row)
-                wb.save(export_file)
-                wb.close()
+                write_formatted_excel(temp_csv, export_file)
                 try:
                     os.remove(temp_csv)
                 except Exception:

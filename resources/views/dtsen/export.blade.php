@@ -94,7 +94,7 @@
 
         @if(!empty($exportPreviewRows) && !empty($exportPreviewColumns))
             <div class="px-5 py-3 bg-amber-50 border-b border-amber-100 text-[11px] text-amber-900">
-                Pratinjau menampilkan maksimal 8 kolom yang relevan; daftar di atas memuat semua kolom ekspor. NIK/KK disamarkan di pratinjau, tetapi nilai di dalam berkas ekspor mengikuti data tersimpan.
+                Pratinjau menampilkan hingga 8 kolom dari daftar ekspor di atas. NIK/KK disamarkan di pratinjau, tetapi nilai di dalam berkas ekspor mengikuti data tersimpan.
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-left text-xs">
@@ -102,7 +102,7 @@
                         <tr>
                             <th class="px-4 py-2.5 font-bold">Contoh</th>
                             @foreach($exportPreviewColumns as $column)
-                                <th class="px-4 py-2.5 font-bold whitespace-nowrap">{{ $exportVariableLabels[$column] ?? $column }}</th>
+                                <th class="px-5 py-3 font-bold min-w-[180px] max-w-[300px]">{{ $exportVariableLabels[$column] ?? $column }}</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -111,7 +111,7 @@
                             <tr>
                                 <td class="px-4 py-2 text-slate-400">{{ $index + 1 }}</td>
                                 @foreach($exportPreviewColumns as $column)
-                                    <td class="px-4 py-2 text-slate-800 whitespace-nowrap max-w-xs truncate" title="{{ $row[$column] ?? '—' }}">{{ $row[$column] ?? '—' }}</td>
+                                    <td class="px-5 py-3 text-slate-800 min-w-[180px] max-w-[300px] break-words" title="{{ $row[$column] ?? '—' }}">{{ $row[$column] ?? '—' }}</td>
                                 @endforeach
                             </tr>
                         @endforeach
