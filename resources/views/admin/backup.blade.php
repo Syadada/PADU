@@ -2,6 +2,19 @@
 
 @section('content')
 <style>
+.backup-page .backup-primary-action {
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+}
+.backup-page .backup-secondary-action {
+    background-color: #fef3c7 !important;
+    color: #78350f !important;
+    border-color: #d97706 !important;
+}
+.backup-page .text-slate-300,
+.backup-page .text-slate-400 {
+    color: #475569;
+}
 @media print {
     body * { visibility: hidden !important; }
     #printable-recovery-sheet, #printable-recovery-sheet * { visibility: visible !important; }
@@ -9,7 +22,7 @@
     nav, header, footer, aside, .glass-card, .padu-sidebar, .padu-top-header { display: none !important; }
 }
 </style>
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6" x-data="backupPage()">
+<div class="backup-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6" x-data="backupPage()">
 
     <!-- Header Section (Glassmorphism) -->
     <div class="glass-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -33,7 +46,7 @@
         <!-- Tombol Buat Backup Instan -->
         <form action="{{ route('admin.backup.create') }}" method="POST" onsubmit="return confirm('Buat arsip cadangan sistem terenkripsi AES-256 sekarang?');">
             @csrf
-            <button type="submit" class="btn-primary-blue px-5 py-3 rounded-xl text-xs font-bold shadow-md flex items-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95">
+            <button type="submit" class="btn-primary-blue backup-primary-action px-5 py-3 rounded-xl text-xs font-bold shadow-md flex items-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95">
                 <i class="fi fi-rr-disk"></i>
                 <span>Buat Cadangan Baru (AES-256)</span>
             </button>
@@ -71,7 +84,7 @@
             </div>
             <button type="button" 
                     @click="printDisasterSheet()" 
-                    class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold border border-amber-500 shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0 hover:scale-105 active:scale-95">
+                    class="backup-secondary-action px-3.5 py-2 rounded-xl text-xs font-bold border shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0 hover:scale-105 active:scale-95">
                 <i class="fi fi-rr-print"></i>
                 <span x-text="hasPrintedDisaster ? 'Cetak Ulang Lembar DRP' : 'Cetak Lembar Brankas DRP'"></span>
             </button>
