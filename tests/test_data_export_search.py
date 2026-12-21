@@ -11,7 +11,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scratch"))
-from fast_duckdb import build_where_clause
+from fast_duckdb import build_where_clause, matching_search_columns
 
 
 class SearchExportTest(unittest.TestCase):
@@ -29,6 +29,30 @@ class SearchExportTest(unittest.TestCase):
                 with self.subTest(field=field, term=term):
                     where, _, _ = build_where_clause(self.db, "individus", {"search": term, "search_by": field})
                     self.assertEqual(self.db.execute("SELECT id FROM individus" + where).fetchall(), [(1,)])
+
+    def test_focus_uses_matching_values_in_any_variable(self):
+        self.db.execute("ALTER TABLE individus ADD COLUMN r103n VARCHAR")
+        self.db.execute("UPDATE individus SET r103n = 'Cimanggu' WHERE id = 1")
+        where, columns, _ = build_where_clause(self.db, "individus", {"search": "cimangu"})
+        matched = matching_search_columns(self.db, "individus", where, list(columns.values()), "cimangu")
+        self.assertEqual(set(matched), {"desa", "r103n"})
+
+    def test_search_export_defaults_to_matching_columns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            disk = duckdb.connect(str(folder / "dataset.duckdb"))
+            disk.execute("CREATE TABLE individus(id INTEGER, nama VARCHAR, r103n VARCHAR, usia INTEGER)")
+            disk.execute("INSERT INTO individus VALUES (1, 'Siti', 'Cimanggu', 24), (2, 'Agus', 'Bandung', 35)")
+            disk.close()
+            output = folder / "result.csv"
+            params = {"search": "cimangu", "columns_mode": "search", "export_path": str(output), "limit": 0}
+            encoded = base64.b64encode(json.dumps(params).encode()).decode()
+            result = subprocess.run([sys.executable, str(ROOT / "scratch/fast_duckdb.py"),
+                                     str(folder / "database.sqlite"), "export_search_csv", encoded],
+                                    capture_output=True, text=True, check=True)
+            self.assertIn("[DUCKDB_EXPORT_RESULT]", result.stdout)
+            with output.open(encoding="utf-8", newline="") as stream:
+                self.assertEqual(list(csv.reader(stream)), [["r103n"], ["Cimanggu"]])
 
     def test_export_keeps_filtered_rows_and_selected_columns(self):
         with tempfile.TemporaryDirectory() as tmp:

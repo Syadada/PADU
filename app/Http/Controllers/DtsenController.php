@@ -640,8 +640,10 @@ class DtsenController extends Controller
         // Saat pencarian teks aktif, tampilkan kolom yang benar-benar membantu
         // menjelaskan hasil: kolom yang namanya atau nilainya cocok dengan kueri.
         // Nama tetap menjadi kolom jangkar agar hasil individu mudah dikenali.
-        $focusColumns = [];
-        if ($effectiveSearch !== '' && $searchBy === 'all' && $items->isNotEmpty()) {
+        $focusColumns = array_values(array_intersect(
+            array_map('strtolower', $duckPageData['matched_columns'] ?? []), array_keys($activeColumnsMap)
+        ));
+        if ($effectiveSearch !== '' && $items->isNotEmpty()) {
             $focusTerms = preg_split('/[^\pL\pN]+/u', mb_strtolower($effectiveSearch), -1, PREG_SPLIT_NO_EMPTY) ?: [];
             $focusStopWords = [
                 'dan', 'yang', 'di', 'ke', 'dari', 'pada', 'untuk', 'dengan', 'atau', 'ada',
@@ -679,21 +681,12 @@ class DtsenController extends Controller
                     }
                 }
 
-                if ($matchesQuery) {
+                if ($matchesQuery && !in_array($colKey, $focusColumns, true)) {
                     $focusColumns[] = $colKey;
                 }
             }
-
-            if (!empty($focusColumns)) {
-                foreach (['nama', 'nama_lengkap'] as $nameKey) {
-                    if (isset($activeColumnsMap[$nameKey]) && !in_array($nameKey, $focusColumns, true)) {
-                        array_unshift($focusColumns, $nameKey);
-                        break;
-                    }
-                }
-            }
         }
-        if (empty($focusColumns)) {
+        if (empty($focusColumns) && $effectiveSearch === '') {
             $focusColumns = $aggregateInsight['focus_columns'] ?? [];
         }
 
@@ -1180,6 +1173,9 @@ class DtsenController extends Controller
         ini_set('memory_limit', '1024M');
 
         $selectedColumns = $request->input('selected_columns', []);
+        if ($request->has('selected_columns_json')) {
+            $selectedColumns = json_decode((string) $request->input('selected_columns_json'), true);
+        }
         if ($request->input('columns_mode') === 'visible' && (!is_array($selectedColumns) || count($selectedColumns) === 0)) {
             return back()->with('error', 'Pilih minimal satu kolom tabel untuk diekspor.');
         }
@@ -1220,7 +1216,7 @@ class DtsenController extends Controller
             'order_by' => $orderBy,
             'filters' => $request->all(),
             'selected_columns' => $selectedColumns,
-            'columns_mode' => $request->input('columns_mode', 'all'),
+            'columns_mode' => $request->input('columns_mode', $search !== '' ? 'search' : 'all'),
             'export_path' => $exportPath,
             'limit' => 0
         ]);

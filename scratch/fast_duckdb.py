@@ -133,6 +133,39 @@ def fuzzy_word_condition(column, word):
     return f"len(list_filter({words}, token -> length(token) BETWEEN {len(word)-1} AND {len(word)+1} AND levenshtein(token, '{word.lower()}') <= 1)) > 0"
 
 
+def matching_search_columns(con, table_ref, where_sql, columns, search):
+    """Find data columns containing search terms across all matching rows."""
+    stop = {'dan', 'yang', 'dari', 'pada', 'untuk', 'dengan', 'atau', 'cari',
+            'data', 'penduduk', 'orang', 'warga', 'status', 'wilayah', 'daerah',
+            'provinsi', 'kabupaten', 'kota', 'kecamatan', 'desa', 'kelurahan',
+            'alamat', 'tolong', 'saya', 'tampilkan', 'semua'}
+    terms = list(dict.fromkeys(t for t in re.findall(r'[^\W_]+', search.lower())
+                               if len(t) >= 3 and t not in stop))[:12]
+    if not terms:
+        return []
+    candidates = [c for c in columns if c.lower() not in
+                  {'id', 'quality_issues', 'quality_status', 'extra_attributes', 'created_at', 'updated_at'}]
+    matches = []
+    # Small batches keep the aggregate query manageable for wide datasets.
+    for start in range(0, len(candidates), 32):
+        batch = candidates[start:start + 32]
+        expressions = []
+        for column in batch:
+            quoted = '"' + column.replace('"', '""') + '"'
+            value = f'LOWER(CAST({quoted} AS VARCHAR))'
+            conditions = []
+            for term in terms:
+                literal = term.replace("'", "''")
+                conditions.append(f"contains({value}, '{literal}')")
+                fuzzy = fuzzy_word_condition(column.replace('"', '""'), term)
+                if fuzzy:
+                    conditions.append(fuzzy)
+            expressions.append('bool_or(' + ' OR '.join(conditions) + ')')
+        flags = con.execute('SELECT ' + ', '.join(expressions) + f' FROM {table_ref}{where_sql}').fetchone()
+        matches.extend(column for column, flag in zip(batch, flags) if flag)
+    return matches
+
+
 def parse_semantic_nlq(search_str, existing_cols, table_ref):
     if not search_str or len(search_str.strip()) < 2:
         return None, [], None, None
@@ -1850,6 +1883,9 @@ def run_duckdb_query():
                 "stats": stats,
                 "issue_items": issue_items,
                 "db_columns": cols_list,
+                "matched_columns": matching_search_columns(
+                    con, table_ref, where_sql, cols_list, clean_str(params.get('search'))
+                ) if clean_str(params.get('search')) and filtered_total else [],
                 "nlq_info": nlq_info,
                 "aggregate_insight": nlq_info.get("aggregate_insight", None)
             }
@@ -2178,6 +2214,12 @@ def run_duckdb_query():
         limit_rows = int(params.get('limit', 100000))
         limit_sql = f' LIMIT {limit_rows}' if limit_rows > 0 else ''
         cols_list = list(existing_cols.values())
+        if params.get('columns_mode') == 'search':
+            cols_list = matching_search_columns(con, table_ref, where_sql, cols_list, clean_str(params.get('search')))
+            if not cols_list:
+                print('[DUCKDB_ERROR] No matching data columns', flush=True)
+                con.close()
+                return
         if params.get('columns_mode') == 'visible':
             requested = params.get('selected_columns', [])
             if not isinstance(requested, list) or not requested:

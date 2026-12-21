@@ -132,9 +132,7 @@
                             @endif
                         @endforeach
                         <input type="hidden" name="columns_mode" value="visible">
-                        <template x-for="column in visibleCols" :key="column">
-                            <input type="hidden" name="selected_columns[]" :value="column">
-                        </template>
+                        <input type="hidden" name="selected_columns_json" :value="JSON.stringify(visibleCols)">
                         <p class="text-xs text-slate-600">Ekspor mengikuti hasil pencarian dan filter aktif, dengan <strong x-text="visibleCols.length"></strong> kolom yang tampil di tabel.</p>
                         <details class="text-xs text-slate-600">
                             <summary class="cursor-pointer font-semibold">Lihat kolom yang akan diekspor</summary>
@@ -1699,7 +1697,7 @@ function dtsenApp() {
         showPreviewModal: false,
         showColumnModal: false,
         previewData: null,
-        visibleCols: validSavedCols.length > 0 ? validSavedCols : [...allColKeys],
+        visibleCols: @json($search !== '') ? @json(array_values($focusColumns)) : (validSavedCols.length > 0 ? validSavedCols : [...allColKeys]),
         showTranslatedLabels: initialShowTranslated,
         toggleTranslatorMode() {
             this.showTranslatedLabels = !this.showTranslatedLabels;
