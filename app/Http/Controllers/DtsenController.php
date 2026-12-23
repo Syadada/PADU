@@ -1013,10 +1013,6 @@ class DtsenController extends Controller
         $desil = $request->input('desil', 'semua');
         $orderBy = $request->input('order_by', 'id_desc');
 
-        // Total dataset rows
-        $totalRowsData = $this->runDuckDbQuery('total_system_rows', []);
-        $totalRows = $totalRowsData['total_rows'] ?? 0;
-
         // Total baris yang terfilter dengan parameter pencarian saat ini
         $filteredData = $this->runDuckDbQuery('page_data', [
             'search' => $search,
@@ -1030,6 +1026,8 @@ class DtsenController extends Controller
             'per_page' => 5,
             'filters' => $request->all(),
         ]);
+        // page_data already returns both totals, so avoid starting Python twice.
+        $totalRows = (int) ($filteredData['total_system_rows'] ?? 0);
         $filteredRows = (int) ($filteredData['filtered_total'] ?? $totalRows);
 
         $exportColumns = $search !== ''
@@ -1267,6 +1265,13 @@ class DtsenController extends Controller
 
             $zipContentsAdded = $zip->addFile($exportPath, $dataFileName)
                 && $zip->addFromString('metadata.txt', $metadataContent);
+            if ($zipContentsAdded && method_exists($zip, 'setCompressionName')) {
+                $zip->setCompressionName(
+                    $dataFileName,
+                    $fileExt === 'xlsx' ? \ZipArchive::CM_STORE : \ZipArchive::CM_DEFLATE,
+                    $fileExt === 'xlsx' ? 0 : 1
+                );
+            }
             $zipClosed = $zip->close();
             clearstatcache(true, $zipPath);
             $zipSize = file_exists($zipPath) ? filesize($zipPath) : 0;
@@ -2269,60 +2274,9 @@ class DtsenController extends Controller
      */
     public function exportCsv(Request $request)
     {
-        set_time_limit(0);
-        ini_set('memory_limit', '1024M');
-        $mode = $request->input('mode', 'as_is');
-        $format = strtolower($request->input('format', 'xlsx'));
-        $filters = [
-            'search' => trim($request->input('search', '')),
-            'desil' => $request->input('desil', 'semua'),
-            'jenis_kelamin' => $request->input('jenis_kelamin', 'semua'),
-            'quality_status' => $request->input('quality_status', 'semua'),
-            'format' => $format,
-        ];
-        $paramsJson = json_encode($filters);
-
-        self::logActivity('INFO', "Memulai ekspor berkas data mode '{$mode}' format '{$format}' ke folder src-export/...");
-
-        $pyScript = base_path('scratch/fast_export.py');
-        $dbPath = database_path('database.sqlite');
-        $exportDir = base_path('src-export');
-
-        if (!file_exists($exportDir)) {
-            @mkdir($exportDir, 0777, true);
-        }
-
-        $pyBin = $this->getPythonBinary();
-        if (file_exists($pyScript) && $pyBin) {
-            $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($exportDir) . " " . escapeshellarg($mode) . " " . escapeshellarg($paramsJson) . " 2>&1";
-            $startT = microtime(true);
-            $output = shell_exec($cmd);
-            $elapsedT = round(microtime(true) - $startT, 2);
-
-            if (str_contains($output, '[EXPORT_SUCCESS]')) {
-                $exportedFile = '';
-                $rowCountStr = '';
-                $sizeStr = '';
-
-                if (preg_match('/\[EXPORT_SUCCESS\]\s*([^\s|]+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)(?:\s*\||$)/', $output, $matches)) {
-                    $exportedFile = trim($matches[1]);
-                    $rowCountStr = trim(str_ireplace('baris', '', $matches[2]));
-                    $sizeStr = trim($matches[3]);
-                }
-
-                $fileInfo = !empty($exportedFile) ? " ke 'src-export/{$exportedFile}' ({$sizeStr})" : "";
-                $succMsg = "🟢 Data ({$rowCountStr} baris) selesai diekspor{$fileInfo} dalam {$elapsedT} detik.";
-                self::logActivity('SUCCESS', $succMsg);
-                return redirect()->route('dtsen.export-page')->with('success', $succMsg);
-            } else {
-                $errMsg = "Gagal mengekspor data via Python Engine: " . substr($output, 0, 200);
-                self::logActivity('ERROR', $errMsg);
-                return redirect()->route('dtsen.index')->with('error', $errMsg);
-            }
-        }
-
-        self::logActivity('ERROR', "Script Python fast_export.py tidak ditemukan.");
-        return redirect()->route('dtsen.index')->with('error', "Script Python fast_export.py tidak ditemukan.");
+        // Keep the legacy route while sending every dataset export through the
+        // same Python/DuckDB path used by the filtered export page.
+        return $this->exportSearch($request);
     }
 
     /**

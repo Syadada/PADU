@@ -19,13 +19,27 @@
             <button type="button" @click="showExportModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-base cursor-pointer flex items-center"><i class="fi fi-rr-cross"></i></button>
         </div>
 
-        <form action="{{ route('dtsen.export') }}" method="GET" class="space-y-4">
+        <form action="{{ route('dtsen.export-search') }}" method="GET" class="space-y-4">
             <input type="hidden" name="search" value="{{ $search ?? '' }}">
             <input type="hidden" name="desil" value="{{ $desil ?? 'semua' }}">
             <input type="hidden" name="jenis_kelamin" value="{{ $jenisKelamin ?? 'semua' }}">
             <input type="hidden" name="pendidikan" value="{{ $pendidikan ?? 'semua' }}">
             <input type="hidden" name="status_bekerja" value="{{ $statusBekerja ?? 'semua' }}">
             <input type="hidden" name="status_kawin" value="{{ $statusKawin ?? 'semua' }}">
+            @foreach(request()->query() as $key => $value)
+                @if(!in_array($key, ['page', 'search', 'desil', 'jenis_kelamin', 'pendidikan', 'status_bekerja', 'status_kawin', 'mode', 'format', 'columns_mode', 'selected_columns', '_token'], true))
+                    @if(is_array($value))
+                        @foreach($value as $item)
+                            @if(is_scalar($item))
+                                <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
+                            @endif
+                        @endforeach
+                    @elseif(is_scalar($value))
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endif
+                @endif
+            @endforeach
+            <input type="hidden" name="columns_mode" value="{{ !empty($search) ? 'search' : 'filters' }}">
 
             <!-- 1. Mode Ekspor Data -->
             <div class="space-y-2">
