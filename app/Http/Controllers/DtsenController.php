@@ -258,6 +258,20 @@ class DtsenController extends Controller
         $defaultOrder = $isSalaryRoute ? 'gaji_desc' : 'id_desc';
         $orderBy = $request->input('order_by', $request->input('salary_sort', $defaultOrder));
         $effectiveSearch = $search ?: $request->input('salary_search', '');
+        $queryFilters = $request->except(['page', 'per_page', 'order_by', 'salary_sort', 'kpi_var']);
+        $datasetPath = database_path('dataset.duckdb');
+        $datasetRevision = is_file($datasetPath)
+            ? (string) filemtime($datasetPath) . '-' . (string) filesize($datasetPath)
+            : 'missing';
+        $searchColumnsCacheKey = 'dtsen.search-columns.' . hash('sha256', json_encode([
+            'dataset' => $datasetRevision,
+            'search' => mb_strtolower(trim($effectiveSearch)),
+            'search_by' => $searchBy,
+            'filters' => $queryFilters,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $cachedSearchColumns = $effectiveSearch !== ''
+            ? \Illuminate\Support\Facades\Cache::get($searchColumnsCacheKey)
+            : null;
 
         // Execute Page Query via Pure DuckDB High-Speed Engine
         $duckPageData = $this->runDuckDbQuery('page_data', [
@@ -269,7 +283,8 @@ class DtsenController extends Controller
             'bulk_field' => $bulkField,
             'quality_status' => $qualityStatus,
             'order_by' => $orderBy,
-            'filters' => $request->all()
+            'filters' => $request->all(),
+            'matched_columns_cache' => is_array($cachedSearchColumns) ? $cachedSearchColumns : null,
         ]) ?? [
             'total_system_rows' => 0,
             'filtered_total' => 0,
@@ -279,6 +294,9 @@ class DtsenController extends Controller
             'stats' => ['total_rows' => 0, 'total_kk' => 0, 'valid_count' => 0, 'warning_count' => 0, 'critical_count' => 0, 'multi_error_count' => 0, 'error_count' => 0],
             'issue_items' => []
         ];
+        if ($effectiveSearch !== '' && is_array($duckPageData['matched_columns'] ?? null)) {
+            \Illuminate\Support\Facades\Cache::put($searchColumnsCacheKey, $duckPageData['matched_columns'], now()->addHours(6));
+        }
 
         $nlqInfo = $duckPageData['nlq_info'] ?? null;
         $aggregateInsight = $duckPageData['aggregate_insight'] ?? null;
@@ -759,12 +777,21 @@ class DtsenController extends Controller
             $kpiTargetVar = array_key_first($activeColumnsMap);
         }
 
-        $duckKpi = $this->runDuckDbQuery('kpi_metrics', [
-            'kpi_var' => $kpiTargetVar,
+        $kpiCacheKey = 'dtsen.kpi.' . hash('sha256', json_encode([
+            'dataset' => $datasetRevision,
+            'variable' => $kpiTargetVar,
             'search' => $effectiveSearch,
             'quality_status' => $qualityStatus,
-            'filters' => $request->all()
-        ]);
+            'filters' => $queryFilters,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $duckKpi = \Illuminate\Support\Facades\Cache::remember($kpiCacheKey, now()->addSeconds(45), function () use ($kpiTargetVar, $effectiveSearch, $qualityStatus, $request) {
+            return $this->runDuckDbQuery('kpi_metrics', [
+                'kpi_var' => $kpiTargetVar,
+                'search' => $effectiveSearch,
+                'quality_status' => $qualityStatus,
+                'filters' => $request->all()
+            ]);
+        });
 
         $gajiMax = (float)($duckKpi['max'] ?? 0);
         $gajiMin = (float)($duckKpi['min'] ?? 0);

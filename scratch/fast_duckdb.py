@@ -123,7 +123,9 @@ def clean_str(val):
     s = str(val).strip()
     return '' if s.lower() in ('none', 'null', 'semua') else s
 
-def fuzzy_word_condition(column, word):
+def fuzzy_word_condition(column, word, enabled=True):
+    if not enabled:
+        return None
     if not word.isalpha() or len(word) < 5:
         return None
     if any(part in column.lower() for part in ('nik', 'kependudukan', 'kartu_keluarga', 'kode', 'tanggal', 'tgl')):
@@ -237,7 +239,7 @@ def filtered_variable_columns(filters, existing_cols):
     return list(dict.fromkeys(found))
 
 
-def parse_semantic_nlq(search_str, existing_cols, table_ref):
+def parse_semantic_nlq(search_str, existing_cols, table_ref, allow_fuzzy=False):
     if not search_str or len(search_str.strip()) < 2:
         return None, [], None, None
     
@@ -1132,7 +1134,7 @@ def parse_semantic_nlq(search_str, existing_cols, table_ref):
             rw_clean = rw.replace("'", "''")
             sub_terms = [f'LOWER(CAST("{c}" AS VARCHAR)) LIKE \'%{rw_clean}%\'' for c in target_cols_for_residual]
             sub_terms.extend(condition for c in target_cols_for_residual
-                             if (condition := fuzzy_word_condition(c, rw_clean)))
+                             if (condition := fuzzy_word_condition(c, rw_clean, allow_fuzzy)))
             if sub_terms:
                 res_terms.append('(' + ' OR '.join(sub_terms) + ')')
                 tags.append(f'Kata: {rw.title()}')
@@ -1409,6 +1411,7 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
             if not search_by or search_by == 'all':
                 search_by = clean_str(filters_map.get('search_by', 'all')).lower()
 
+    allow_fuzzy_search = bool(params.get('enable_fuzzy_search', False))
     if search:
         search_clean = search.lower().replace("'", "''")
         nik_col = existing_cols.get('nomor_induk_kependudukan', existing_cols.get('nik', 'nik'))
@@ -1425,7 +1428,7 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
             where_clauses.append(f'CAST("{kk_col}" AS VARCHAR) LIKE \'%{target_str}%\'')
         elif search_by in ('nama', 'nama_lengkap'):
             exact = f'LOWER(CAST("{nama_col}" AS VARCHAR)) LIKE \'%{search_clean}%\''
-            fuzzy = fuzzy_word_condition(nama_col, search)
+            fuzzy = fuzzy_word_condition(nama_col, search, allow_fuzzy_search)
             where_clauses.append(f'({exact} OR {fuzzy})' if fuzzy else exact)
         elif search_by in ('wilayah', 'daerah'):
             prov_col = existing_cols.get('provinsi')
@@ -1441,7 +1444,7 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
             if alamat_col: w_parts.append(f'LOWER(CAST("{alamat_col}" AS VARCHAR)) LIKE \'%{search_clean}%\'')
             for column in (prov_col, kab_col, kec_col, desa_col, alamat_col):
                 if column:
-                    fuzzy = fuzzy_word_condition(column, search)
+                    fuzzy = fuzzy_word_condition(column, search, allow_fuzzy_search)
                     if fuzzy:
                         w_parts.append(fuzzy)
             if w_parts:
@@ -1492,7 +1495,7 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
         elif search_by in existing_cols:
             actual_col = existing_cols[search_by]
             exact = f'LOWER(CAST("{actual_col}" AS VARCHAR)) LIKE \'%{search_clean}%\''
-            fuzzy = fuzzy_word_condition(actual_col, search)
+            fuzzy = fuzzy_word_condition(actual_col, search, allow_fuzzy_search)
             where_clauses.append(f'({exact} OR {fuzzy})' if fuzzy else exact)
         else:
             # 1. Cek Kueri Analitik / Agregasi Otomatis (Tanpa LLM)
@@ -1518,7 +1521,9 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
                 }
             else:
                 # Global 'all' search: first check Smart Semantic NLQ Parser
-                nlq_sql, nlq_tags, nlq_expl, nlq_order = parse_semantic_nlq(search, existing_cols, table_ref)
+                nlq_sql, nlq_tags, nlq_expl, nlq_order = parse_semantic_nlq(
+                    search, existing_cols, table_ref, allow_fuzzy=allow_fuzzy_search
+                )
                 if nlq_tags or nlq_order:
                     if nlq_sql:
                         where_clauses.append(f'({nlq_sql})')
@@ -1536,7 +1541,7 @@ def build_where_clause(con, table_ref, params, metadata_checks=()):
                     if searchable_cols:
                         or_terms = [f'LOWER(CAST("{c}" AS VARCHAR)) LIKE \'%{search_clean}%\'' for c in searchable_cols]
                         or_terms.extend(condition for c in searchable_cols
-                                        if (condition := fuzzy_word_condition(c, search)))
+                                        if (condition := fuzzy_word_condition(c, search, allow_fuzzy_search)))
                         where_clauses.append('(' + ' OR '.join(or_terms) + ')')
 
     # 1b. Bulk Search (NIK / KK)
@@ -1822,6 +1827,16 @@ def run_duckdb_query():
 
             # 2. Filtered total count
             filtered_total = con.execute(f"SELECT COUNT(*) FROM {table_ref}{where_sql};").fetchone()[0]
+            if filtered_total == 0 and clean_str(params.get('search')) and not params.get('enable_fuzzy_search'):
+                fuzzy_params = dict(params)
+                fuzzy_params['enable_fuzzy_search'] = True
+                fuzzy_where, fuzzy_cols, fuzzy_nlq = build_where_clause(
+                    con, table_ref, fuzzy_params, metadata_checks
+                )
+                fuzzy_total = con.execute(f"SELECT COUNT(*) FROM {table_ref}{fuzzy_where};").fetchone()[0]
+                if fuzzy_total:
+                    where_sql, existing_cols, nlq_info = fuzzy_where, fuzzy_cols, fuzzy_nlq
+                    filtered_total = fuzzy_total
 
             # 3. Paginated items
             cols_list = list(existing_cols.values())
@@ -1955,8 +1970,12 @@ def run_duckdb_query():
                 "issue_items": issue_items,
                 "db_columns": cols_list,
                 "filter_columns": filtered_variable_columns(params.get('filters'), existing_cols),
-                "matched_columns": matching_search_columns(
-                    con, table_ref, where_sql, cols_list, clean_str(params.get('search'))
+                "matched_columns": (
+                    params.get('matched_columns_cache')
+                    if isinstance(params.get('matched_columns_cache'), list)
+                    else matching_search_columns(
+                        con, table_ref, where_sql, cols_list, clean_str(params.get('search'))
+                    )
                 ) if clean_str(params.get('search')) and filtered_total else [],
                 "nlq_info": nlq_info,
                 "aggregate_insight": nlq_info.get("aggregate_insight", None)
@@ -2279,6 +2298,16 @@ def run_duckdb_query():
             print(f"[DUCKDB_ERROR] Breakdown Query failed: {e}", flush=True)
 
     elif mode == 'export_search_csv':
+        if clean_str(params.get('search')) and not params.get('enable_fuzzy_search'):
+            exact_total = con.execute(f"SELECT COUNT(*) FROM {table_ref}{where_sql};").fetchone()[0]
+            if exact_total == 0:
+                fuzzy_params = dict(params)
+                fuzzy_params['enable_fuzzy_search'] = True
+                fuzzy_where, fuzzy_cols, fuzzy_nlq = build_where_clause(
+                    con, table_ref, fuzzy_params, metadata_checks
+                )
+                if con.execute(f"SELECT COUNT(*) FROM {table_ref}{fuzzy_where};").fetchone()[0]:
+                    where_sql, existing_cols, nlq_info = fuzzy_where, fuzzy_cols, fuzzy_nlq
         export_file = params.get('export_path')
         if not export_file:
             export_file = os.path.join(os.path.dirname(db_path), 'search_export.csv')
