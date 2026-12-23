@@ -73,7 +73,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h3 class="font-extrabold text-slate-900">Pratinjau isi ekspor</h3>
-                    <p class="text-xs text-slate-500 mt-1">Paket akan memuat {{ count($exportVariableLabels) }} variabel dan {{ number_format($filteredRows) }} baris yang cocok dengan pencarian/filter aktif.</p>
+                    <p class="text-xs text-slate-500 mt-1">Paket akan memuat {{ count($exportVariableLabels) }} kolom termasuk status QC dan rincian temuannya, serta {{ number_format($filteredRows) }} baris yang cocok dengan pencarian/filter aktif.</p>
                 </div>
                 <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-100 text-blue-800 text-[11px] font-bold">
                     {{ count($exportPreviewRows) }} baris contoh

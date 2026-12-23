@@ -1033,7 +1033,14 @@ class DtsenController extends Controller
         $exportColumns = $search !== ''
             ? ($filteredData['matched_columns'] ?? [])
             : (($filteredData['filter_columns'] ?? []) ?: ($filteredData['db_columns'] ?? []));
+        foreach (['quality_status', 'quality_issues'] as $qcColumn) {
+            if (in_array($qcColumn, $filteredData['db_columns'] ?? [], true) && !in_array($qcColumn, $exportColumns, true)) {
+                $exportColumns[] = $qcColumn;
+            }
+        }
         $officialLabels = self::getAllOfficialVariables();
+        $officialLabels['quality_status'] = 'Status Pemeriksaan Kualitas';
+        $officialLabels['quality_issues'] = 'Rincian Temuan Pemeriksaan Kualitas';
         $exportVariableLabels = [];
         foreach ($exportColumns as $column) {
             $columnKey = strtolower((string) $column);
@@ -1198,7 +1205,11 @@ class DtsenController extends Controller
         $labelPath = $exportPath . '.labels.json';
         $labels = array_change_key_case(array_replace(
             self::getAllOfficialVariables(),
-            \App\Services\MetadataTranslatorService::getActiveVariableLabels()
+            \App\Services\MetadataTranslatorService::getActiveVariableLabels(),
+            [
+                'quality_status' => 'Status Pemeriksaan Kualitas',
+                'quality_issues' => 'Rincian Temuan Pemeriksaan Kualitas',
+            ]
         ), CASE_LOWER);
         if (file_put_contents($labelPath, json_encode($labels, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) === false) {
             return back()->with('error', 'Daftar nama variabel ekspor gagal disiapkan.');

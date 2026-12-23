@@ -2334,6 +2334,12 @@ def run_duckdb_query():
                 print('[DUCKDB_ERROR] Selected columns not found', flush=True)
                 con.close()
                 return
+        # Include row-level QC output in every dataset export, including a
+        # user-selected column subset.
+        for qc_name in ('quality_status', 'quality_issues'):
+            qc_column = existing_cols.get(qc_name)
+            if qc_column and qc_column not in cols_list:
+                cols_list.append(qc_column)
         label_path = params.get('label_path')
         if label_path:
             with open(label_path, encoding='utf-8') as label_file:
