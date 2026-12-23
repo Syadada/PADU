@@ -142,6 +142,19 @@
                                 </template>
                             </ul>
                         </details>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-slate-800 uppercase">Simpan hasil QC di</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2 cursor-pointer">
+                                    <input type="radio" name="qc_output" value="data" checked class="mt-0.5 accent-blue-600">
+                                    <span class="text-xs text-slate-700">Kolom CSV / Excel</span>
+                                </label>
+                                <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2 cursor-pointer">
+                                    <input type="radio" name="qc_output" value="qc_txt" class="mt-0.5 accent-blue-600">
+                                    <span class="text-xs text-slate-700">File QC.txt di ZIP</span>
+                                </label>
+                            </div>
+                        </div>
 
                         <!-- 1. Mode Ekspor Data -->
                         <div class="space-y-2">

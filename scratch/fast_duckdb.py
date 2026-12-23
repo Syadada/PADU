@@ -149,6 +149,32 @@ def export_column_label(column, labels):
     return f'{label} {suffix}'
 
 
+def write_qc_report(con, table_ref, where_sql, columns, report_path):
+    id_col = columns.get('id')
+    status_col = columns.get('quality_status')
+    issues_col = columns.get('quality_issues')
+    if not report_path or not id_col or not status_col or not issues_col:
+        return False
+    quoted = lambda name: '"' + name.replace('"', '""') + '"'
+    query = (
+        f"SELECT CAST({quoted(id_col)} AS VARCHAR), "
+        f"COALESCE(CAST({quoted(status_col)} AS VARCHAR), 'Tidak tersedia'), "
+        f"COALESCE(CAST({quoted(issues_col)} AS VARCHAR), 'Tidak ada temuan') "
+        f"FROM {table_ref}{where_sql} ORDER BY {quoted(id_col)}"
+    )
+    result = con.execute(query)
+    with open(report_path, 'w', encoding='utf-8', newline='') as report:
+        report.write("LAPORAN PEMERIKSAAN KUALITAS DATA\n")
+        report.write("ID\tSTATUS QC\tRINCIAN TEMUAN\n")
+        while True:
+            batch = result.fetchmany(5000)
+            if not batch:
+                break
+            for row_id, status, issues in batch:
+                report.write(f"{row_id}\t{status}\t{issues}\n")
+    return True
+
+
 def write_formatted_excel(csv_path, excel_path):
     import csv
     from itertools import chain, islice
@@ -2334,12 +2360,25 @@ def run_duckdb_query():
                 print('[DUCKDB_ERROR] Selected columns not found', flush=True)
                 con.close()
                 return
-        # Include row-level QC output in every dataset export, including a
-        # user-selected column subset.
-        for qc_name in ('quality_status', 'quality_issues'):
-            qc_column = existing_cols.get(qc_name)
-            if qc_column and qc_column not in cols_list:
-                cols_list.append(qc_column)
+        qc_report_path = params.get('qc_report_path')
+        if params.get('qc_output', 'data') == 'qc_txt':
+            if not write_qc_report(con, table_ref, where_sql, existing_cols, qc_report_path):
+                print('[DUCKDB_ERROR] QC report could not be generated', flush=True)
+                con.close()
+                return
+            qc_columns = {existing_cols.get('quality_status'), existing_cols.get('quality_issues')}
+            cols_list = [column for column in cols_list if column not in qc_columns]
+            if not cols_list and existing_cols.get('id'):
+                cols_list = [existing_cols['id']]
+            if not cols_list:
+                print('[DUCKDB_ERROR] No data columns selected', flush=True)
+                con.close()
+                return
+        else:
+            for qc_name in ('quality_status', 'quality_issues'):
+                qc_column = existing_cols.get(qc_name)
+                if qc_column and qc_column not in cols_list:
+                    cols_list.append(qc_column)
         label_path = params.get('label_path')
         if label_path:
             with open(label_path, encoding='utf-8') as label_file:

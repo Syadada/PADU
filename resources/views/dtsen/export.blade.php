@@ -165,10 +165,24 @@
                     <input type="hidden" name="order_by" value="{{ $orderBy }}">
 
                     @foreach(request()->query() as $qk => $qv)
-                        @if(!in_array($qk, ['page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'desil', 'quality_status', 'order_by', 'format', '_token']) && !empty($qv))
+                        @if(!in_array($qk, ['page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'desil', 'quality_status', 'order_by', 'format', 'qc_output', '_token']) && !empty($qv))
                             <input type="hidden" name="{{ $qk }}" value="{{ is_array($qv) ? implode(',', $qv) : $qv }}">
                         @endif
                     @endforeach
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-800 uppercase">Simpan hasil QC di</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2 cursor-pointer">
+                                <input type="radio" name="qc_output" value="data" checked class="mt-0.5 accent-blue-600">
+                                <span class="text-xs text-slate-700">Kolom CSV / Excel</span>
+                            </label>
+                            <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2 cursor-pointer">
+                                <input type="radio" name="qc_output" value="qc_txt" class="mt-0.5 accent-blue-600">
+                                <span class="text-xs text-slate-700">File QC.txt di ZIP</span>
+                            </label>
+                        </div>
+                    </div>
 
                     <!-- Pilihan Format Berkas Data di Dalam ZIP -->
                     <div class="space-y-2">
@@ -225,7 +239,7 @@
                     <input type="hidden" name="order_by" value="{{ $orderBy }}">
 
                     @foreach(request()->query() as $qk => $qv)
-                        @if(!in_array($qk, ['page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'desil', 'quality_status', 'order_by', 'format', 'mode', '_token']) && !empty($qv))
+                        @if(!in_array($qk, ['page', 'search', 'search_by', 'bulk_search', 'bulk_field', 'desil', 'quality_status', 'order_by', 'format', 'mode', 'qc_output', '_token']) && !empty($qv))
                             <input type="hidden" name="{{ $qk }}" value="{{ is_array($qv) ? implode(',', $qv) : $qv }}">
                         @endif
                     @endforeach
@@ -248,6 +262,20 @@
                                     <strong class="block text-xs text-slate-900">Mode B: Cleaned Only (Data Cacat Dibuang)</strong>
                                     <p class="text-[11px] text-slate-500">Hanya mengekspor baris data yang Valid.</p>
                                 </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-slate-800 uppercase">Simpan hasil QC di</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2 cursor-pointer">
+                                <input type="radio" name="qc_output" value="data" checked class="mt-0.5 accent-blue-600">
+                                <span class="text-xs text-slate-700">Kolom CSV / Excel</span>
+                            </label>
+                            <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2 cursor-pointer">
+                                <input type="radio" name="qc_output" value="qc_txt" class="mt-0.5 accent-blue-600">
+                                <span class="text-xs text-slate-700">File QC.txt di ZIP</span>
                             </label>
                         </div>
                     </div>

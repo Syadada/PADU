@@ -1183,6 +1183,7 @@ class DtsenController extends Controller
         $exportMode = $request->input('mode', 'as_is') === 'cleaned_only' ? 'cleaned_only' : 'as_is';
         $qualityStatus = $exportMode === 'cleaned_only' ? 'Valid' : $request->input('quality_status', 'semua');
         $orderBy = $request->input('order_by', 'id_desc');
+        $qcOutput = $request->input('qc_output') === 'qc_txt' ? 'qc_txt' : 'data';
         $format = strtolower(trim($request->input('format', 'xlsx')));
         $isExcel = in_array($format, ['xlsx', 'xls', 'excel']);
         $fileExt = $isExcel ? 'xlsx' : 'csv';
@@ -1201,6 +1202,8 @@ class DtsenController extends Controller
         $timestamp = date('Ymd_His') . '_' . bin2hex(random_bytes(3));
         $dataFileName = 'Hasil_Pencarian_DTSEN_' . $timestamp . '.' . $fileExt;
         $exportPath = $srcExportDir . DIRECTORY_SEPARATOR . $dataFileName;
+        $qcReportName = 'QC_' . $timestamp . '.txt';
+        $qcReportPath = $srcExportDir . DIRECTORY_SEPARATOR . $qcReportName;
 
         $labelPath = $exportPath . '.labels.json';
         $labels = array_change_key_case(array_replace(
@@ -1226,6 +1229,8 @@ class DtsenController extends Controller
                 'filters' => $request->all(),
                 'selected_columns' => $selectedColumns,
                 'columns_mode' => $request->input('columns_mode', $search !== '' ? 'search' : 'filters'),
+                'qc_output' => $qcOutput,
+                'qc_report_path' => $qcOutput === 'qc_txt' ? $qcReportPath : null,
                 'label_path' => $labelPath,
                 'export_path' => $exportPath,
                 'limit' => 0
@@ -1256,8 +1261,10 @@ class DtsenController extends Controller
 
             $metadataContent .= "Mode Ekspor            : " . ($exportMode === 'cleaned_only' ? 'Hanya Baris Valid' : 'Semua Status QC yang Cocok Filter') . "\n" .
                 "Filter Status Validasi : " . ($qualityStatus !== 'semua' ? $qualityStatus : 'Semua Status Kualitas') . "\n" .
+                "Penempatan Hasil QC    : " . ($qcOutput === 'qc_txt' ? "Berkas {$qcReportName}" : "Kolom pada berkas data") . "\n" .
                 "Urutan Data (Order)    : {$orderBy}\n" .
-                "Paket Berkas Hasil     : ZIP Archive (.ZIP) memuat Berkas Data + Metadata.txt\n" .
+                "Paket Berkas Hasil     : ZIP Archive (.ZIP) memuat Berkas Data + Metadata.txt" .
+                ($qcOutput === 'qc_txt' ? " + QC.txt\n" : "\n") .
                 "--------------------------------------------------------------------------------\n" .
                 "Catatan Kepatuhan: Berkas diekspor otomatis sesuai regulasi tata kelola BSSN\n" .
                 "dan UU Pelindungan Data Pribadi (UU PDP No. 27/2022).\n" .
@@ -1271,11 +1278,15 @@ class DtsenController extends Controller
             $zipOpened = $zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
             if ($zipOpened !== true) {
                 @unlink($exportPath);
+                @unlink($qcReportPath);
                 return back()->with('error', 'Paket ZIP tidak dapat dibuat. Periksa izin tulis folder src-export/.');
             }
 
             $zipContentsAdded = $zip->addFile($exportPath, $dataFileName)
                 && $zip->addFromString('metadata.txt', $metadataContent);
+            if ($zipContentsAdded && $qcOutput === 'qc_txt') {
+                $zipContentsAdded = is_file($qcReportPath) && $zip->addFile($qcReportPath, 'QC.txt');
+            }
             if ($zipContentsAdded && method_exists($zip, 'setCompressionName')) {
                 $zip->setCompressionName(
                     $dataFileName,
@@ -1289,11 +1300,15 @@ class DtsenController extends Controller
             if (!$zipContentsAdded || !$zipClosed || $zipSize <= 0) {
                 @unlink($zipPath);
                 @unlink($exportPath);
+                @unlink($qcReportPath);
                 return back()->with('error', 'Paket ZIP gagal diselesaikan. Silakan coba ekspor kembali.');
             }
 
             // Hapus file data sementara setelah paket ZIP berhasil diverifikasi.
             @unlink($exportPath);
+            if ($qcOutput === 'qc_txt') {
+                @unlink($qcReportPath);
+            }
 
             self::logActivity('SUCCESS', "Hasil pencarian berhasil diekspor ke paket ZIP 'src-export/{$zipName}' (" . number_format($zipSize) . " bytes).");
 
@@ -1326,6 +1341,8 @@ class DtsenController extends Controller
             ]);
         }
 
+        @unlink($exportPath);
+        @unlink($qcReportPath);
         return back()->with('error', 'Gagal membuat berkas ekspor hasil pencarian atau data kosong.');
     }
 

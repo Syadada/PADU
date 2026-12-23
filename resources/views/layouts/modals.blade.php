@@ -27,7 +27,7 @@
             <input type="hidden" name="status_bekerja" value="{{ $statusBekerja ?? 'semua' }}">
             <input type="hidden" name="status_kawin" value="{{ $statusKawin ?? 'semua' }}">
             @foreach(request()->query() as $key => $value)
-                @if(!in_array($key, ['page', 'search', 'desil', 'jenis_kelamin', 'pendidikan', 'status_bekerja', 'status_kawin', 'mode', 'format', 'columns_mode', 'selected_columns', '_token'], true))
+                @if(!in_array($key, ['page', 'search', 'desil', 'jenis_kelamin', 'pendidikan', 'status_bekerja', 'status_kawin', 'mode', 'format', 'qc_output', 'columns_mode', 'selected_columns', '_token'], true))
                     @if(is_array($value))
                         @foreach($value as $item)
                             @if(is_scalar($item))
@@ -40,6 +40,20 @@
                 @endif
             @endforeach
             <input type="hidden" name="columns_mode" value="{{ !empty($search) ? 'search' : 'filters' }}">
+
+            <div class="space-y-2">
+                <div class="text-xs font-bold text-slate-800 uppercase">Simpan hasil QC di</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2 cursor-pointer">
+                        <input type="radio" name="qc_output" value="data" checked class="mt-0.5 accent-blue-600">
+                        <span class="text-xs text-slate-700">Kolom CSV / Excel</span>
+                    </label>
+                    <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2 cursor-pointer">
+                        <input type="radio" name="qc_output" value="qc_txt" class="mt-0.5 accent-blue-600">
+                        <span class="text-xs text-slate-700">File QC.txt di ZIP</span>
+                    </label>
+                </div>
+            </div>
 
             <!-- 1. Mode Ekspor Data -->
             <div class="space-y-2">
