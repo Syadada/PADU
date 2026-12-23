@@ -149,11 +149,6 @@ class DtsenController extends Controller
             ]
         );
 
-        $podesDict = \App\Services\MetadataTranslatorService::getPodesDictionary();
-        if (!empty($podesDict['flat_labels'])) {
-            $base = array_merge($base, $podesDict['flat_labels']);
-        }
-
         $regLabels = \App\Services\MetadataTranslatorService::getRegisteredLabels();
         if (!empty($regLabels)) {
             $base = array_merge($base, $regLabels);
@@ -163,6 +158,17 @@ class DtsenController extends Controller
         if (!empty($activeMetadataLabels)) {
             $base = array_merge($base, $activeMetadataLabels);
         }
+
+        // Prefer official codebook labels over dataset-inferred placeholder labels.
+        $podesDict = \App\Services\MetadataTranslatorService::getPodesDictionary();
+        if (!empty($podesDict['flat_labels'])) {
+            foreach ($podesDict['flat_labels'] as $key => $label) {
+                $base[$key] = \App\Services\MetadataTranslatorService::getPodesLabel((string) $key) ?? $label;
+            }
+        }
+
+        $uploadedLabels = \App\Services\MetadataTranslatorService::getUploadedMetadataLabels();
+        if (!empty($uploadedLabels)) $base = array_merge($base, $uploadedLabels);
 
         $manualLabels = \App\Services\MetadataTranslatorService::getManuallyMappedLabels();
         if (!empty($manualLabels)) $base = array_merge($base, $manualLabels);
@@ -1046,9 +1052,11 @@ class DtsenController extends Controller
             $columnKey = strtolower((string) $column);
             $label = $officialLabels[$columnKey] ?? \App\Services\MetadataTranslatorService::getVariableLabel($columnKey);
             if (!$label) {
-                $label = preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $columnKey)
-                    ? 'Variabel belum dipetakan'
-                    : ucwords(str_replace(['_', '-'], ' ', $columnKey));
+                $label = preg_match('/^(?:c|col_\d+|column_\d+|unnamed(?:_\d+)?|field_\d+)$/i', $columnKey)
+                    ? 'Kolom belum dipetakan'
+                    : (preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $columnKey)
+                        ? 'Variabel belum dipetakan'
+                        : ucwords(str_replace(['_', '-'], ' ', $columnKey)));
             }
             $codeSuffix = '(' . strtoupper($columnKey) . ')';
             if (!str_ends_with(strtoupper(trim($label)), $codeSuffix)) {
@@ -1063,9 +1071,26 @@ class DtsenController extends Controller
             $preview = [];
             foreach ($exportPreviewColumns as $column) {
                 $value = $row[$column] ?? null;
+                $normalizedColumn = strtolower((string) $column);
+                if ($normalizedColumn === 'quality_issues') {
+                    if (is_string($value)) {
+                        $decoded = json_decode($value, true);
+                        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) $value = $decoded;
+                    }
+                    if (is_array($value)) {
+                        $issues = self::formatMissingIssues(array_values(array_filter(array_map(static fn ($issue) => trim((string) $issue), $value))));
+                    } elseif (is_scalar($value)) {
+                        $issues = self::formatMissingIssues(array_values(array_filter(array_map('trim', preg_split('/[,;\\n]+/', (string) $value) ?: []))));
+                    } else {
+                        $issues = [];
+                    }
+                    $shownIssues = array_slice($issues, 0, 3);
+                    $value = $shownIssues
+                        ? implode('; ', $shownIssues) . (count($issues) > 3 ? ' +' . (count($issues) - 3) . ' temuan lainnya' : '')
+                        : 'Tidak ada temuan';
+                }
                 if (is_array($value) || is_object($value)) $value = json_encode($value, JSON_UNESCAPED_UNICODE);
                 $value = $value === null || $value === '' ? '—' : (string) $value;
-                $normalizedColumn = strtolower((string) $column);
                 if (preg_match('/(^|_)(nik|no_kk|kk|nomor_induk_kependudukan|nomor_kartu_keluarga)(_|$)/', $normalizedColumn)) {
                     $value = strlen($value) >= 8 ? substr($value, 0, 4) . '********' . substr($value, -4) : '****************';
                 }
@@ -2443,7 +2468,7 @@ class DtsenController extends Controller
         $count = DtsenImportService::generateDemoData(100);
         session(['active_dataset_file' => 'demo_dtsen_sample.csv']);
         \Illuminate\Support\Facades\Cache::forever('active_dataset_file', 'demo_dtsen_sample.csv');
-        return redirect()->route('dtsen.index')->with('success', "Berhasil membuat {$count} data demo (100 baris dengan 30 error)!");
+        return redirect()->route('dtsen.index')->with('success', "Berhasil membuat {$count} data demo (100 baris, 4 anomali realistis untuk pemeriksaan QC).");
     }
 
     /**

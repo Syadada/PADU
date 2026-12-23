@@ -517,10 +517,17 @@ class AdminController extends Controller
 
                 $resolvedLabel = \App\Services\MetadataTranslatorService::getVariableLabel($key);
                 $existingLabel = trim((string)($variable['label'] ?? ''));
+                $existingLabelIsGeneric = in_array(strtolower($existingLabel), [
+                    'variabel belum dipetakan', 'kolom belum dipetakan', 'belum dipetakan'
+                ], true);
                 $existingLabelIsUseful = $existingLabel !== ''
+                    && !$existingLabelIsGeneric
                     && !preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $existingLabel)
                     && strcasecmp($existingLabel, $key) !== 0;
-                $label = $existingLabelIsUseful ? $existingLabel : ($resolvedLabel ?? $existingLabel);
+                $preferMappedMetadata = ($variable['source'] ?? '') === 'dataset_auto_learned';
+                $label = $preferMappedMetadata
+                    ? ($resolvedLabel ?? ($existingLabelIsUseful ? $existingLabel : ''))
+                    : ($existingLabelIsUseful ? $existingLabel : ($resolvedLabel ?? $existingLabel));
                 $label = preg_replace('/^' . preg_quote(strtoupper($key), '/') . '\\s*[-–:]\\s*/i', '', $label);
                 $label = preg_replace('/\\s*\\(' . preg_quote(strtoupper($key), '/') . '\\)\\s*$/i', '', $label);
                 if ($label === '' || preg_match('/^[a-z]{1,6}[0-9]{2,}[a-z0-9_]*$/i', $label)) {

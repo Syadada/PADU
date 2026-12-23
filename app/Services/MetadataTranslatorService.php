@@ -10,6 +10,7 @@ class MetadataTranslatorService
     private static ?array $aliasMap = null;
     private static ?array $cachedPodesDictionary = null;
     private static ?array $cachedActiveLabels = null;
+    private static ?array $cachedUploadedLabels = null;
 
     public static function clearCache(): void
     {
@@ -18,6 +19,7 @@ class MetadataTranslatorService
         self::$cachedPodesDictionary = null;
         self::$cachedRegisteredLabels = null;
         self::$cachedActiveLabels = null;
+        self::$cachedUploadedLabels = null;
     }
 
     /**
@@ -86,12 +88,55 @@ class MetadataTranslatorService
     {
         $clean = self::normalizeVariableKey($code);
         if ($clean === '') return null;
-        $labels = self::getActiveVariableLabels();
         $raw = strtolower(trim(explode(',', $code)[0]));
+        if (preg_match('/^(?:c|col_\d+|column_\d+|unnamed(?:_\d+)?|field_\d+)$/i', $raw)) {
+            return 'Kolom belum dipetakan (' . strtoupper($raw) . ')';
+        }
+
+        $manual = self::getManuallyMappedLabels();
+        if (isset($manual[$raw])) return $manual[$raw];
+        if (isset($manual[$clean])) return $manual[$clean];
+
+        $uploaded = self::getUploadedMetadataLabels();
+        if (isset($uploaded[$raw])) return $uploaded[$raw];
+        if (isset($uploaded[$clean])) return $uploaded[$clean];
+
+        // Official PODES labels must win over names inferred from a dataset sample.
+        $podesLabel = self::getPodesLabel($code);
+        if ($podesLabel !== null) return $podesLabel;
+
+        $labels = self::getActiveVariableLabels();
         if (isset($labels[$raw])) return $labels[$raw];
         if (isset($labels[$clean])) return preg_replace('/\s*\([^()]*\)\s*$/', '', $labels[$clean]) . ' (' . strtoupper($raw) . ')';
 
-        return self::getPodesLabel($code);
+        return null;
+    }
+
+    /** Return labels from user-trained active codebooks, excluding dataset-only scans. */
+    public static function getUploadedMetadataLabels(): array
+    {
+        if (self::$cachedUploadedLabels !== null) return self::$cachedUploadedLabels;
+        $labels = [];
+        foreach (OfficialMetadataCatalog::activeRules() as $catalogRules) {
+            foreach ($catalogRules['datasets'] ?? [] as $dataset) {
+                foreach ($dataset['variables'] ?? [] as $variable) {
+                    if (!in_array($variable['source'] ?? '', ['uploaded_codebook', 'user_mapped'], true)) continue;
+                    $key = trim((string)($variable['key'] ?? $variable['code'] ?? ''));
+                    $label = trim((string)($variable['label'] ?? ''));
+                    if ($key === '' || !self::isUsefulVariableLabel($label, $key)) continue;
+                    $cleanLabel = self::cleanVariableLabel($label, $key);
+                    foreach (self::variableAliases($variable) as $alias) {
+                        $rawAlias = strtolower(trim($alias));
+                        $normalizedAlias = self::normalizeVariableKey($alias);
+                        if ($rawAlias === '' || $normalizedAlias === '') continue;
+                        $display = $cleanLabel . ' (' . strtoupper($rawAlias) . ')';
+                        $labels[$rawAlias] = $display;
+                        $labels[$normalizedAlias] = $cleanLabel . ' (' . strtoupper($normalizedAlias) . ')';
+                    }
+                }
+            }
+        }
+        return self::$cachedUploadedLabels = $labels;
     }
 
     public static function getActiveVariableLabels(): array

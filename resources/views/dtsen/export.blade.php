@@ -111,7 +111,7 @@
                             <tr>
                                 <td class="px-4 py-2 text-slate-400">{{ $index + 1 }}</td>
                                 @foreach($exportPreviewColumns as $column)
-                                    <td class="px-5 py-3 text-slate-800 min-w-[180px] max-w-[300px] break-words" title="{{ $row[$column] ?? '—' }}">{{ $row[$column] ?? '—' }}</td>
+                                    <td class="px-5 py-3 text-slate-800 min-w-[180px] max-w-[300px] break-words {{ strtolower((string) $column) === 'quality_issues' ? 'max-h-20 overflow-y-auto align-top' : '' }}" title="{{ $row[$column] ?? '—' }}">{{ $row[$column] ?? '—' }}</td>
                                 @endforeach
                             </tr>
                         @endforeach

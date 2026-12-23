@@ -29,7 +29,21 @@ SYNONYM_MAP = {
     'status_pemerintahan_desa': ['status_pemerintahan_desa', 'status_desa', 'status_kelurahan', 'r301', 'b1_r301']
 }
 
-def map_canonical_header(raw, idx=0):
+def load_official_podes_codes():
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        'storage', 'app', 'bast_metadata', 'podes_2021_dictionary.json')
+    try:
+        with open(path, encoding='utf-8-sig') as source:
+            dictionary = json.load(source)
+        return {str(key).strip().lower() for key in dictionary.get('flat_labels', {})}
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
+OFFICIAL_PODES_CODES = load_official_podes_codes()
+
+
+def map_canonical_header(raw, idx=0, preserve_podes=False):
     if not raw or not str(raw).strip():
         return f"col_{idx+1}"
     
@@ -46,6 +60,10 @@ def map_canonical_header(raw, idx=0):
         clean = clean[:40].rstrip('_')
     if clean[0].isdigit():
         clean = f"col_{clean}"
+
+    # Preserve official PODES instrument codes for dictionary-based labels/QC.
+    if preserve_podes and clean in OFFICIAL_PODES_CODES:
+        return clean
         
     for canonical, synonyms in SYNONYM_MAP.items():
         if clean == canonical or clean in synonyms:
@@ -317,11 +335,29 @@ def convert_excel_to_temp_csv(excel_path):
     temp_csv = os.path.join(os.path.dirname(excel_path), f"_temp_xlsx_{int(time.time())}.csv")
     wb = openpyxl.load_workbook(excel_path, read_only=True, data_only=True)
     ws = wb.active
+    raw_header = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
+    header = list(raw_header)
+    repaired_header = False
+    if (len(header) >= 4 and str(header[0] or '').replace(chr(65279), '').strip().strip('"').upper() == 'R101'
+            and str(header[1] or '').strip().upper() == 'C'
+            and str(header[2] or '').strip().strip('"') == '2'):
+        # Some Excel copies split the first typed header (R101,C,2) into 3 cells.
+        # Confirm the surplus rightmost cells are empty before shifting the labels.
+        expected_width = len(header) - 2
+        has_trailing_data = any(
+            any(value not in (None, '') for value in row)
+            for row in ws.iter_rows(min_row=2, min_col=expected_width + 1, max_col=len(header), values_only=True)
+        )
+        if not has_trailing_data:
+            header = ['R101,C,2'] + header[3:]
+            repaired_header = True
     with open(temp_csv, 'w', encoding='utf-8', newline='') as f:
         writer = csv.writer(f)
-        for row in ws.iter_rows(values_only=True):
+        writer.writerow([str(c) if c is not None else '' for c in header])
+        for row in ws.iter_rows(min_row=2, values_only=True):
             if any(row):
-                writer.writerow([str(c) if c is not None else '' for c in row])
+                values = list(row[:len(header)]) if repaired_header else list(row)
+                writer.writerow([str(c) if c is not None else '' for c in values])
     wb.close()
     return temp_csv
 
@@ -460,8 +496,12 @@ def run_fast_import(input_path, db_path, original_file_name=None):
 
     norm_map = {}
     used_cleans = set()
+    raw_codes = [re.sub(r'[^a-zA-Z0-9_]', '_', str(c).split(',')[0].replace(chr(65279), '').strip().strip('"')).strip('_').lower()
+                 for c in raw_col_names]
+    podes_hits = sum(1 for code in raw_codes if code in OFFICIAL_PODES_CODES)
+    has_podes_layout = podes_hits >= 8 and any(code in raw_codes for code in ('r101n', 'r102n', 'r103n', 'r104n'))
     for idx, c in enumerate(raw_col_names):
-        canonical = map_canonical_header(c, idx)
+        canonical = map_canonical_header(c, idx, preserve_podes=has_podes_layout)
         if canonical in used_cleans:
             canonical = f"{canonical}_{idx+1}"
         used_cleans.add(canonical)

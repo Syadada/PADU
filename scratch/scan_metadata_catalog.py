@@ -12,18 +12,37 @@ def main():
     variables = []
     with duckdb.connect(sys.argv[1], read_only=True) as con:
         columns = con.execute("PRAGMA table_info('individus')").fetchall()
-    for _, column, datatype, *_ in columns:
-        key = column.strip().lower()
-        if key in known or key in {"id", "quality_status", "quality_issues", "created_at", "updated_at"}:
-            continue
-        label = re.sub(r"[_-]+", " ", key).strip().title()
-        variables.append({
-            "key": key, "label": label, "datatype": datatype.lower(),
-            "raw_aliases": [column], "source": "dataset_auto_learned",
-            "is_new": True, "needs_review": True,
-            "definition": "Label sementara berdasarkan nama kolom. Perlu konfirmasi pengguna.",
-            "rules": {"required": False, "allowed_codes": []},
-        })
+        for _, column, datatype, *_ in columns:
+            key = column.strip().lower()
+            if key in known or key in {"id", "quality_status", "quality_issues", "created_at", "updated_at"}:
+                continue
+            label = re.sub(r"[_-]+", " ", key).strip().title()
+            quoted = '"' + column.replace('"', '""') + '"'
+            try:
+                sample_rows = con.execute(
+                    f"SELECT DISTINCT CAST({quoted} AS VARCHAR) FROM "
+                    f"(SELECT {quoted} FROM individus LIMIT 5000) sampled "
+                    f"WHERE {quoted} IS NOT NULL AND TRIM(CAST({quoted} AS VARCHAR)) != '' LIMIT 6"
+                ).fetchall()
+                samples = []
+                for row in sample_rows:
+                    value = str(row[0]).strip()
+                    if re.fullmatch(r"\d{8,}", value):
+                        value = value[:4] + "********" + value[-4:]
+                    else:
+                        value = value[:60]
+                    if value not in samples:
+                        samples.append(value)
+            except Exception:
+                samples = []
+            variables.append({
+                "key": key, "label": label, "datatype": datatype.lower(),
+                "sample_values": samples,
+                "raw_aliases": [column], "source": "dataset_auto_learned",
+                "is_new": True, "needs_review": True,
+                "definition": "Label sementara berdasarkan nama kolom. Perlu konfirmasi pengguna.",
+                "rules": {"required": False, "allowed_codes": []},
+            })
     print(json.dumps({
         "metadata_info": {"title": "Hasil pindai dataset", "version": "Hasil pindai dataset",
                           "source": "DuckDB", "parsed_at": datetime.now().isoformat(timespec="seconds")},

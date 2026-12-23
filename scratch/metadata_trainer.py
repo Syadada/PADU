@@ -656,6 +656,16 @@ def profile_and_learn_columns_from_duckdb(duckdb_path, table_name='individus'):
             is_date = False
 
             str_vals = [str(v).strip() for v in sample_vals]
+            preview_values = []
+            for value in str_vals:
+                if re.fullmatch(r'\d{8,}', value):
+                    value = value[:4] + '********' + value[-4:]
+                else:
+                    value = value[:60]
+                if value not in preview_values:
+                    preview_values.append(value)
+                if len(preview_values) >= 6:
+                    break
             if str_vals:
                 # Cek apakah 16 digit ID (NIK/KK)
                 if all(re.match(r'^\d{16}$', v) for v in str_vals[:5]):
@@ -707,6 +717,7 @@ def profile_and_learn_columns_from_duckdb(duckdb_path, table_name='individus'):
                 'definition': f"Variabel {human_label} terdeteksi dan dipelajari otomatis dari dataset aktif.",
                 'datatype': inferred_type,
                 'keterangan': f"Tipe inferensi: {inferred_type}, Sampel unik: {len(sample_vals)}",
+                'sample_values': preview_values,
                 'allowed_codes': allowed_codes,
                 'rules': rules,
                 'synonyms': synonyms,

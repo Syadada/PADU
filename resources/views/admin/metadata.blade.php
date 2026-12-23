@@ -331,6 +331,14 @@
                                 @else
                                     <span class="text-slate-400">-</span>
                                 @endif
+                                @if(!empty($var['sample_values']))
+                                    <div class="mt-1.5 flex flex-wrap gap-1" title="Contoh nilai dari dataset aktif; ID panjang disamarkan.">
+                                        <span class="text-[9px] text-slate-500 font-bold self-center">Contoh data:</span>
+                                        @foreach(array_slice($var['sample_values'], 0, 6) as $sampleValue)
+                                            <span class="inline-flex max-w-[150px] truncate px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-100 text-[9px] font-mono" title="{{ $sampleValue }}">{{ Str::limit((string)$sampleValue, 24) }}</span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                         </tr>
                     @empty

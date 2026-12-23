@@ -99,9 +99,10 @@ def resolve_target_column(key, ex_cols):
         'status_bekerja': 'pekerjaan',
         'status_kawin': 'status_pernikahan', 'status_pernikahan': 'status_kawin', 'perkawinan': 'status_kawin', 'status_nikah': 'status_kawin',
         'nama': 'nama_lengkap', 'nama_lengkap': 'nama',
-        'kabupaten': 'kabupaten_kota', 'kota': 'kabupaten_kota',
-        'desa': 'kelurahan_desa', 'kelurahan': 'kelurahan_desa', 'kelurahan_desa': 'desa', 'desa_kelurahan': 'desa',
-        'kecamatan': 'kecamatan',
+        'provinsi': 'r101n', 'province': 'r101n', 'kode_provinsi': 'r101',
+        'kabupaten_kota': 'r102n', 'kabupaten': 'r102n', 'kota': 'r102n', 'kode_kabupaten_kota': 'r102',
+        'kecamatan': 'r103n', 'kode_kecamatan': 'r103',
+        'kelurahan_desa': 'r104n', 'desa': 'r104n', 'kelurahan': 'r104n', 'kode_kelurahan_desa': 'r104',
         'hubungan_keluarga': 'status_hubungan_keluarga', 'shdk': 'status_hubungan_keluarga', 'status_hubungan': 'status_hubungan_keluarga', 'posisi_keluarga': 'status_hubungan_keluarga',
         'pendidikan': 'pendidikan_terakhir', 'ijazah': 'ijazah_tertinggi_yang_dimiliki', 'pendidikan_terakhir': 'pendidikan', 'jenjang_pendidikan': 'pendidikan',
         'bansos': 'status_bantuan', 'bantuan': 'status_bantuan', 'bantuan_sosial': 'status_bantuan'
@@ -140,16 +141,41 @@ def export_column_label(column, labels):
     normalized = re.sub(r'[^a-z0-9]', '', key)
     label = str(labels.get(key) or labels.get(normalized) or '').strip()
     label = re.sub(r'^\s*\d+\.\s*', '', label)
+    label = re.sub(r'^' + re.escape(column.upper()) + r'\s*[-–:]\s*', '', label, flags=re.IGNORECASE)
     suffix = f'({column.upper()})'
     if label.lower().endswith(suffix.lower()):
         label = label[:-len(suffix)].strip()
     if not label or label.lower() == key:
-        label = ('Variabel belum dipetakan' if re.fullmatch(r'[a-z]{1,6}[0-9]{2,}[a-z0-9_]*', key)
-                 else key.replace('_', ' ').replace('-', ' ').title())
+        label = ('Kolom belum dipetakan' if re.fullmatch(r'(?:c|col_\d+|column_\d+|unnamed(?:_\d+)?|field_\d+)', key)
+                 else ('Variabel belum dipetakan' if re.fullmatch(r'[a-z]{1,6}[0-9]{2,}[a-z0-9_]*', key)
+                       else key.replace('_', ' ').replace('-', ' ').title()))
     return f'{label} {suffix}'
 
 
-def write_qc_report(con, table_ref, where_sql, columns, report_path):
+def translate_quality_issues(value, labels):
+    def replace_missing(match):
+        return match.group(1) + export_column_label(match.group(2), labels)
+    return re.sub(r'(\[KOSONG\]\s+)([A-Za-z][A-Za-z0-9_]*)', replace_missing, value or '')
+
+
+def translate_export_quality_column(path, issue_header, labels):
+    import csv
+    temp_path = path + '.qc-tmp'
+    with open(path, encoding='utf-8-sig', newline='') as source, \
+            open(temp_path, 'w', encoding='utf-8', newline='') as target:
+        reader = csv.reader(source)
+        writer = csv.writer(target)
+        header = next(reader, [])
+        issue_index = next((i for i, name in enumerate(header) if name == issue_header), None)
+        writer.writerow(header)
+        for row in reader:
+            if issue_index is not None and issue_index < len(row):
+                row[issue_index] = translate_quality_issues(row[issue_index], labels)
+            writer.writerow(row)
+    os.replace(temp_path, path)
+
+
+def write_qc_report(con, table_ref, where_sql, columns, report_path, labels=None):
     id_col = columns.get('id')
     status_col = columns.get('quality_status')
     issues_col = columns.get('quality_issues')
@@ -171,7 +197,7 @@ def write_qc_report(con, table_ref, where_sql, columns, report_path):
             if not batch:
                 break
             for row_id, status, issues in batch:
-                report.write(f"{row_id}\t{status}\t{issues}\n")
+                report.write(f"{row_id}\t{status}\t{translate_quality_issues(issues, labels or {})}\n")
     return True
 
 
@@ -249,7 +275,14 @@ def matching_search_columns(con, table_ref, where_sql, columns, search):
 def filtered_variable_columns(filters, existing_cols):
     if not isinstance(filters, dict):
         return []
-    aliases = {'desil': 'desil_nasional', 'filter_col': ''}
+    aliases = {
+        'desil': 'desil_nasional',
+        'provinsi': 'r101n', 'province': 'r101n', 'kode_provinsi': 'r101',
+        'kabupaten_kota': 'r102n', 'kabupaten': 'r102n', 'kota': 'r102n', 'kode_kabupaten_kota': 'r102',
+        'kecamatan': 'r103n', 'kode_kecamatan': 'r103',
+        'kelurahan_desa': 'r104n', 'desa': 'r104n', 'kelurahan': 'r104n', 'kode_kelurahan_desa': 'r104',
+        'filter_col': ''
+    }
     found = []
     for key, value in filters.items():
         key = str(key).lower()
@@ -2360,9 +2393,14 @@ def run_duckdb_query():
                 print('[DUCKDB_ERROR] Selected columns not found', flush=True)
                 con.close()
                 return
+        label_path = params.get('label_path')
+        labels = {}
+        if label_path:
+            with open(label_path, encoding='utf-8') as label_file:
+                labels = json.load(label_file)
         qc_report_path = params.get('qc_report_path')
         if params.get('qc_output', 'data') == 'qc_txt':
-            if not write_qc_report(con, table_ref, where_sql, existing_cols, qc_report_path):
+            if not write_qc_report(con, table_ref, where_sql, existing_cols, qc_report_path, labels):
                 print('[DUCKDB_ERROR] QC report could not be generated', flush=True)
                 con.close()
                 return
@@ -2379,10 +2417,7 @@ def run_duckdb_query():
                 qc_column = existing_cols.get(qc_name)
                 if qc_column and qc_column not in cols_list:
                     cols_list.append(qc_column)
-        label_path = params.get('label_path')
         if label_path:
-            with open(label_path, encoding='utf-8') as label_file:
-                labels = json.load(label_file)
             projections = []
             for column in cols_list:
                 quoted_column = column.replace('"', '""')
@@ -2461,6 +2496,11 @@ def run_duckdb_query():
             temp_csv = (export_file + '.tmp.csv') if is_xlsx else export_file
             temp_csv_clean = temp_csv.replace('\\', '/')
             con.execute(f"COPY (SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause}{limit_sql}) TO '{temp_csv_clean}' (HEADER, DELIMITER ',');")
+
+            qc_issue_column = existing_cols.get('quality_issues')
+            if params.get('qc_output', 'data') != 'qc_txt' and qc_issue_column and qc_issue_column in cols_list:
+                issue_header = export_column_label(qc_issue_column, labels)
+                translate_export_quality_column(temp_csv, issue_header, labels)
             
             if is_xlsx:
                 write_formatted_excel(temp_csv, export_file)

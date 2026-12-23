@@ -506,7 +506,7 @@ class DtsenImportService
     }
 
     /**
-     * Generasi Data Demo (100 Baris Data dengan 30 Baris Error Cacat untuk Pengujian Live)
+     * Generasi dataset demo dengan beberapa anomali yang realistis untuk uji QC.
      */
     public static function generateDemoData(int $totalRows = 100): int
     {
@@ -522,14 +522,22 @@ class DtsenImportService
         $firstNames = ['Budi', 'Siti', 'Ahmad', 'Rina', 'Eko', 'Dewi'];
         $lastNames = ['Santoso', 'Wijaya', 'Kusuma', 'Pratama', 'Nugroho', 'Lestari'];
         for ($i = 1; $i <= max(1, min($totalRows, 10000)); $i++) {
-            $isError = $i <= 30;
+            // Keep most rows clean so the demo resembles a real dataset.
+            $nik = '3201' . sprintf('%012d', $i);
+            $nama = $firstNames[$i % count($firstNames)] . ' ' . $lastNames[$i % count($lastNames)];
+            $desil = (string) random_int(1, 10);
+            $usia = (string) random_int(18, 65);
+            if ($i === 7) $nik = '32010712345'; // NIK terlalu pendek
+            if ($i === 18) $nama = ''; // Nama kosong
+            if ($i === 42) $desil = '11'; // Di luar rentang desil 1–10
+            if ($i === 77) $usia = '150'; // Usia tidak realistis
             fputcsv($handle, [
-                $isError ? '320199' . sprintf('%04d', $i) : '3201' . sprintf('%012d', $i),
+                $nik,
                 '327601' . sprintf('%010d', $i),
-                $firstNames[$i % count($firstNames)] . ' ' . $lastNames[$i % count($lastNames)] . ($isError && $i % 3 === 0 ? '@#' : ''),
+                $nama,
                 (string)random_int(3500000, 15000000),
-                (string)($isError && $i % 5 === 0 ? 15 : random_int(1, 10)),
-                (string)random_int(18, 65),
+                $desil,
+                $usia,
                 $i % 2 === 0 ? 'Laki-laki' : 'Perempuan',
                 $i % 3 === 0 ? 'Tidak' : 'Ya',
                 'DKI Jakarta',
