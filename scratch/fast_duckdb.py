@@ -1867,6 +1867,13 @@ def run_duckdb_query():
                                          preserve_metadata=bool(metadata_error), include_issues=mode == 'export_search_csv',
                                          positions=positions)
     where_sql, existing_cols, nlq_info = build_where_clause(con, table_ref, params, metadata_checks)
+    # The unfiltered table can show exact per-row QC without scanning every
+    # column of every row for aggregate insights on each page load.
+    summary_cacheable = (mode == 'page_data' and not where_sql and not clean_str(params.get('search'))
+                         and params.get('order_by', 'id_desc') in ('id_desc', 'id_asc', ''))
+    defer_summary = bool(summary_cacheable and params.get('defer_summary'))
+    if defer_summary:
+        table_ref = "individus"
 
     if mode == 'total_system_rows':
         try:
@@ -1981,12 +1988,22 @@ def run_duckdb_query():
                         row_dict[col_name] = None
                     else:
                         row_dict[col_name] = str(val)
-                row_dict["quality_issues"] = (row_dict.get("quality_issues") or []) + findings_by_id.get(r[cols_list.index('id')], [])
+                if defer_summary:
+                    original = row_dict.get("quality_issues") or []
+                    previous = [issue for issue in original if not str(issue).startswith(
+                        ("[KOSONG] ",) if metadata_error else ("[KOSONG] ", "[METADATA] "))]
+                    findings = findings_by_id.get(r[cols_list.index('id')], [])
+                    prior_warning = row_dict.get("quality_status") == "Warning" and (not original or bool(previous))
+                    if row_dict.get("quality_status") != "Critical":
+                        row_dict["quality_status"] = "Warning" if prior_warning or findings else "Valid"
+                    row_dict["quality_issues"] = previous + findings
+                else:
+                    row_dict["quality_issues"] = (row_dict.get("quality_issues") or []) + findings_by_id.get(r[cols_list.index('id')], [])
                 items.append(row_dict)
 
             # 4. Filtered summary stats
             kk_col = existing_cols.get('nomor_kartu_keluarga', existing_cols.get('no_kk', existing_cols.get('kk', 'kk')))
-            stats_row = con.execute(f"""
+            stats_row = (total_system_rows, 0, 0, 0, 0, 0) if defer_summary else con.execute(f"""
                 SELECT 
                     COUNT(*) as total_rows,
                     COUNT(DISTINCT "{kk_col}") as total_kk,
@@ -2008,7 +2025,7 @@ def run_duckdb_query():
             }
 
             # 5. Top 6 issue records for audit sidebar
-            issue_rows = con.execute(f"SELECT {select_cols} FROM {table_ref} WHERE quality_status = 'Critical' ORDER BY id DESC LIMIT 6;").fetchall()
+            issue_rows = [] if defer_summary else con.execute(f"SELECT {select_cols} FROM {table_ref} WHERE quality_status = 'Critical' ORDER BY id DESC LIMIT 6;").fetchall()
             critical_findings = page_findings(con, [r[cols_list.index('id')] for r in issue_rows], missing_columns, metadata_checks, positions)
             issue_items = []
             for r in issue_rows:
@@ -2039,7 +2056,9 @@ def run_duckdb_query():
                 "nlq_info": nlq_info,
                 "aggregate_insight": nlq_info.get("aggregate_insight", None)
             }
-            missing, findings = quality_summaries(con, table_ref, missing_columns, metadata_checks, where_sql, positions)
+            missing, findings = ([], []) if defer_summary else quality_summaries(con, table_ref, missing_columns, metadata_checks, where_sql, positions)
+            result["summary_deferred"] = bool(defer_summary)
+            result["summary_cacheable"] = bool(summary_cacheable)
             result["missing_values"] = missing
             result["metadata_qc"] = {
                 "coverage": coverage, "error": metadata_error,
@@ -2053,12 +2072,21 @@ def run_duckdb_query():
     elif mode == 'distinct_values':
         target_cols = params.get('columns', [])
         result = {}
+        source = table_ref
+        if params.get('sample_values'):
+            names = list(dict.fromkeys(resolve_target_column(str(c).strip().lower(), existing_cols) for c in target_cols))
+            names = [c for c in names if c and c.lower() not in
+                     ('id', 'quality_issues', 'quality_status', 'nik', 'nomor_induk_kependudukan', 'kk', 'nomor_kartu_keluarga', 'no_nik', 'no_kk')]
+            if names:
+                projection = ', '.join('"' + c.replace('"', '""') + '"' for c in names)
+                con.execute(f'CREATE TEMP TABLE suggestion_sample AS SELECT {projection} FROM individus LIMIT 5000')
+                source = 'suggestion_sample'
         for col in target_cols:
             col_clean = str(col).strip().lower()
             target_name = resolve_target_column(col_clean, existing_cols)
             if target_name and col_clean not in ('id', 'created_at', 'updated_at', 'extra_attributes', 'quality_issues', 'nik', 'nomor_induk_kependudukan', 'kk', 'nomor_kartu_keluarga', 'no_nik', 'no_kk'):
                 try:
-                    rows = con.execute(f'SELECT DISTINCT "{target_name}" FROM {table_ref} WHERE "{target_name}" IS NOT NULL AND TRIM(CAST("{target_name}" AS VARCHAR)) != \'\' ORDER BY "{target_name}" ASC LIMIT 100;').fetchall()
+                    rows = con.execute(f'SELECT DISTINCT "{target_name}" FROM {source} WHERE "{target_name}" IS NOT NULL AND TRIM(CAST("{target_name}" AS VARCHAR)) != \'\' ORDER BY "{target_name}" ASC LIMIT 100;').fetchall()
                     vals = [str(r[0]).strip() for r in rows if r[0] is not None and str(r[0]).strip() != '']
                     if vals:
                         result[col] = vals
@@ -2071,6 +2099,11 @@ def run_duckdb_query():
         target_cols = params.get('columns', [])[:50]
         sample_limit = max(1, min(int(params.get('sample_limit', 6)), 12))
         result = {}
+        names = list(dict.fromkeys(resolve_target_column(str(c).strip().lower(), existing_cols) for c in target_cols))
+        names = [c for c in names if c]
+        if names:
+            projection = ', '.join('"' + c.replace('"', '""') + '"' for c in names)
+            con.execute(f'CREATE TEMP TABLE column_sample AS SELECT {projection} FROM individus LIMIT 5000')
         for col in target_cols:
             col_clean = str(col).strip().lower()
             target_name = resolve_target_column(col_clean, existing_cols)
@@ -2078,7 +2111,7 @@ def run_duckdb_query():
                 continue
             try:
                 rows = con.execute(f'''SELECT DISTINCT CAST("{target_name}" AS VARCHAR)
-                    FROM (SELECT "{target_name}" FROM {table_ref}
+                    FROM (SELECT "{target_name}" FROM column_sample
                           WHERE "{target_name}" IS NOT NULL
                             AND TRIM(CAST("{target_name}" AS VARCHAR)) != ''
                           LIMIT 5000)

@@ -29,10 +29,10 @@ def main():
         new = "list_filter([" + ",".join(findings) + "], x -> x IS NOT NULL)" if findings else "[]::VARCHAR[]"
         con.execute("BEGIN TRANSACTION")
         try:
-            con.execute("UPDATE individus SET quality_issues = list_concat(" + old + ", " + new + ")")
-            con.execute("""UPDATE individus SET quality_status = CASE
-                WHEN quality_status = 'Critical' THEN 'Critical'
-                WHEN len(quality_issues) > 0 THEN 'Warning' ELSE 'Valid' END""")
+            combined = "list_concat(" + old + ", " + new + ")"
+            con.execute("UPDATE individus SET quality_issues = " + combined +
+                        ", quality_status = CASE WHEN quality_status = 'Critical' THEN 'Critical' " +
+                        "WHEN len(" + combined + ") > 0 THEN 'Warning' ELSE 'Valid' END")
             con.execute("COMMIT")
         except Exception:
             con.execute("ROLLBACK")

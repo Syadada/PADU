@@ -263,7 +263,7 @@
         </div>
 
         @if(!empty($srcDtsenFiles) && count($srcDtsenFiles) > 0)
-            <form action="{{ route('dtsen.import-local') }}" method="POST" class="space-y-4" x-data="{ selectedFile: '{{ !empty($activeDatasetFile) ? $activeDatasetFile : ($srcDtsenFiles[0]['name'] ?? '') }}', isProcessing: false }" @submit="isProcessing = true; startLocalImportSubmit($event)">
+            <form action="{{ route('dtsen.import-local') }}" method="POST" class="space-y-4" x-data="{ selectedFile: '{{ !empty($activeDatasetFile) ? $activeDatasetFile : ($srcDtsenFiles[0]['name'] ?? '') }}', isProcessing: false }" @submit.prevent="window.paduApp.startLocalImportSubmit($event)">
                 @csrf
                 <div class="space-y-2.5">
                     <div class="block text-xs font-bold uppercase tracking-wider" style="color: #cbd5e1 !important;">

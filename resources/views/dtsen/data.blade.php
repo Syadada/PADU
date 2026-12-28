@@ -36,10 +36,10 @@
                 </span>
             </div>
             @if(!empty($srcDtsenFiles) && count($srcDtsenFiles) > 0)
-                <form action="{{ route('dtsen.import-local') }}" method="POST" class="inline-flex items-center gap-1.5" id="quickDatasetForm">
+                <form action="{{ route('dtsen.import-local') }}" method="POST" class="inline-flex items-center gap-1.5" id="quickDatasetForm" @submit.prevent="window.paduApp.startLocalImportSubmit($event)">
                     @csrf
                     <select name="selected_file" 
-                            onchange="if(confirm('Muat dataset ini ke Data Master? (Jika berkas ZIP, sistem akan otomatis mengekstrak & melatih metadata)')) { this.form.submit(); }"
+                            onchange="if(confirm('Muat dataset ini ke Data Master? (Jika berkas ZIP, sistem akan otomatis mengekstrak & melatih metadata)')) { this.form.requestSubmit(); }"
                             aria-label="Pilih Dataset dari src-dtsen" 
                             class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs cursor-pointer outline-none focus:border-blue-500 shadow-2xs transition-all">
                         <option value="" disabled {{ empty($activeDatasetFile) ? 'selected' : '' }}>-- Ganti Dataset dari src-dtsen/ --</option>
@@ -144,7 +144,7 @@
                     <label class="block text-xs font-black text-slate-800 uppercase tracking-wider">
                         <i class="fi fi-rr-database text-blue-600"></i> Pilih Berkas dari folder src-dtsen/ ({{ count($srcDtsenFiles) }} Berkas Tersedia):
                     </label>
-                    <form action="{{ route('dtsen.import-local') }}" method="POST" class="space-y-2.5">
+                    <form action="{{ route('dtsen.import-local') }}" method="POST" class="space-y-2.5" @submit.prevent="window.paduApp.startLocalImportSubmit($event)">
                         @csrf
                         <select name="selected_file" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs">
                             @foreach($srcDtsenFiles as $f)
@@ -1660,6 +1660,16 @@
             </div>
 
             @if(($totalSystemRows ?? 0) > 0)
+                @if(!empty($summaryDeferred))
+                    <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+                        <h3 class="font-extrabold text-sm text-slate-900">Ringkasan QC seluruh dataset</h3>
+                        <p class="text-xs text-slate-600">Status setiap baris pada tabel sudah diperiksa. Ringkasan seluruh kolom membutuhkan pemindaian tambahan yang bisa memakan waktu.</p>
+                        <a class="inline-block text-xs font-bold text-blue-700 underline"
+                           href="{{ route('dtsen.data', array_merge(request()->query(), ['full_qc' => 1])) }}#tabel-data">
+                            Hitung ringkasan QC lengkap
+                        </a>
+                    </section>
+                @else
                 <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
                     <h3 class="font-extrabold text-sm text-slate-900">Audit QC seluruh variabel</h3>
                     @if(!empty($metadataQc['error']))
@@ -1735,6 +1745,7 @@
                         </div>
                     @endif
                 </section>
+                @endif
             @endif
 
             @if(!empty($aggregateInsight))

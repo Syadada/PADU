@@ -26,6 +26,20 @@ class DatasetIntegrityService
         }
     }
 
+    public static function rememberHash(string $filePath, string $sha256): void
+    {
+        if (!is_file($filePath) || !preg_match('/^[a-f0-9]{64}$/i', $sha256)) return;
+        self::initCache();
+        $key = basename($filePath);
+        self::$hashesCache[$key] = array_merge(self::$hashesCache[$key] ?? [], [
+            'sha256' => strtolower($sha256),
+            'size' => filesize($filePath),
+            'mtime' => filemtime($filePath),
+            'calculated_at' => date('Y-m-d H:i:s'),
+        ]);
+        self::saveCache();
+    }
+
     /**
      * Hitung atau ambil nilai Hash SHA-256 dari berkas dengan cache cerdas berbasis mtime & filesize
      */

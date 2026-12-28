@@ -270,8 +270,10 @@
     </div>
 </div>
 
-<!-- 4. Modal Realtime Progress Bar & Estimasi Waktu (ETA) -->
-<div x-show="showImportProgressModal" 
+<!-- 4. Modal aktivitas impor -->
+<div x-data="paduImportElapsedClock()"
+     x-init="$watch('showImportProgressModal', value => value ? startElapsed() : stopElapsed())"
+     x-show="showImportProgressModal"
      x-transition 
      x-cloak
      @keydown.escape.window="showImportProgressModal = false"
@@ -291,15 +293,17 @@
             </div>
         </div>
 
-        <!-- Realtime Progress Bar -->
+        <!-- Import activity and elapsed time -->
         <div class="space-y-2">
             <div class="flex justify-between items-center text-xs font-bold">
-                <span class="text-slate-700" x-text="importProgressPercent + '% Selesai'"></span>
-                <span class="text-blue-600 font-mono" x-show="importProgressPercent < 100" x-text="'Estimasi sisa waktu: ~' + (importEtaSeconds > 0 ? formatEta(importEtaSeconds) : '5 detik')"></span>
+                <span class="text-slate-700" x-show="importProgressPercent < 100" x-text="importProgressPercent + '% · Tahap impor'"></span>
+                <span class="text-blue-600 font-mono" x-show="importProgressPercent < 100" x-text="'Waktu berjalan ' + formatElapsed()"></span>
                 <span class="text-emerald-600 font-mono" x-show="importProgressPercent === 100">Selesai!</span>
             </div>
-            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
-                <div class="h-full bg-blue-600 rounded-full transition-all duration-300 shadow-sm" :style="{ width: importProgressPercent + '%' }"></div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200"
+                 role="progressbar" aria-label="Tahap impor" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="importProgressPercent">
+                <div class="h-full bg-blue-600 rounded-full transition-all duration-300"
+                     :style="{ width: importProgressPercent + '%' }"></div>
             </div>
         </div>
 
@@ -313,7 +317,7 @@
             <a href="{{ route('dtsen.activity-logs') }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 border border-slate-300 cursor-pointer text-decoration-none">
                 <i class="fi fi-rr-list-check"></i> <span>Buka Halaman Log Monitor</span>
             </a>
-            <button type="button" @click="cancelCurrentImport()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer">
+            <button type="button" x-show="currentImportJob" @click="cancelCurrentImport()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer">
                 <i class="fi fi-rr-ban"></i> <span>Batalkan Injeksi Data</span>
             </button>
         </div>

@@ -14,6 +14,34 @@ function getCsrfToken() {
 // =========================================================================
 // 1. GLOBAL LAYOUT APPLICATION STATE (paduLayoutApp)
 // =========================================================================
+function paduImportElapsedClock() {
+    return {
+        elapsedSeconds: 0,
+        startedAt: 0,
+        elapsedTimer: null,
+        startElapsed() {
+            this.stopElapsed();
+            this.elapsedSeconds = 0;
+            this.startedAt = performance.now();
+            this.elapsedTimer = setInterval(() => {
+                this.elapsedSeconds = Math.floor((performance.now() - this.startedAt) / 1000);
+            }, 250);
+        },
+        stopElapsed() {
+            if (this.elapsedTimer !== null) clearInterval(this.elapsedTimer);
+            this.elapsedTimer = null;
+        },
+        formatElapsed() {
+            const seconds = this.elapsedSeconds;
+            return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+                .map(value => String(value).padStart(2, '0')).join(':');
+        },
+        destroy() {
+            this.stopElapsed();
+        }
+    };
+}
+
 function paduLayoutApp() {
     try {
         localStorage.removeItem('padu_show_translated_labels');
@@ -62,6 +90,7 @@ function paduLayoutApp() {
         importEtaSeconds: 0,
         progressPollTimer: null,
         isProcessing: false,
+        currentImportJob: null,
 
         get filteredLogs() {
             if (this.logFilter === 'ALL') return this.logList;
@@ -231,25 +260,20 @@ function paduLayoutApp() {
         },
 
         async cancelCurrentImport() {
-            if (!confirm('Batalkan proses injeksi dataset ke database?\n\nSemua proses impor yang sedang berjalan akan dihentikan.')) {
-                return;
-            }
+            if (!this.currentImportJob || !confirm('Batalkan proses injeksi dataset?')) return;
             try {
                 const res = await fetch('/dtsen/cancel-import', {
                     method: 'POST',
                     headers: {
+                        'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': getCsrfToken(),
-                        'X-Requested-With': 'XMLHttpRequest',
                         'Accept': 'application/json'
-                    }
+                    },
+                    body: JSON.stringify({ job_id: this.currentImportJob })
                 });
                 const data = await res.json();
-                if (this.progressPollTimer) clearInterval(this.progressPollTimer);
-                this.showImportProgressModal = false;
-                this.isProcessing = false;
-                alert(data.message || 'Proses injeksi data berhasil dibatalkan.');
-                this.fetchLogs();
-                setTimeout(() => { window.location.reload(); }, 500);
+                if (!res.ok || !data.success) throw new Error(data.message || 'Pembatalan gagal.');
+                this.importProgressMessage = 'Membatalkan impor...';
             } catch (err) {
                 alert('Gagal membatalkan impor: ' + err.message);
             }
@@ -282,106 +306,49 @@ function paduLayoutApp() {
 
         async startLocalImportSubmit(e) {
             if (e) e.preventDefault();
+            if (this.isProcessing) return;
             this.isProcessing = true;
             this.showImportProgressModal = true;
-            this.importProgressPercent = 5;
-            this.importProgressMessage = 'Membaca data dari berkas...';
-            this.importEtaSeconds = 25;
-
-            if (this.progressPollTimer) clearInterval(this.progressPollTimer);
-
-            let startTime = Date.now();
-            let totalEstSec = 25;
-            let isPollingActive = false;
-            let hasServerProgress = false;
-
-            this.progressPollTimer = setInterval(() => {
-                let elapsedSec = (Date.now() - startTime) / 1000;
-
-                if (!hasServerProgress) {
-                    let ratio = Math.min(elapsedSec / totalEstSec, 0.95);
-                    let calcPct = Math.min(95, Math.round(5 + (ratio * 90)));
-                    if (calcPct > this.importProgressPercent) {
-                        this.importProgressPercent = calcPct;
-                    }
-                    let calcEta = Math.max(1, Math.round(totalEstSec - elapsedSec));
-                    this.importEtaSeconds = calcEta;
-
-                    if (this.importProgressPercent < 25) {
-                        this.importProgressMessage = 'Membaca data berkas...';
-                    } else if (this.importProgressPercent < 50) {
-                        this.importProgressMessage = 'Memvalidasi kualitas data & kolom...';
-                    } else if (this.importProgressPercent < 75) {
-                        this.importProgressMessage = 'Menyiapkan tabel & struktur dataset...';
-                    } else if (this.importProgressPercent < 92) {
-                        this.importProgressMessage = 'Memasukkan data ke database analitik...';
-                    } else {
-                        this.importProgressMessage = 'Membangun indeks pencarian cepat...';
-                    }
-                }
-
-                if (!isPollingActive) {
-                    isPollingActive = true;
-                    fetch('/dtsen/import-progress', { headers: { 'Accept': 'application/json' } })
-                        .then(res => res.ok ? res.json() : null)
-                        .then(data => {
-                            if (data && data.percent > 0) {
-                                hasServerProgress = true;
-                                if (data.percent >= this.importProgressPercent || data.percent === 100) {
-                                    this.importProgressPercent = data.percent;
-                                }
-                                if (data.message) {
-                                    this.importProgressMessage = data.message;
-                                }
-                                if (typeof data.eta_seconds !== 'undefined') {
-                                    this.importEtaSeconds = data.eta_seconds;
-                                }
-                            }
-                        })
-                        .catch(() => { })
-                        .finally(() => { isPollingActive = false; });
-                }
-            }, 400);
-
-            const form = e.target;
-            const formData = new FormData(form);
-
+            this.importProgressPercent = 0;
+            this.importEtaSeconds = 0;
+            this.importProgressMessage = 'Menyiapkan impor...';
+            this.currentImportJob = null;
             try {
+                const form = e.target;
                 const response = await fetch(form.action, {
                     method: 'POST',
-                    body: formData,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json'
-                    }
+                    body: new FormData(form),
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
                 });
-
-                const resText = await response.text();
-                let result;
-                try {
-                    result = JSON.parse(resText);
-                } catch (e) {
-                    const cleanErrText = resText.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
-                    throw new Error('Respon server (Status ' + response.status + '): ' + cleanErrText.substring(0, 200));
+                let result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || 'Impor gagal.');
+                if (result.job_id) {
+                    this.currentImportJob = result.job_id;
+                    do {
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        const poll = await fetch('/dtsen/import-progress?job_id=' + encodeURIComponent(this.currentImportJob),
+                            { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+                        result = await poll.json();
+                        if (!poll.ok) throw new Error(result.message || 'Status impor tidak tersedia.');
+                        this.importProgressPercent = Math.min(99, result.percent || 0);
+                        this.importEtaSeconds = result.eta_seconds || 0;
+                        this.importProgressMessage = result.message || 'Menjalankan impor...';
+                    } while (result.status === 'queued' || result.status === 'running');
+                    if (result.status === 'cancelled') {
+                        alert('Impor dibatalkan.');
+                        return;
+                    }
+                    if (result.status !== 'completed') throw new Error(result.message || 'Impor gagal.');
                 }
-                if (this.progressPollTimer) clearInterval(this.progressPollTimer);
-
-                if (result.success) {
-                    this.importProgressPercent = 100;
-                    this.importProgressMessage = 'Proses Berhasil!';
-                    setTimeout(() => {
-                        window.location.href = "/dtsen/data";
-                    }, 600);
-                } else {
-                    this.showImportProgressModal = false;
-                    this.isProcessing = false;
-                    alert('Gagal memproses data: ' + (result.message || 'Terjadi kesalahan sistem.'));
-                }
+                this.importProgressPercent = 100;
+                this.importProgressMessage = 'Proses berhasil!';
+                window.location.href = '/dtsen/data';
             } catch (err) {
-                if (this.progressPollTimer) clearInterval(this.progressPollTimer);
+                alert('Gagal memproses data: ' + err.message);
+            } finally {
+                this.currentImportJob = null;
                 this.showImportProgressModal = false;
                 this.isProcessing = false;
-                alert('Terjadi kesalahan koneksi saat mengunggah berkas: ' + err.message);
             }
         }
     };
@@ -599,6 +566,16 @@ function dtsenDataPageApp(allColKeys = [], focusColKeys = []) {
             this.filterMinVal = '';
             this.filterMaxVal = '';
             this.showFilterModal = true;
+            // Load the complete set of up to 100 distinct options for this column
+            // on demand. Initial values are a bounded sample for fast page loads.
+            fetch('/dtsen/column-options?column=' + encodeURIComponent(colKey), {
+                headers: { 'Accept': 'application/json' }
+            }).then(response => response.ok ? response.json() : null)
+                .then(data => {
+                    if (this.activeFilterCol === colKey && Array.isArray(data?.values) && data.values.length) {
+                        this.filterDistinctValues = data.values;
+                    }
+                }).catch(() => {});
         },
 
         closeColumnFilter() {

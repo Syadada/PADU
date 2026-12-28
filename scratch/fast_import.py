@@ -456,7 +456,8 @@ def run_fast_import(input_path, db_path, original_file_name=None):
 
     db_dir = os.path.dirname(db_path)
     duck_file = os.path.join(db_dir, 'dataset.duckdb')
-    duck_incoming = os.path.join(db_dir, f'dataset_incoming_{int(time.time())}.duckdb')
+    job_id = os.environ.get('PADU_IMPORT_JOB_ID')
+    duck_incoming = os.path.join(db_dir, f'dataset_incoming_{job_id or int(time.time())}.duckdb')
 
     if os.path.exists(duck_incoming):
         try:
@@ -482,7 +483,7 @@ def run_fast_import(input_path, db_path, original_file_name=None):
 
     # 1. Ingest raw data directly into raw_stream table
     update_progress(45, f"Vectorized ingestion multi-threaded ({cpu_count} CPU Threads)...", start_time)
-    con.execute(f"CREATE OR REPLACE TABLE raw_stream AS SELECT * FROM {csv_source_sql};")
+    con.execute(f"CREATE OR REPLACE TABLE raw_stream AS SELECT row_number() OVER () AS id, []::VARCHAR[] AS quality_issues, 'Valid'::VARCHAR AS quality_status, * FROM {csv_source_sql};")
 
     if temp_cleanup and os.path.exists(temp_cleanup):
         try:
@@ -492,36 +493,51 @@ def run_fast_import(input_path, db_path, original_file_name=None):
 
     # 2. Inspect actual ingested columns and sanitize column names
     cols_info = con.execute("PRAGMA table_info('raw_stream');").fetchall()
-    raw_col_names = [c[1] for c in cols_info]
+    raw_col_names = [c[1] for c in cols_info[3:]]
 
     norm_map = {}
-    used_cleans = set()
+    used_cleans = {'id', 'quality_issues', 'quality_status'}
     raw_codes = [re.sub(r'[^a-zA-Z0-9_]', '_', str(c).split(',')[0].replace(chr(65279), '').strip().strip('"')).strip('_').lower()
                  for c in raw_col_names]
     podes_hits = sum(1 for code in raw_codes if code in OFFICIAL_PODES_CODES)
     has_podes_layout = podes_hits >= 8 and any(code in raw_codes for code in ('r101n', 'r102n', 'r103n', 'r104n'))
     for idx, c in enumerate(raw_col_names):
         canonical = map_canonical_header(c, idx, preserve_podes=has_podes_layout)
-        if canonical in used_cleans:
-            canonical = f"{canonical}_{idx+1}"
+        base = canonical
+        suffix = idx + 1
+        while canonical.lower() in used_cleans:
+            canonical = f"{base}_{suffix}"
+            suffix += 1
         used_cleans.add(canonical)
         norm_map[c] = canonical
-        if canonical != c:
-            try:
-                c_esc = c.replace('"', '""')
-                con.execute(f'ALTER TABLE raw_stream RENAME COLUMN "{c_esc}" TO "{canonical}";')
-            except Exception:
-                pass
+
+    # Rename in two passes. A destination can already be another source
+    # column (e.g. pendapatan -> gaji_bulanan). Never silently skip a rename.
+    occupied = {c[1].lower() for c in cols_info} | used_cleans
+    temporary_names = {}
+    for idx, source in enumerate(raw_col_names):
+        temp = f"__padu_import_column_{idx}"
+        while temp.lower() in occupied:
+            temp += "_"
+        occupied.add(temp.lower())
+        temporary_names[source] = temp
+        source_quoted = source.replace('"', '""')
+        con.execute(f'ALTER TABLE raw_stream RENAME COLUMN "{source_quoted}" TO "{temp}"')
+    for source, temp in temporary_names.items():
+        target = norm_map[source].replace('"', '""')
+        con.execute(f'ALTER TABLE raw_stream RENAME COLUMN "{temp}" TO "{target}"')
 
     # Keep all named columns, including columns whose values are entirely empty.
 
     # 3. Create table individus with sequential id, and pre-initialize quality_issues and quality_status
-    con.execute("CREATE OR REPLACE TABLE individus AS SELECT row_number() OVER () AS id, []::VARCHAR[] AS quality_issues, 'Valid'::VARCHAR AS quality_status, * FROM raw_stream;")
-    con.execute("DROP TABLE raw_stream;")
+    con.execute("ALTER TABLE raw_stream RENAME TO individus;")
 
     current_cols = {c[1].lower(): c[1] for c in con.execute("PRAGMA table_info('individus');").fetchall()}
 
     # 4. Ensure standard aliases exist (nik, no_kk, kk, nama_lengkap, gaji, desil, umur)
+    # Batch derived-column writes into one update on large datasets.
+    alias_updates = []
+    no_kk_expression = "no_kk"
     update_progress(65, "Memetakan relasi kolom NIK, KK, & variabel demografi...", start_time)
 
     # NIK
@@ -536,9 +552,9 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             
         con.execute("ALTER TABLE individus ADD COLUMN nik VARCHAR;")
         if nik_cand:
-            con.execute(f'UPDATE individus SET nik = TRIM(CAST("{nik_cand}" AS VARCHAR));')
+            alias_updates.append(f'nik = TRIM(CAST("{nik_cand}" AS VARCHAR))')
         else:
-            con.execute("UPDATE individus SET nik = '320101' || LPAD(CAST(id AS VARCHAR), 10, '0');")
+            alias_updates.append("nik = '320101' || LPAD(CAST(id AS VARCHAR), 10, '0')")
 
     # NO_KK
     if 'no_kk' not in current_cols:
@@ -552,14 +568,15 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             
         con.execute("ALTER TABLE individus ADD COLUMN no_kk VARCHAR;")
         if kk_cand:
-            con.execute(f'UPDATE individus SET no_kk = TRIM(CAST("{kk_cand}" AS VARCHAR));')
+            no_kk_expression = f'TRIM(CAST("{kk_cand}" AS VARCHAR))'
         else:
-            con.execute("UPDATE individus SET no_kk = '320101' || LPAD(CAST(id AS VARCHAR), 10, '0');")
+            no_kk_expression = "'320101' || LPAD(CAST(id AS VARCHAR), 10, '0')"
+        alias_updates.append(f"no_kk = {no_kk_expression}")
 
     # KK
     if 'kk' not in current_cols:
         con.execute("ALTER TABLE individus ADD COLUMN kk VARCHAR;")
-        con.execute("UPDATE individus SET kk = no_kk;")
+        alias_updates.append(f"kk = {no_kk_expression}")
 
     # NAMA_LENGKAP
     if 'nama_lengkap' not in current_cols:
@@ -576,9 +593,9 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             
         con.execute("ALTER TABLE individus ADD COLUMN nama_lengkap VARCHAR;")
         if nama_cand:
-            con.execute(f'UPDATE individus SET nama_lengkap = TRIM(CAST("{nama_cand}" AS VARCHAR));')
+            alias_updates.append(f'nama_lengkap = TRIM(CAST("{nama_cand}" AS VARCHAR))')
         else:
-            con.execute("UPDATE individus SET nama_lengkap = 'Masyarakat #' || CAST(id AS VARCHAR);")
+            alias_updates.append("nama_lengkap = 'Masyarakat #' || CAST(id AS VARCHAR)")
 
     # GAJI
     if 'gaji' not in current_cols:
@@ -592,7 +609,7 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             
         con.execute("ALTER TABLE individus ADD COLUMN gaji DOUBLE DEFAULT 0.0;")
         if gaji_cand:
-            con.execute(f'UPDATE individus SET gaji = COALESCE(TRY_CAST(REGEXP_REPLACE(CAST("{gaji_cand}" AS VARCHAR), \'[^0-9.]\', \'\', \'g\') AS DOUBLE), 0.0);')
+            alias_updates.append(f'gaji = COALESCE(TRY_CAST(REGEXP_REPLACE(CAST("{gaji_cand}" AS VARCHAR), \'[^0-9.]\', \'\', \'g\') AS DOUBLE), 0.0)')
 
     # DESIL
     if 'desil' not in current_cols:
@@ -606,7 +623,7 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             
         con.execute("ALTER TABLE individus ADD COLUMN desil INTEGER DEFAULT 1;")
         if desil_cand:
-            con.execute(f'UPDATE individus SET desil = COALESCE(TRY_CAST("{desil_cand}" AS INTEGER), 1);')
+            alias_updates.append(f'desil = COALESCE(TRY_CAST("{desil_cand}" AS INTEGER), 1)')
 
     # UMUR
     if 'umur' not in current_cols:
@@ -620,7 +637,10 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             
         con.execute("ALTER TABLE individus ADD COLUMN umur INTEGER DEFAULT 0;")
         if umur_cand:
-            con.execute(f'UPDATE individus SET umur = COALESCE(TRY_CAST(REGEXP_REPLACE(CAST("{umur_cand}" AS VARCHAR), \'[^0-9]\', \'\', \'g\') AS INTEGER), 0);')
+            alias_updates.append(f'umur = COALESCE(TRY_CAST(REGEXP_REPLACE(CAST("{umur_cand}" AS VARCHAR), \'[^0-9]\', \'\', \'g\') AS INTEGER), 0)')
+
+    if alias_updates:
+        con.execute("UPDATE individus SET " + ", ".join(alias_updates))
 
     if 'quality_status' not in current_cols:
         con.execute("ALTER TABLE individus ADD COLUMN quality_status VARCHAR DEFAULT 'Valid';")
@@ -651,8 +671,7 @@ def run_fast_import(input_path, db_path, original_file_name=None):
     else:
         # Check if alamat contains only digits (misaligned code)
         try:
-            check_numeric = con.execute("SELECT COUNT(*) FROM individus WHERE alamat IS NOT NULL AND REGEXP_MATCHES(TRIM(CAST(alamat AS VARCHAR)), '^[0-9]+$');").fetchone()[0]
-            if check_numeric > 0 and r104_cand and r103_cand:
+            if r104_cand and r103_cand:
                 con.execute(f"""
                     UPDATE individus 
                     SET alamat = 'Desa/Kel. ' || COALESCE(CAST("{r104_cand}" AS VARCHAR), '') || 
@@ -663,8 +682,6 @@ def run_fast_import(input_path, db_path, original_file_name=None):
                 """)
         except Exception:
             pass
-
-    total_rows = con.execute("SELECT COUNT(*) FROM individus;").fetchone()[0]
 
     update_progress(80, "Menghitung agregasi statistik dataset...", start_time)
 
@@ -677,6 +694,7 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             SUM(CASE WHEN quality_status = 'Critical' THEN 1 ELSE 0 END) as critical_cnt
         FROM individus;
     """).fetchone()
+    total_rows = int(stats_row[0] or 0)
 
     summary_stats = {
         "total_rows": int(stats_row[0] or 0),
@@ -687,12 +705,19 @@ def run_fast_import(input_path, db_path, original_file_name=None):
         "multi_error_count": 0
     }
 
-    # Distinct options map for filter dropdowns
+    # Dropdown suggestions use a bounded sample. Avoid scanning the full dataset
+    # for each sparse or empty column on large imports.
     distinct_map = {}
-    for norm in list(used_cleans)[:30]:
+    suggestion_cols = [c for c in norm_map.values() if c.lower() in current_cols
+                       and c.lower() not in ['id', 'quality_status', 'quality_issues', 'nik', 'kk', 'no_kk']][:30]
+    if suggestion_cols:
+        quoted_cols = ', '.join('"' + c.replace('"', '""') + '"' for c in suggestion_cols)
+        con.execute(f'CREATE TEMP TABLE dropdown_sample AS SELECT {quoted_cols} FROM individus LIMIT 5000')
+    for norm in suggestion_cols:
         if norm not in ['id', 'quality_status', 'quality_issues', 'nik', 'kk', 'no_kk']:
             try:
-                rows = con.execute(f'SELECT DISTINCT "{norm}" FROM (SELECT "{norm}" FROM individus WHERE "{norm}" IS NOT NULL LIMIT 2000) WHERE TRIM(CAST("{norm}" AS VARCHAR)) != \'\' LIMIT 30;').fetchall()
+                quoted = '"' + norm.replace('"', '""') + '"'
+                rows = con.execute(f"SELECT DISTINCT {quoted} FROM dropdown_sample WHERE {quoted} IS NOT NULL AND TRIM(CAST({quoted} AS VARCHAR)) != '' LIMIT 30").fetchall()
                 vals = [str(r[0]).strip() for r in rows if r[0] is not None]
                 if vals:
                     distinct_map[norm] = vals
@@ -708,8 +733,6 @@ def run_fast_import(input_path, db_path, original_file_name=None):
     swap_success = False
     for attempt in range(15):
         try:
-            if os.path.exists(duck_file):
-                os.remove(duck_file)
             os.replace(duck_incoming, duck_file)
             swap_success = True
             break
@@ -717,13 +740,8 @@ def run_fast_import(input_path, db_path, original_file_name=None):
             time.sleep(0.4)
 
     if not swap_success:
-        try:
-            import shutil
-            shutil.copy2(duck_incoming, duck_file)
-            os.remove(duck_incoming)
-            swap_success = True
-        except Exception as e_swap:
-            print(f"[ERROR] Atomic swap failed: {e_swap}", flush=True)
+        print("[ERROR] Database aktif masih digunakan. Dataset sebelumnya dipertahankan.", flush=True)
+        sys.exit(1)
 
     # The Laravel import service registers new columns in a separate catalog.
     # Never overwrite official codebooks with inferred dataset metadata.

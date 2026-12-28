@@ -12,16 +12,19 @@ def main():
     variables = []
     with duckdb.connect(sys.argv[1], read_only=True) as con:
         columns = con.execute("PRAGMA table_info('individus')").fetchall()
-        for _, column, datatype, *_ in columns:
+        excluded = {"id", "quality_status", "quality_issues", "created_at", "updated_at"}
+        unknown = [col for col in columns if col[1].strip().lower() not in known | excluded]
+        if unknown:
+            # Read the source once. Per-column queries below operate on this bounded sample.
+            quoted_columns = ", ".join('"' + col[1].replace('"', '""') + '"' for col in unknown)
+            con.execute(f"CREATE TEMP TABLE metadata_sample AS SELECT {quoted_columns} FROM individus LIMIT 5000")
+        for _, column, datatype, *_ in unknown:
             key = column.strip().lower()
-            if key in known or key in {"id", "quality_status", "quality_issues", "created_at", "updated_at"}:
-                continue
             label = re.sub(r"[_-]+", " ", key).strip().title()
             quoted = '"' + column.replace('"', '""') + '"'
             try:
                 sample_rows = con.execute(
-                    f"SELECT DISTINCT CAST({quoted} AS VARCHAR) FROM "
-                    f"(SELECT {quoted} FROM individus LIMIT 5000) sampled "
+                    f"SELECT DISTINCT CAST({quoted} AS VARCHAR) FROM metadata_sample "
                     f"WHERE {quoted} IS NOT NULL AND TRIM(CAST({quoted} AS VARCHAR)) != '' LIMIT 6"
                 ).fetchall()
                 samples = []

@@ -8,6 +8,7 @@ use App\Models\Keluarga;
 use App\Models\Demographic;
 use App\Services\DtsenImportService;
 use App\Services\DataQualityCheckService;
+use App\Services\DatasetImportJob;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -181,6 +182,7 @@ class DtsenController extends Controller
      */
     public function getSharedAnalyticsData(Request $request)
     {
+        $isDataTable = $request->routeIs('dtsen.data', 'dtsen.index') || $request->is('dtsen');
         set_time_limit(0);
         ini_set('memory_limit', '1024M');
 
@@ -278,6 +280,16 @@ class DtsenController extends Controller
         $cachedSearchColumns = $effectiveSearch !== ''
             ? \Illuminate\Support\Facades\Cache::get($searchColumnsCacheKey)
             : null;
+        $summaryKey = null;
+        $cachedSummary = null;
+        if ($isDataTable) {
+            $rulesDir = storage_path('app/bast_metadata');
+            $ruleFiles = array_merge(glob($rulesDir . '/*.json') ?: [], glob($rulesDir . '/versions/*.json') ?: []);
+            $ruleRevision = [];
+            foreach ($ruleFiles as $path) $ruleRevision[$path] = [filemtime($path), filesize($path)];
+            $summaryKey = 'dtsen.qc-summary.v1.' . hash('sha256', json_encode([$datasetRevision, $ruleRevision]));
+            $cachedSummary = \Illuminate\Support\Facades\Cache::get($summaryKey);
+        }
 
         // Execute Page Query via Pure DuckDB High-Speed Engine
         $duckPageData = $this->runDuckDbQuery('page_data', [
@@ -291,6 +303,7 @@ class DtsenController extends Controller
             'order_by' => $orderBy,
             'filters' => $request->all(),
             'matched_columns_cache' => is_array($cachedSearchColumns) ? $cachedSearchColumns : null,
+            'defer_summary' => $isDataTable && (!$request->boolean('full_qc') || $cachedSummary !== null),
         ]) ?? [
             'total_system_rows' => 0,
             'filtered_total' => 0,
@@ -300,6 +313,14 @@ class DtsenController extends Controller
             'stats' => ['total_rows' => 0, 'total_kk' => 0, 'valid_count' => 0, 'warning_count' => 0, 'critical_count' => 0, 'multi_error_count' => 0, 'error_count' => 0],
             'issue_items' => []
         ];
+        if ($summaryKey && !empty($duckPageData['summary_cacheable'])) {
+            if (empty($duckPageData['summary_deferred'])) {
+                \Illuminate\Support\Facades\Cache::forever($summaryKey, array_intersect_key($duckPageData,
+                    array_flip(['stats', 'missing_values', 'metadata_qc'])));
+            } elseif ($cachedSummary) {
+                $duckPageData = array_merge($duckPageData, $cachedSummary, ['summary_deferred' => false]);
+            }
+        }
         if ($effectiveSearch !== '' && is_array($duckPageData['matched_columns'] ?? null)) {
             \Illuminate\Support\Facades\Cache::put($searchColumnsCacheKey, $duckPageData['matched_columns'], now()->addHours(6));
         }
@@ -761,16 +782,13 @@ class DtsenController extends Controller
         $hasSalaryColumn = array_key_exists('gaji_bulanan', $activeColumnsMap) || array_key_exists('gaji', $activeColumnsMap);
 
         // Distinct values for filter dropdowns
-        $importColumnDistinctValues = session('import_distinct_values', null);
-        if (!is_array($importColumnDistinctValues) || empty($importColumnDistinctValues) || count($importColumnDistinctValues) < 3) {
-            $duckDbRes = $this->runDuckDbQuery('distinct_values', [
-                'columns' => array_keys($activeColumnsMap)
+        $suggestionKey = 'dtsen.suggestions.v2.' . hash('sha256', $datasetRevision . json_encode(array_keys($activeColumnsMap)));
+        $importColumnDistinctValues = \Illuminate\Support\Facades\Cache::remember($suggestionKey, now()->addDay(), function () use ($activeColumnsMap) {
+            $result = $this->runDuckDbQuery('distinct_values', [
+                'columns' => array_keys($activeColumnsMap), 'sample_values' => true,
             ]);
-            $importColumnDistinctValues = $duckDbRes['distinct_map'] ?? [];
-            if (!empty($importColumnDistinctValues)) {
-                session(['import_distinct_values' => $importColumnDistinctValues]);
-            }
-        }
+            return $result['distinct_map'] ?? [];
+        });
 
         // KPI Metrik via DuckDB
         $isKpiRoute = $request->routeIs('dtsen.kpi') || str_contains($request->path(), 'dtsen/kpi');
@@ -790,7 +808,7 @@ class DtsenController extends Controller
             'quality_status' => $qualityStatus,
             'filters' => $queryFilters,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        $duckKpi = \Illuminate\Support\Facades\Cache::remember($kpiCacheKey, now()->addSeconds(45), function () use ($kpiTargetVar, $effectiveSearch, $qualityStatus, $request) {
+        $duckKpi = $isDataTable ? [] : \Illuminate\Support\Facades\Cache::remember($kpiCacheKey, now()->addSeconds(45), function () use ($kpiTargetVar, $effectiveSearch, $qualityStatus, $request) {
             return $this->runDuckDbQuery('kpi_metrics', [
                 'kpi_var' => $kpiTargetVar,
                 'search' => $effectiveSearch,
@@ -904,7 +922,9 @@ class DtsenController extends Controller
         $officialIndividuVars = array_intersect_key($allIndividuDict, $activeColumnsMap);
         $officialKeluargaVars = array_intersect_key($allKeluargaDict, $activeColumnsMap);
 
+        $summaryDeferred = !empty($duckPageData['summary_deferred']);
         $viewData = compact(
+            'summaryDeferred',
             'records',
             'totalRows',
             'demographics',
@@ -1650,6 +1670,9 @@ class DtsenController extends Controller
 
             $file->move($srcDtsenDir, $safeName);
             $savedFullPath = $srcDtsenDir . DIRECTORY_SEPARATOR . $safeName;
+            if (!empty($dupCheck['sha256'])) {
+                \App\Services\DatasetIntegrityService::rememberHash($savedFullPath, $dupCheck['sha256']);
+            }
 
             $userName = \Illuminate\Support\Facades\Auth::check() ? \Illuminate\Support\Facades\Auth::user()->name : 'Pengguna';
 
@@ -2169,7 +2192,7 @@ class DtsenController extends Controller
     /**
      * Handler Impor Berkas dari Folder src-dtsen / Disk Lokal (Python High-Speed Engine)
      */
-    public function importLocalPath(Request $request)
+    public function importLocalPath(Request $request, ?string $jobId = null)
     {
         set_time_limit(0);
         ini_set('memory_limit', '1024M');
@@ -2211,6 +2234,16 @@ class DtsenController extends Controller
         $fileName = basename($fullPath);
         $fileSize = filesize($fullPath);
 
+        if ($jobId === null && $request->expectsJson() && in_array($extension, ['csv', 'txt', 'dbf'])
+            && $selectedFile === $fileName && is_file(base_path('src-dtsen/' . $fileName))) {
+            try {
+                $id = DatasetImportJob::enqueue($fileName);
+                return response()->json(['success' => true, 'job_id' => $id], 202);
+            } catch (\Throwable $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 409);
+            }
+        }
+
         self::logActivity('INFO', "Memulai pemrosesan & injeksi dataset 'src-dtsen/{$fileName}' (" . DtsenImportService::formatBytes($fileSize) . ")...");
 
         // Jika berkas adalah arsip .ZIP, ekstrak langsung ke src-dtsen, latih codebook, dan muat dataset utama!
@@ -2245,7 +2278,42 @@ class DtsenController extends Controller
             if (file_exists($pyScript)) {
                 $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($fullPath) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($fileName) . " 2>&1";
                 $startT = microtime(true);
-                $output = shell_exec($cmd);
+                if ($jobId !== null) {
+                    $stdout = tmpfile();
+                    $stderr = tmpfile();
+                    if (!$stdout || !$stderr) throw new \RuntimeException('Berkas sementara impor gagal dibuat.');
+                    putenv('PADU_IMPORT_JOB_ID=' . $jobId);
+                    try {
+                        $process = proc_open([trim($pyBin, '"'), $pyScript, $fullPath, $dbPath, $fileName],
+                            [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'],
+                             1 => $stdout, 2 => $stderr], $pipes, null, null, ['bypass_shell' => true]);
+                    } finally {
+                        putenv('PADU_IMPORT_JOB_ID');
+                    }
+                    if (!is_resource($process)) throw new \RuntimeException('Proses Python gagal dijalankan.');
+                    while (proc_get_status($process)['running']) {
+                        if (DatasetImportJob::cancelled($jobId)) {
+                            proc_terminate($process);
+                            proc_close($process);
+                            fclose($stdout);
+                            fclose($stderr);
+                            foreach (['', '.wal'] as $suffix) {
+                                @unlink(database_path('dataset_incoming_' . $jobId . '.duckdb' . $suffix));
+                            }
+                            return response()->json(['success' => false, 'cancelled' => true,
+                                'message' => 'Permintaan pembatalan impor diproses.']);
+                        }
+                        usleep(200000);
+                    }
+                    proc_close($process);
+                    rewind($stdout);
+                    rewind($stderr);
+                    $output = stream_get_contents($stdout) . stream_get_contents($stderr);
+                    fclose($stdout);
+                    fclose($stderr);
+                } else {
+                    $output = shell_exec($cmd);
+                }
                 $elapsedT = round(microtime(true) - $startT, 2);
 
                 if ($output && str_contains($output, '[SUCCESS]')) {
@@ -2480,36 +2548,23 @@ class DtsenController extends Controller
     {
         self::logActivity('WARNING', 'Pembersihan total dataset (Data Purge) dijalankan. Menghapus dataset DuckDB.');
 
-        $pyScript = base_path('scratch/fast_delete.py');
-        $dbPath = database_path('database.sqlite');
         $duckPath = database_path('dataset.duckdb');
         $activeJson = database_path('active_dataset.json');
-        $hashesJson = database_path('dataset_hashes.json');
-
-        // 1. Eksekusi Python Fast Delete jika tersedia
-        $pyBin = (new self())->getPythonBinary();
-        if (file_exists($pyScript) && $pyBin) {
-            $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($dbPath) . " 2>&1";
-            @shell_exec($cmd);
+        // Removing the closed database avoids dropping and checkpointing every table.
+        if (file_exists($duckPath) && !@unlink($duckPath)) {
+            throw new \RuntimeException('Database masih digunakan. Tunggu proses selesai lalu coba lagi.');
         }
-
-        // 2. Direct Unlink Fallback jika file masih ada
-        if (file_exists($duckPath)) {
-            @unlink($duckPath);
-        }
+        if (is_file($duckPath . '.wal')) @unlink($duckPath . '.wal');
         if (file_exists($activeJson)) {
             @unlink($activeJson);
         }
-        if (file_exists($hashesJson)) {
-            @unlink($hashesJson);
-        }
+        // Keep source-file hashes so refreshing does not rehash large uploads.
 
         // 3. Bersihkan Cache & Session
         try {
             \Illuminate\Support\Facades\Cache::forget('active_dataset_file');
             \Illuminate\Support\Facades\Cache::forget('active_columns_map');
             \Illuminate\Support\Facades\Cache::forget('dataset_summary_stats');
-            \Illuminate\Support\Facades\Cache::flush();
         } catch (\Throwable $e) {}
 
         if (session()) {
@@ -2530,8 +2585,19 @@ class DtsenController extends Controller
      */
     public function clearData()
     {
-        self::executeDataPurge();
-        return redirect()->route('dtsen.data')->with('success', 'Seluruh data dataset yang sedang ditampilkan berhasil dikosongkan dari sistem.');
+        try {
+            return DatasetImportJob::synchronized(function () {
+                if ($id = DatasetImportJob::active()) {
+                    DatasetImportJob::requestCancel($id);
+                    return redirect()->route('dtsen.data')->with('warning',
+                        'Pembatalan impor diminta. Setelah proses berhenti, kosongkan data kembali.');
+                }
+                self::executeDataPurge();
+                return redirect()->route('dtsen.data')->with('success', 'Data aktif berhasil dikosongkan. Berkas asli tetap tersimpan.');
+            });
+        } catch (\Throwable $e) {
+            return redirect()->route('dtsen.data')->with('error', $e->getMessage());
+        }
     }
 
     /**
@@ -2549,12 +2615,12 @@ class DtsenController extends Controller
 
             // Pencegahan Spam Duplikasi: Cek apakah baris log terakhir memiliki pesan yang sama persis
             if (file_exists($logFile) && filesize($logFile) > 0) {
-                $lines = @file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-                if (!empty($lines)) {
-                    $lastLine = end($lines);
-                    if (str_contains($lastLine, "] " . $message)) {
-                        return; // Jangan catat pesan berulang yang sama persis secara berurutan
-                    }
+                $handle = @fopen($logFile, 'rb');
+                if ($handle) {
+                    fseek($handle, -min(8192, filesize($logFile)), SEEK_END);
+                    $lines = preg_split('/\r?\n/', trim(stream_get_contents($handle)));
+                    fclose($handle);
+                    if (str_contains(end($lines) ?: '', "] " . $message)) return;
                 }
             }
 
@@ -2571,40 +2637,15 @@ class DtsenController extends Controller
     public function cancelImport(Request $request)
     {
         try {
-            self::logActivity('CANCEL', 'Permintaan pembatalan injeksi data diterima dari antarmuka web.');
-
-            // 1. Matikan proses Python fast_import jika sedang berjalan di OS
-            if (strncasecmp(PHP_OS, 'WIN', 3) === 0) {
-                @exec('taskkill /F /FI "COMMANDLINE eq *fast_import*" 2>&1');
-                @exec('taskkill /F /IM python.exe /FI "WINDOWTITLE eq *fast_import*" 2>&1');
-            } else {
-                @exec('pkill -f fast_import.py 2>&1');
-            }
-
-            // 2. Hapus file temporary impor & reset status progress
-            $tempDir = storage_path('app/temp_imports');
-            if (file_exists($tempDir)) {
-                $tmpFiles = glob($tempDir . '/*.tmp');
-                foreach ($tmpFiles as $tFile) {
-                    @unlink($tFile);
+            return DatasetImportJob::synchronized(function () use ($request) {
+                $id = DatasetImportJob::active();
+                if (!$id || ($request->input('job_id') && $request->input('job_id') !== $id)) {
+                    return response()->json(['success' => false, 'message' => 'Tidak ada impor aktif untuk dibatalkan.'], 409);
                 }
-            }
+                DatasetImportJob::requestCancel($id);
+                return response()->json(['success' => true, 'job_id' => $id, 'message' => 'Pembatalan diminta.']);
+            });
 
-            $progFile = base_path('scratch/import_progress.json');
-            $cancelData = [
-                'percent' => 0,
-                'message' => 'Proses injeksi data telah dibatalkan oleh pengguna.',
-                'status' => 'cancelled',
-                'updated_at' => time()
-            ];
-            @file_put_contents($progFile, json_encode($cancelData));
-
-            self::logActivity('WARNING', 'Proses injeksi data berhasil dibatalkan dan memori/file temporer dibersihkan.');
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Proses injeksi data ke database berhasil dibatalkan.'
-            ]);
         } catch (\Throwable $e) {
             self::logActivity('ERROR', 'Gagal membatalkan proses injeksi: ' . $e->getMessage());
             return response()->json([
@@ -2721,16 +2762,37 @@ class DtsenController extends Controller
     /**
      * Ambil Status Progress Realtime Impor Data & Estimasi Sisa Waktu (ETA)
      */
-    public function getImportProgress()
+    public function getImportProgress(Request $request)
     {
+        $job = null;
+        if ($request->filled('job_id')) {
+            try {
+                $job = DatasetImportJob::statusForClient($request->input('job_id'));
+            } catch (\Throwable $e) {
+                return response()->json(['status' => 'failed', 'message' => 'ID impor tidak valid.'], 400);
+            }
+            if (!$job) return response()->json(['status' => 'failed', 'message' => 'Impor tidak ditemukan.'], 404);
+            if (in_array($job['status'], ['completed', 'failed', 'cancelled', 'queued'])) {
+                return response()->json($job);
+            }
+        }
         $progFile = base_path('scratch/import_progress.json');
         if (file_exists($progFile)) {
             $content = file_get_contents($progFile);
             $data = json_decode($content, true);
             if (is_array($data)) {
+                if ($job) {
+                    if (($data['updated_at'] ?? 0) < ($job['created_at'] ?? 0)) $data = [];
+                    if (($data['percent'] ?? 0) >= 100) {
+                        $data['percent'] = 99;
+                        $data['message'] = 'Memeriksa metadata dan kualitas data...';
+                    }
+                    return response()->json(array_merge($data, $job));
+                }
                 return response()->json($data);
             }
         }
+        if ($job) return response()->json($job);
         return response()->json([
             'percent' => 0,
             'message' => 'Menyiapkan pemrosesan berkas...',
@@ -2741,6 +2803,19 @@ class DtsenController extends Controller
     /**
      * Helper Eksekusi Query Instant DuckDB OLAP Engine
      */
+    public function columnOptions(Request $request)
+    {
+        $column = $request->validate(['column' => ['required', 'string', 'max:200']])['column'];
+        $db = database_path('dataset.duckdb');
+        if (!is_file($db)) return response()->json(['values' => []]);
+        $key = 'dtsen.column-options.v1.' . hash('sha256', filemtime($db) . ':' . filesize($db) . ':' . $column);
+        $values = \Illuminate\Support\Facades\Cache::remember($key, now()->addDay(), function () use ($column) {
+            $result = $this->runDuckDbQuery('distinct_values', ['columns' => [$column]]);
+            return $result['distinct_map'][$column] ?? [];
+        });
+        return response()->json(['values' => $values]);
+    }
+
     private function runDuckDbQuery(string $mode, array $params = [])
     {
         $pyBin = $this->getPythonBinary();

@@ -50,6 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [DtsenController::class, 'dataTable'])->name('dtsen.index');
     Route::get('/dtsen', [DtsenController::class, 'dataTable']);
     Route::get('/dtsen/data', [DtsenController::class, 'dataTable'])->name('dtsen.data');
+    Route::get('/dtsen/column-options', [DtsenController::class, 'columnOptions'])->name('dtsen.column-options');
     Route::get('/dtsen/quality', [DtsenController::class, 'qualityCheck'])->name('dtsen.quality');
     Route::get('/dtsen/kpi', [DtsenController::class, 'kpiAnalytics'])->name('dtsen.kpi');
     Route::get('/dtsen/salary', [DtsenController::class, 'salaryAnalytics'])->name('dtsen.salary');
