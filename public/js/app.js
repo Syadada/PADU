@@ -11,6 +11,102 @@ function getCsrfToken() {
     return meta ? meta.getAttribute('content') : '';
 }
 
+// Monitor pembuatan arsip ekspor dari semua formulir ekspor.
+document.addEventListener('submit', async function (event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !window.ReadableStream || !window.TextDecoder ||
+        typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
+    const url = new URL(form.action, window.location.href);
+    if (url.origin !== location.origin || !url.pathname.endsWith('/dtsen/export-search')) return;
+    event.preventDefault();
+    if (document.getElementById('padu-export-progress')) return;
+    url.pathname = url.pathname.replace(/\/export-search$/, '/export/stream');
+    url.search = new URLSearchParams(new FormData(form)).toString();
+
+    const dialog = document.createElement('dialog');
+    dialog.id = 'padu-export-progress';
+    dialog.style.cssText = 'width:min(460px,92vw);border:1px solid #cbd5e1;border-radius:16px;padding:24px;color:#0f172a;background:#fff;box-shadow:0 16px 50px #0003';
+    dialog.innerHTML = '<h2 style="font-size:20px;font-weight:700;margin:0 0 12px">Memproses ekspor</h2>' +
+        '<p data-message style="font-size:14px;margin:0 0 14px">Menghubungkan...</p>' +
+        '<div role="progressbar" aria-label="Tahap ekspor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:12px;border-radius:8px;background:#e2e8f0;overflow:hidden"><div data-bar style="height:100%;width:0%;background:#2563eb;transition:width .25s"></div></div>' +
+        '<p data-time style="font-size:12px;color:#475569;margin:10px 0"></p>' +
+        '<p style="font-size:12px;color:#64748b">Persentase mengikuti tahap proses. Ukuran arsip besar dapat memerlukan waktu.</p>' +
+        '<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:16px"><a data-download hidden style="color:#1d4ed8;text-decoration:underline">Unduh ZIP</a><button data-close type="button" disabled style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 14px">Tutup</button></div>';
+    document.body.appendChild(dialog);
+    const message = dialog.querySelector('[data-message]');
+    const bar = dialog.querySelector('[data-bar]');
+    const track = dialog.querySelector('[role=progressbar]');
+    const time = dialog.querySelector('[data-time]');
+    const close = dialog.querySelector('[data-close]');
+    const download = dialog.querySelector('[data-download]');
+    let finished = false;
+    const start = Date.now();
+    function updateTime() {
+        const seconds = Math.floor((Date.now() - start) / 1000);
+        time.textContent = 'Waktu berjalan ' + Math.floor(seconds / 60) + ' menit ' + (seconds % 60) + ' detik';
+    }
+    function setPercent(value) {
+        const percent = Math.max(0, Math.min(100, Number(value) || 0));
+        bar.style.width = percent + '%';
+        track.setAttribute('aria-valuenow', percent);
+    }
+    dialog.addEventListener('cancel', function (e) { if (!finished) e.preventDefault(); });
+    dialog.addEventListener('close', function () { dialog.remove(); });
+    close.addEventListener('click', function () { dialog.close(); });
+    dialog.showModal();
+    updateTime();
+    const timer = setInterval(updateTime, 1000);
+    try {
+        const response = await fetch(url, { headers: { Accept: 'application/x-ndjson' }, credentials: 'same-origin' });
+        if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('application/x-ndjson')) {
+            throw new Error('Sesi atau koneksi ekspor bermasalah. Muat ulang halaman dan coba lagi.');
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        function handle(line) {
+            if (!line.trim()) return;
+            const data = JSON.parse(line);
+            if (data.type === 'error') throw new Error(data.message || 'Ekspor gagal.');
+            if (data.type === 'progress') {
+                setPercent(data.percent);
+                message.textContent = data.message + ' (' + data.percent + '%)' +
+                    (data.rows != null ? ' · ' + Number(data.rows).toLocaleString('id-ID') + ' baris' : '');
+            }
+            if (data.type === 'done') {
+                const target = new URL(data.download_url, location.href);
+                if (target.origin !== location.origin) throw new Error('Alamat unduhan tidak valid.');
+                setPercent(100);
+                message.textContent = 'Ekspor selesai · ' + Number(data.rows || 0).toLocaleString('id-ID') + ' baris.';
+                download.href = target.href;
+                download.hidden = false;
+                download.download = data.filename || '';
+                finished = true;
+                download.click();
+            }
+        }
+        while (true) {
+            const chunk = await reader.read();
+            buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
+            const lines = buffer.split('\n');
+            buffer = lines.pop();
+            lines.forEach(handle);
+            if (chunk.done) break;
+        }
+        if (buffer.trim()) handle(buffer);
+        if (!finished) throw new Error('Koneksi terputus sebelum ekspor selesai.');
+    } catch (error) {
+        message.textContent = error.message || 'Ekspor gagal.';
+        bar.style.background = '#dc2626';
+    } finally {
+        finished = true;
+        clearInterval(timer);
+        updateTime();
+        time.textContent = time.textContent.replace('Waktu berjalan', 'Waktu total');
+        close.disabled = false;
+    }
+});
+
 // =========================================================================
 // 1. GLOBAL LAYOUT APPLICATION STATE (paduLayoutApp)
 // =========================================================================

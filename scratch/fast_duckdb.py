@@ -158,7 +158,21 @@ def translate_quality_issues(value, labels):
     return re.sub(r'(\[KOSONG\]\s+)([A-Za-z][A-Za-z0-9_]*)', replace_missing, value or '')
 
 
-def translate_export_quality_column(path, issue_header, labels):
+def export_progress(params, percent, message, rows=None):
+    path = params.get('progress_path')
+    if not path:
+        return
+    event = {'percent': percent, 'message': message}
+    if rows is not None:
+        event['rows'] = rows
+    try:
+        with open(path, 'w', encoding='utf-8') as target:
+            json.dump(event, target, ensure_ascii=False)
+    except OSError:
+        pass
+
+
+def translate_export_quality_column(path, issue_header, labels, progress=None):
     import csv
     temp_path = path + '.qc-tmp'
     with open(path, encoding='utf-8-sig', newline='') as source, \
@@ -168,14 +182,16 @@ def translate_export_quality_column(path, issue_header, labels):
         header = next(reader, [])
         issue_index = next((i for i, name in enumerate(header) if name == issue_header), None)
         writer.writerow(header)
-        for row in reader:
+        for count, row in enumerate(reader, 1):
             if issue_index is not None and issue_index < len(row):
                 row[issue_index] = translate_quality_issues(row[issue_index], labels)
             writer.writerow(row)
+            if progress and count % 10000 == 0:
+                progress(count)
     os.replace(temp_path, path)
 
 
-def write_qc_report(con, table_ref, where_sql, columns, report_path, labels=None):
+def write_qc_report(con, table_ref, where_sql, columns, report_path, labels=None, progress=None):
     id_col = columns.get('id')
     status_col = columns.get('quality_status')
     issues_col = columns.get('quality_issues')
@@ -192,16 +208,20 @@ def write_qc_report(con, table_ref, where_sql, columns, report_path, labels=None
     with open(report_path, 'w', encoding='utf-8', newline='') as report:
         report.write("LAPORAN PEMERIKSAAN KUALITAS DATA\n")
         report.write("ID\tSTATUS QC\tRINCIAN TEMUAN\n")
+        count = 0
         while True:
             batch = result.fetchmany(5000)
             if not batch:
                 break
             for row_id, status, issues in batch:
                 report.write(f"{row_id}\t{status}\t{translate_quality_issues(issues, labels or {})}\n")
+            count += len(batch)
+            if progress:
+                progress(count)
     return True
 
 
-def write_formatted_excel(csv_path, excel_path):
+def write_formatted_excel(csv_path, excel_path, progress=None):
     import csv
     from itertools import chain, islice
     from openpyxl import Workbook
@@ -234,6 +254,8 @@ def write_formatted_excel(csv_path, excel_path):
         for row in chain(sample, reader):
             ws.append(row)
             row_count += 1
+            if progress and row_count % 5000 == 0:
+                progress(row_count - 1)
         ws.auto_filter.ref = f"A1:{get_column_letter(len(header))}{row_count}"
     wb.save(excel_path)
     wb.close()
@@ -2390,6 +2412,7 @@ def run_duckdb_query():
             print(f"[DUCKDB_ERROR] Breakdown Query failed: {e}", flush=True)
 
     elif mode == 'export_search_csv':
+        export_progress(params, 8, 'Memeriksa pencarian dan kolom...')
         if clean_str(params.get('search')) and not params.get('enable_fuzzy_search'):
             exact_total = con.execute(f"SELECT COUNT(*) FROM {table_ref}{where_sql};").fetchone()[0]
             if exact_total == 0:
@@ -2433,7 +2456,9 @@ def run_duckdb_query():
                 labels = json.load(label_file)
         qc_report_path = params.get('qc_report_path')
         if params.get('qc_output', 'data') == 'qc_txt':
-            if not write_qc_report(con, table_ref, where_sql, existing_cols, qc_report_path, labels):
+            export_progress(params, 15, 'Menulis laporan QC...')
+            if not write_qc_report(con, table_ref, where_sql, existing_cols, qc_report_path, labels,
+                                   lambda n: export_progress(params, 15, 'Menulis laporan QC...', n)):
                 print('[DUCKDB_ERROR] QC report could not be generated', flush=True)
                 con.close()
                 return
@@ -2528,23 +2553,26 @@ def run_duckdb_query():
             is_xlsx = export_file.lower().endswith(('.xlsx', '.xls'))
             temp_csv = (export_file + '.tmp.csv') if is_xlsx else export_file
             temp_csv_clean = temp_csv.replace('\\', '/')
-            con.execute(f"COPY (SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause}{limit_sql}) TO '{temp_csv_clean}' (HEADER, DELIMITER ',');")
+            export_progress(params, 30, 'DuckDB menulis data hasil filter...')
+            exported_count = con.execute(f"COPY (SELECT {select_cols} FROM {table_ref}{where_sql} ORDER BY {order_clause}{limit_sql}) TO '{temp_csv_clean}' (HEADER, DELIMITER ',');").fetchone()[0]
 
             qc_issue_column = existing_cols.get('quality_issues')
             if params.get('qc_output', 'data') != 'qc_txt' and qc_issue_column and qc_issue_column in cols_list:
                 issue_header = export_column_label(qc_issue_column, labels)
-                translate_export_quality_column(temp_csv, issue_header, labels)
+                export_progress(params, 55, 'Menerjemahkan temuan QC...')
+                translate_export_quality_column(temp_csv, issue_header, labels,
+                    lambda n: export_progress(params, 55, 'Menerjemahkan temuan QC...', n))
             
             if is_xlsx:
-                write_formatted_excel(temp_csv, export_file)
+                export_progress(params, 60, 'Menulis berkas Excel...')
+                write_formatted_excel(temp_csv, export_file, lambda n: export_progress(
+                    params, 60 + int(30 * min(n / max(1, exported_count), 1)), 'Menulis berkas Excel...', n))
                 try:
                     os.remove(temp_csv)
                 except Exception:
                     pass
 
-            exported_count = con.execute(f"SELECT COUNT(*) FROM {table_ref}{where_sql};").fetchone()[0]
-            if limit_rows > 0:
-                exported_count = min(exported_count, limit_rows)
+            export_progress(params, 91, 'Berkas data selesai ditulis.', exported_count)
             print(f"[DUCKDB_EXPORT_RESULT] {json.dumps({'export_path': export_file, 'rows': exported_count})}", flush=True)
         except Exception as e:
             print(f"[DUCKDB_ERROR] Export search CSV failed: {e}", flush=True)

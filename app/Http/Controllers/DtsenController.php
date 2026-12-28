@@ -1208,7 +1208,31 @@ class DtsenController extends Controller
     /**
      * Unduh Hasil Pencarian & Filter Terkini Langsung ke Berkas CSV / XLSX dalam Paket ZIP
      */
-    public function exportSearch(Request $request)
+    public function exportSearchStream(Request $request)
+    {
+        return response()->stream(function () use ($request) {
+            $send = function (array $event) {
+                echo json_encode($event, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . "\n";
+                if (ob_get_level() > 0) @ob_flush();
+                flush();
+            };
+            try {
+                $send(['type' => 'progress', 'percent' => 2, 'message' => 'Menyiapkan ekspor...']);
+                $response = $this->exportSearch($request, $send);
+                if ($response instanceof \Illuminate\Http\JsonResponse) {
+                    $send(['type' => 'done'] + $response->getData(true));
+                } else {
+                    $send(['type' => 'error', 'message' => session('error') ?? 'Ekspor gagal atau data kosong.']);
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                $send(['type' => 'error', 'message' => 'Ekspor gagal. Periksa log aplikasi.']);
+            }
+        }, 200, ['Content-Type' => 'application/x-ndjson; charset=utf-8',
+            'Cache-Control' => 'no-store', 'X-Accel-Buffering' => 'no']);
+    }
+
+    public function exportSearch(Request $request, ?callable $progress = null)
     {
         set_time_limit(0);
         ini_set('memory_limit', '1024M');
@@ -1263,6 +1287,8 @@ class DtsenController extends Controller
             return back()->with('error', 'Daftar nama variabel ekspor gagal disiapkan.');
         }
         try {
+            $progressFile = $progress ? tempnam(storage_path('app'), 'export-progress-') : null;
+            if ($progress && !$progressFile) throw new \RuntimeException('Status ekspor tidak dapat dibuat.');
             $exportResult = $this->runDuckDbQuery('export_search_csv', [
                 'search' => $search,
                 'search_by' => $searchBy,
@@ -1279,9 +1305,10 @@ class DtsenController extends Controller
                 'label_path' => $labelPath,
                 'export_path' => $exportPath,
                 'limit' => 0
-            ]);
+            ] + ($progressFile ? ['progress_path' => $progressFile] : []), $progress);
         } finally {
             @unlink($labelPath);
+            if (!empty($progressFile)) @unlink($progressFile);
         }
 
         clearstatcache(true, $exportPath);
@@ -1316,6 +1343,7 @@ class DtsenController extends Controller
                 "================================================================================\n";
 
             // Buat paket ZIP yang memuat file data (CSV / XLSX) + metadata.txt
+            if ($progress) $progress(['type' => 'progress', 'percent' => 93, 'message' => 'Membuat paket ZIP...']);
             $zipName = 'Hasil_Pencarian_DTSEN_' . $timestamp . '.zip';
             $zipPath = $srcExportDir . DIRECTORY_SEPARATOR . $zipName;
 
@@ -1339,6 +1367,7 @@ class DtsenController extends Controller
                     $fileExt === 'xlsx' ? 0 : 1
                 );
             }
+            if ($progress) $progress(['type' => 'progress', 'percent' => 97, 'message' => 'Menyelesaikan arsip ZIP...']);
             $zipClosed = $zip->close();
             clearstatcache(true, $zipPath);
             $zipSize = file_exists($zipPath) ? filesize($zipPath) : 0;
@@ -1374,6 +1403,10 @@ class DtsenController extends Controller
                 gc_collect_cycles();
             }
 
+            if ($progress) {
+                return response()->json(['download_url' => route('dtsen.export.download', ['filename' => $zipName]),
+                    'filename' => $zipName, 'rows' => $totalExportedRows]);
+            }
             return response()->streamDownload(function () use ($zipPath) {
                 $stream = fopen($zipPath, 'rb');
                 if ($stream) {
@@ -2816,7 +2849,7 @@ class DtsenController extends Controller
         return response()->json(['values' => $values]);
     }
 
-    private function runDuckDbQuery(string $mode, array $params = [])
+    private function runDuckDbQuery(string $mode, array $params = [], ?callable $progress = null)
     {
         $pyBin = $this->getPythonBinary();
         $pyScript = base_path('scratch/fast_duckdb.py');
@@ -2825,7 +2858,28 @@ class DtsenController extends Controller
         if (file_exists($pyScript) && $pyBin) {
             $base64Params = base64_encode(json_encode($params));
             $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($mode) . " " . escapeshellarg($base64Params) . " 2>&1";
-            $output = shell_exec($cmd);
+            if ($progress && !empty($params['progress_path'])) {
+                $process = new \Symfony\Component\Process\Process([
+                    trim($pyBin, '"'), $pyScript, $dbPath, $mode, $base64Params,
+                ]);
+                $process->setTimeout(null);
+                $process->start();
+                $last = '';
+                while ($process->isRunning()) {
+                    $state = @file_get_contents($params['progress_path']);
+                    if ($state && $state !== $last) {
+                        $event = json_decode($state, true);
+                        if (is_array($event)) {
+                            $progress(['type' => 'progress'] + $event);
+                            $last = $state;
+                        }
+                    }
+                    usleep(250000);
+                }
+                $output = $process->getOutput() . $process->getErrorOutput();
+            } else {
+                $output = shell_exec($cmd);
+            }
 
             if ($mode === 'page_data' && preg_match('/\[DUCKDB_PAGE_RESULT\]\s*(\{.*\})/', $output, $m)) {
                 return json_decode($m[1], true);
