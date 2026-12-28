@@ -95,20 +95,24 @@
                     @endif
                 </a>
 
-                <!-- 2. Pengolahan (Tabel Master Data Terpadu) -->
-                <a href="{{ route('dtsen.data') }}" 
-                   class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all {{ (request()->routeIs('dtsen.data') || request()->routeIs('dtsen.index')) ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 font-black' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-transparent hover:border-slate-200' }}">
-                    <i class="fi fi-rr-table text-base shrink-0"></i>
-                    <div class="min-w-0 flex-1">
-                        <div class="leading-tight truncate font-black">2. Pengolahan</div>
-                        <div class="text-[10px] {{ (request()->routeIs('dtsen.data') || request()->routeIs('dtsen.index')) ? 'text-white/80' : 'text-slate-400' }} font-normal">Tabel Master Data</div>
-                    </div>
-                    @if(isset($totalRows) && $totalRows > 0)
-                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold {{ (request()->routeIs('dtsen.data') || request()->routeIs('dtsen.index')) ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200' }}">
-                            {{ number_format($totalRows) }}
+                <!-- 2. Pengolahan: submenu follows the compact services menu pattern. -->
+                <div x-data="{ open: {{ request()->routeIs('dtsen.data', 'dtsen.index', 'processing.aggregate*') ? 'true' : 'false' }} }" class="space-y-1">
+                    <button type="button" @click="open = !open"
+                        class="sidebar-nav-item flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left text-xs font-bold text-slate-700 transition-all hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900">
+                        <i class="fi fi-rr-table shrink-0 text-base"></i>
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate font-black">2. Pengolahan</span>
+                            <span class="block text-[10px] font-normal text-slate-400">Tabel dan agregat</span>
                         </span>
-                    @endif
-                </a>
+                        <i class="fi fi-rr-angle-small-right text-sm transition-transform" :class="open ? 'rotate-90' : ''"></i>
+                    </button>
+                    <div x-show="open" x-cloak class="ml-7 space-y-1 border-l border-slate-200 pl-2">
+                        <a href="{{ route('dtsen.data') }}" class="block rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('dtsen.data', 'dtsen.index') ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">DTSEN</a>
+                        <a href="{{ route('processing.aggregate.page', 'podes') }}" class="block rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('processing.aggregate*') && request()->route('module') === 'podes' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">PODES</a>
+                        <a href="{{ route('processing.aggregate.page', 'sakernas') }}" class="block rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('processing.aggregate*') && request()->route('module') === 'sakernas' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Sakernas</a>
+                        <a href="{{ route('processing.aggregate.page', 'susenas') }}" class="block rounded-lg px-3 py-2 text-xs font-semibold {{ request()->routeIs('processing.aggregate*') && request()->route('module') === 'susenas' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100' }}">Susenas</a>
+                    </div>
+                </div>
 
                 <!-- 3. KPI metrix -->
                 <a href="{{ route('dtsen.kpi') }}" 

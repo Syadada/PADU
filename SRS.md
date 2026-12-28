@@ -45,6 +45,13 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 | FR-13 | Unggahan CSV disimpan di `src-dtsen/` untuk dipilih dan diimpor ke DuckDB. Berkas yang sudah tersedia di folder dapat langsung dipilih untuk impor. ZIP mengikuti alur ekstraksi dan pemrosesan arsip. |
 | FR-14 | Katalog metadata menyimpan versi, nama, kategori, tahun, dan status aktif. Pengguna berwenang dapat memilih beberapa versi aktif serta mengubah nama dan kategori. |
 | FR-15 | Ekspor menerapkan pencarian dan filter aktif. Pengguna dapat memilih kolom yang terlihat pada tabel serta menempatkan hasil QC pada kolom data atau berkas QC.txt di ZIP. |
+| FR-16 | Modul PODES, Sakernas, dan Susenas menyediakan penyimpanan DuckDB terpisah, unggah dan injeksi beberapa dataset, pilihan variabel serta nilai untuk agregasi, dan training metadata khusus modul. Batas jumlah dataset per modul ditetapkan sebagai konstanta integer. |
+| FR-17 | Pengguna dapat memilih beberapa dataset untuk dibandingkan. Hasil menunjukkan jumlah per dataset memakai tahun dari judul/nama berkas, atau judul dataset jika tahunnya tidak tersedia. Setiap modul dapat menyimpan maksimal lima versi metadata. |
+| FR-18 | Pada halaman agregat, pemilihan variabel dan nilai ditampilkan berdampingan. Perubahan variabel memuat nilai terkait secara asinkron tanpa memuat ulang seluruh halaman. |
+| FR-19 | Pengguna dapat memilih hitung jumlah baris atau penjumlahan nilai numerik. Setiap nilai target yang dicentang ditampilkan sebagai baris tersendiri, dan rincian wilayah dapat ditampilkan secara opsional. |
+| FR-20 | Hasil menghitung setiap baris dataset yang cocok tanpa deduplikasi. Tabel menyediakan pilihan 15, 25, 50, atau 100 baris per halaman. |
+| FR-21 | Pengguna memilih satu target agregat dan nilai target. Nilai berkode menampilkan label metadata dan kode (`Nama (kode)`); jika label tidak tersedia, kode ditampilkan. Label kolom hasil menyebut target serta tahun dataset agar arti jumlah pada tabel jelas. |
+| FR-22 | Nilai angka ditampilkan rata tengah dan seluruh hasil agregat dapat diunduh sebagai CSV. |
 
 ## 5. Kebutuhan non-fungsional
 
@@ -61,6 +68,7 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 - Browser modern pada perangkat lokal.
 - Format impor mengikuti yang didukung `scratch/fast_import.py`, termasuk CSV/TXT, Excel, DBF, ODS, Parquet, JSON/JSONL, TSV, dan DAT. Dukungan aktual bergantung pada dependensi Python.
 - Dataset aktif berada di `database/dataset.duckdb`; kamus, registry, sinonim, dan metadata dataset berada di `storage/app/bast_metadata/`.
+- Dataset agregat PODES, Sakernas, dan Susenas berada secara terpisah di `storage/app/aggregate-data/{module}/`. Kapasitas awal maksimal 15 dataset dan lima versi metadata per modul.
 
 ## 7. Arsitektur data
 
@@ -68,6 +76,7 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 |---|---|---|
 | SQLite | Pengguna, migrasi, dan data aplikasi | Baris dataset DTSEN |
 | DuckDB | Tabel analitik dataset DTSEN | Akun/login Laravel |
+| DuckDB agregat modul | Dataset terpisah PODES, Sakernas, dan Susenas | Tabel analitik DTSEN utama |
 | JSON metadata | Kamus/registry, sinonim, metadata dataset | Sumber utama baris analitik |
 
 ## 8. Kriteria penerimaan utama

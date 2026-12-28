@@ -15,6 +15,191 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class DtsenController extends Controller
 {
+    // Increase this integer to raise the number of separately stored datasets per aggregate module.
+    private const MAX_AGGREGATE_DATASETS = 15;
+    private const MAX_AGGREGATE_METADATA = 5;
+
+    private static function aggregateModuleDirectory(string $module): string
+    {
+        abort_unless(in_array($module, ['podes', 'sakernas', 'susenas'], true), 404);
+        return storage_path('app/aggregate-data/' . $module);
+    }
+
+    private static function aggregateDatasetRegistry(string $module): array
+    {
+        $path = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'datasets.json';
+        if (!is_file($path)) return ['active_id' => null, 'datasets' => []];
+        $data = json_decode(file_get_contents($path), true);
+        return is_array($data) && is_array($data['datasets'] ?? null)
+            ? $data : ['active_id' => null, 'datasets' => []];
+    }
+
+    private static function saveAggregateDatasetRegistry(string $module, array $registry): void
+    {
+        $directory = self::aggregateModuleDirectory($module);
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+        $path = $directory . DIRECTORY_SEPARATOR . 'datasets.json';
+        $temporary = $path . '.tmp';
+        $json = json_encode($registry, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        if (file_put_contents($temporary, $json, LOCK_EX) === false || !rename($temporary, $path)) {
+            @unlink($temporary);
+            throw new \RuntimeException('Daftar dataset modul gagal disimpan.');
+        }
+    }
+
+    private static function aggregateRegionLabelHints(string $module): array
+    {
+        $hints = array_change_key_case(self::getAllOfficialVariables(), CASE_LOWER);
+        $catalogPath = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata_catalog.json';
+        $catalog = is_file($catalogPath) ? json_decode(file_get_contents($catalogPath), true) : null;
+        $versions = is_array($catalog['versions'] ?? null) ? $catalog['versions'] : [];
+        if (!$versions) {
+            $legacyPath = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata.json';
+            $legacy = is_file($legacyPath) ? json_decode(file_get_contents($legacyPath), true) : null;
+            if (is_array($legacy)) $versions[] = $legacy;
+        }
+        foreach ($versions as $version) {
+            foreach (($version['rules']['datasets'] ?? []) as $datasetRules) {
+                foreach (($datasetRules['variables'] ?? []) as $variable) {
+                    $key = strtolower((string) ($variable['key'] ?? ''));
+                    if (!$key || empty($variable['label'])) continue;
+                    $hints[$key] = (string) $variable['label'];
+                    foreach ($variable['raw_aliases'] ?? [] as $alias) $hints[strtolower((string) $alias)] = (string) $variable['label'];
+                }
+            }
+        }
+        return $hints;
+    }
+
+    public function uploadAggregateDatasets(Request $request, string $module)
+    {
+        $request->validate([
+            'datasets' => ['required', 'array', 'min:1', 'max:' . self::MAX_AGGREGATE_DATASETS],
+            'datasets.*' => ['required', 'file', 'max:512000'],
+        ]);
+        $files = $request->file('datasets', []);
+        $registry = self::aggregateDatasetRegistry($module);
+        if (count($registry['datasets']) + count($files) > self::MAX_AGGREGATE_DATASETS) {
+            return back()->with('error', 'Modul ini sudah berisi ' . count($registry['datasets']) .
+                ' dataset. Hapus arsip dataset lama sebelum menambah berkas. Batas per modul: ' . self::MAX_AGGREGATE_DATASETS . '.');
+        }
+
+        $python = $this->getPythonBinary();
+        if (!$python) return back()->with('error', 'Python dengan DuckDB belum tersedia di perangkat ini.');
+        $extensionAllowlist = ['csv', 'txt', 'dbf', 'xlsx', 'xls', 'xlsm', 'ods', 'parquet', 'pq', 'json', 'jsonl', 'ndjson', 'tsv', 'dat'];
+        $created = [];
+        $errors = [];
+        set_time_limit(0);
+        foreach ($files as $file) {
+            $extension = strtolower($file->getClientOriginalExtension());
+            if (!in_array($extension, $extensionAllowlist, true)) {
+                $errors[] = $file->getClientOriginalName() . ': format berkas tidak didukung.';
+                continue;
+            }
+            $id = (string) \Illuminate\Support\Str::uuid();
+            $folder = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'datasets' . DIRECTORY_SEPARATOR . $id;
+            \Illuminate\Support\Facades\File::ensureDirectoryExists($folder);
+            $storedFile = $file->move($folder, 'source.' . $extension);
+            $sourcePath = $storedFile->getPathname();
+            $pythonPath = trim($python, '"');
+            $process = new \Symfony\Component\Process\Process([
+                $pythonPath, base_path('scratch/fast_import.py'), $sourcePath,
+                $folder . DIRECTORY_SEPARATOR . 'module.sqlite', $file->getClientOriginalName(),
+            ], base_path());
+            $process->setTimeout(null);
+            $process->run();
+            $output = $process->getOutput() . $process->getErrorOutput();
+            if (!$process->isSuccessful() || !str_contains($output, '[DUCKDB_READY]') || !is_file($folder . DIRECTORY_SEPARATOR . 'dataset.duckdb')) {
+                $errors[] = $file->getClientOriginalName() . ': ' . mb_substr(trim($output) ?: 'impor DuckDB gagal.', 0, 500);
+                \Illuminate\Support\Facades\File::deleteDirectory($folder);
+                continue;
+            }
+            $rows = preg_match('/\[SUCCESS\] Impor\s+([0-9.,]+)\s+baris/', $output, $match)
+                ? (int) str_replace([',', '.'], '', $match[1]) : 0;
+            $originalName = $file->getClientOriginalName();
+            preg_match('/(?:19|20)\d{2}/', $originalName, $yearMatch);
+            $registry['datasets'][$id] = [
+                'id' => $id,
+                'name' => $originalName,
+                'year' => $yearMatch[0] ?? null,
+                'rows' => $rows,
+                'size' => (int) $storedFile->getSize(),
+                'database' => $folder . DIRECTORY_SEPARATOR . 'dataset.duckdb',
+                'created_at' => now()->toIso8601String(),
+            ];
+            $registry['active_id'] = $id;
+            $created[] = $file->getClientOriginalName() . ' (' . number_format($rows) . ' baris)';
+        }
+        self::saveAggregateDatasetRegistry($module, $registry);
+        if (!$created) return back()->with('error', implode(' | ', $errors) ?: 'Tidak ada dataset yang berhasil diinjeksi.');
+        $message = count($created) . ' dataset berhasil disimpan untuk modul ' . strtoupper($module) . ': ' . implode(', ', $created) . '.';
+        if ($errors) $message .= ' Berkas gagal: ' . implode(' | ', $errors);
+        return redirect()->route('processing.aggregate.page', $module)->with('success', $message);
+    }
+
+    public function trainAggregateMetadata(Request $request, string $module)
+    {
+        $request->validate([
+            'metadata_files' => ['required', 'array', 'min:1', 'max:' . self::MAX_AGGREGATE_METADATA],
+            'metadata_files.*' => ['required', 'file', 'max:51200'],
+            'metadata_name' => ['nullable', 'string', 'max:120'],
+        ]);
+        try {
+            $path = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata_catalog.json';
+            $catalog = is_file($path) ? json_decode(file_get_contents($path), true) : null;
+            $versions = is_array($catalog['versions'] ?? null) ? $catalog['versions'] : [];
+            if (!$versions && is_file(dirname($path) . DIRECTORY_SEPARATOR . 'metadata.json')) {
+                $legacy = json_decode(file_get_contents(dirname($path) . DIRECTORY_SEPARATOR . 'metadata.json'), true);
+                if (is_array($legacy) && is_array($legacy['rules'] ?? null)) $versions[] = $legacy;
+            }
+            $files = $request->file('metadata_files', []);
+            if (count($versions) + count($files) > self::MAX_AGGREGATE_METADATA) {
+                return back()->with('error', 'Batas metadata modul adalah ' . self::MAX_AGGREGATE_METADATA . ' versi. Hapus/arsipkan katalog lama sebelum menambah versi.');
+            }
+            $trained = [];
+            foreach ($files as $file) {
+                $original = $file->getClientOriginalName();
+                $titlePrefix = trim((string) $request->input('metadata_name'));
+                $title = $titlePrefix ? $titlePrefix . ' · ' . $original : $original;
+                $result = \App\Services\BastMetadataQualityService::trainFromUploadedExcel($file, $title);
+                if (empty($result['success'])) return back()->with('error', $original . ': ' . ($result['message'] ?? 'Training metadata gagal.'));
+                preg_match('/(?:19|20)\d{2}/', $original, $yearMatch);
+                $versions[] = [
+                    'id' => (string) \Illuminate\Support\Str::uuid(), 'name' => $title,
+                    'year' => $yearMatch[0] ?? null, 'trained_at' => now()->toIso8601String(),
+                    'rules' => $result['rules'],
+                ];
+                $trained[] = number_format((int) ($result['total_variables'] ?? 0));
+            }
+            \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($path));
+            \Illuminate\Support\Facades\File::put($path, json_encode([
+                'versions' => $versions,
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            return redirect()->route('processing.aggregate.page', $module)
+                ->with('success', count($trained) . ' metadata berhasil dilatih untuk modul ' . strtoupper($module) . '.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Training metadata gagal: ' . $e->getMessage());
+        }
+    }
+
+    public function deleteAggregateDataset(string $module, string $dataset)
+    {
+        abort_unless(\Illuminate\Support\Str::isUuid($dataset), 404);
+        $registry = self::aggregateDatasetRegistry($module);
+        if (!isset($registry['datasets'][$dataset])) {
+            return back()->with('error', 'Dataset modul tidak ditemukan.');
+        }
+        unset($registry['datasets'][$dataset]);
+        if (($registry['active_id'] ?? null) === $dataset) {
+            $registry['active_id'] = array_key_last($registry['datasets']);
+        }
+        \Illuminate\Support\Facades\File::deleteDirectory(
+            self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'datasets' . DIRECTORY_SEPARATOR . $dataset
+        );
+        self::saveAggregateDatasetRegistry($module, $registry);
+        return redirect()->route('processing.aggregate.page', $module)->with('success', 'Dataset berhasil dihapus dari modul.');
+    }
+
     /**
      * Set Data Anggota Keluarga / Individu (48 Variabel Resmi BPS-Bappenas DTSEN 2026)
      */
@@ -1027,6 +1212,290 @@ class DtsenController extends Controller
             ]);
         }
         return view('dtsen.data', $viewData);
+    }
+
+    /** Summary-only workspace for survey datasets that do not use DTSEN's row table UI. */
+    public function aggregateVariableOptions(Request $request, string $module)
+    {
+        $request->validate([
+            'dataset_ids' => ['required', 'array', 'min:1', 'max:' . self::MAX_AGGREGATE_DATASETS],
+            'dataset_ids.*' => ['required', 'string'],
+            'variables' => ['nullable', 'array', 'max:12'],
+            'variables.*' => ['required', 'string', 'max:160'],
+        ]);
+        $registry = self::aggregateDatasetRegistry($module);
+        $datasets = $registry['datasets'];
+        $ids = array_values(array_unique(array_filter($request->input('dataset_ids', []), fn ($id) => isset($datasets[$id]))));
+        $specs = [];
+        foreach ($ids as $id) {
+            $dataset = $datasets[$id];
+            if (!empty($dataset['database']) && is_file($dataset['database'])) {
+                $specs[] = ['id' => $id, 'path' => $dataset['database'], 'title' => $dataset['name'], 'year' => $dataset['year'] ?? null];
+            }
+        }
+        if (!$specs) return response()->json(['message' => 'Pilih setidaknya satu dataset yang siap dibaca.'], 422);
+        $result = $this->runDuckDbQuery('aggregate_options', [
+            'dataset_specs' => $specs,
+            'variables' => array_values(array_unique($request->input('variables', []))),
+        ]);
+        if (!$result || !empty($result['error'])) {
+            return response()->json(['message' => $result['error'] ?? 'Nilai variabel gagal dibaca dari dataset.'], 422);
+        }
+        $labels = array_change_key_case(self::getAllOfficialVariables(), CASE_LOWER);
+        $metadataPath = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata_catalog.json';
+        $catalog = is_file($metadataPath) ? json_decode(file_get_contents($metadataPath), true) : null;
+        $versions = is_array($catalog['versions'] ?? null) ? $catalog['versions'] : [];
+        if (!$versions) {
+            $legacyPath = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata.json';
+            $legacy = is_file($legacyPath) ? json_decode(file_get_contents($legacyPath), true) : null;
+            if (is_array($legacy)) $versions[] = $legacy;
+        }
+        $valueLabels = [];
+        foreach ($versions as $version) {
+            foreach (($version['rules']['datasets'] ?? []) as $datasetRules) {
+                foreach (($datasetRules['variables'] ?? []) as $variable) {
+                    $key = strtolower((string) ($variable['key'] ?? ''));
+                    if ($key && !empty($variable['label'])) $labels[$key] = $variable['label'] . ' (' . strtoupper($key) . ')';
+                    foreach (($variable['rules']['allowed_codes'] ?? []) as $code) {
+                        if (is_array($code) && array_key_exists('code', $code) && isset($code['label'])) $valueLabels[$key][(string) $code['code']] = (string) $code['label'];
+                    }
+                    foreach ($variable['raw_aliases'] ?? [] as $alias) {
+                        $alias = strtolower((string) $alias);
+                        if ($alias && !empty($variable['label'])) $labels[$alias] = $variable['label'] . ' (' . strtoupper($alias) . ')';
+                        if ($alias && isset($valueLabels[$key])) $valueLabels[$alias] = $valueLabels[$key];
+                    }
+                }
+            }
+        }
+        foreach ($result['variable_values'] ?? [] as $variable => &$values) {
+            foreach ($values as &$item) {
+                $code = (string) ($item['value'] ?? '');
+                $name = (string) ($valueLabels[strtolower($variable)][$code] ?? '');
+                $item['label'] = $name !== '' && $name !== $code ? $name . ' (' . $code . ')' : $code;
+            }
+            unset($item);
+        }
+        unset($values);
+        return response()->json(['columns' => $result['columns'] ?? [], 'labels' => $labels, 'variable_values' => $result['variable_values'] ?? []]);
+    }
+
+    public function aggregateModule(Request $request, string $module)
+    {
+        $modules = [
+            'podes' => ['name' => 'PODES', 'subtitle' => 'Potensi Desa'],
+            'sakernas' => ['name' => 'SAKERNAS', 'subtitle' => 'Angkatan Kerja Nasional'],
+            'susenas' => ['name' => 'SUSENAS', 'subtitle' => 'Sosial Ekonomi Nasional'],
+        ];
+        abort_unless(isset($modules[$module]), 404);
+        $requestedGroups = array_values(array_unique(array_filter((array) $request->input('group_by', []), 'is_string')));
+        $requestedGroups = array_slice($requestedGroups, 0, 3);
+        $dimensionColumns = array_slice(array_values((array) $request->input('dimension_columns', [])), 0, 3);
+        $dimensionValues = array_slice(array_values((array) $request->input('dimension_values', [])), 0, 3);
+        $dimensionFilters = [];
+        foreach ($dimensionColumns as $index => $column) {
+            $rawValue = $dimensionValues[$index] ?? '';
+            $value = is_scalar($rawValue) ? trim((string) $rawValue) : '';
+            if (is_string($column) && $column !== '' && $value !== '') $dimensionFilters[$column] = $value;
+        }
+        $aggregateMethod = in_array($request->input('aggregate_method'), ['count', 'sum'], true)
+            ? $request->input('aggregate_method') : 'count';
+        $includeGeography = $request->boolean('include_geography');
+        $targetVariable = trim((string) $request->input('target_variable', ''));
+        $selectedVariables = $targetVariable !== ''
+            ? [$targetVariable]
+            : array_slice(array_values(array_unique(array_filter((array) $request->input('variables', []), 'is_string'))), 0, 1);
+        $targetVariable = $selectedVariables[0] ?? '';
+        $valueFilters = $request->input('value_filters', []);
+        if (!is_array($valueFilters)) $valueFilters = [];
+        $filtersActive = $request->boolean('value_filters_active');
+        $registry = self::aggregateDatasetRegistry($module);
+        $datasets = $registry['datasets'];
+        foreach ($datasets as &$datasetEntry) {
+            if (empty($datasetEntry['year']) && !empty($datasetEntry['name']) && preg_match('/(?:19|20)\d{2}/', (string) $datasetEntry['name'], $yearMatch)) {
+                $datasetEntry['year'] = $yearMatch[0];
+            }
+        }
+        unset($datasetEntry);
+        $requestedIds = $request->input('dataset_ids', null);
+        if (!is_array($requestedIds)) {
+            $legacyId = (string) $request->input('dataset_id', $registry['active_id'] ?? '');
+            $requestedIds = $legacyId !== '' ? [$legacyId] : [];
+        }
+        $selectedDatasetIds = array_values(array_unique(array_filter($requestedIds, fn ($id) => is_string($id) && isset($datasets[$id]))));
+        if (!$selectedDatasetIds && isset($datasets[$registry['active_id'] ?? ''])) $selectedDatasetIds = [$registry['active_id']];
+        $selectedDatasets = array_intersect_key($datasets, array_flip($selectedDatasetIds));
+        $datasetSpecs = [];
+        foreach ($selectedDatasets as $dataset) {
+            if (!empty($dataset['database']) && is_file($dataset['database'])) {
+                $datasetSpecs[] = ['id' => $dataset['id'], 'path' => $dataset['database'], 'title' => $dataset['name'], 'year' => $dataset['year'] ?? null];
+            }
+        }
+        if (!$selectedDatasets) {
+            $result = ['columns' => [], 'rows' => [], 'variable_values' => [], 'total_rows' => 0, 'error' => null];
+        } elseif (!$datasetSpecs) {
+            $result = ['columns' => [], 'rows' => [], 'variable_values' => [], 'total_rows' => 0,
+                'error' => 'Berkas database dataset modul tidak ditemukan. Unggah dataset kembali.'];
+        } else {
+            $result = $this->runDuckDbQuery('aggregate_summary', [
+                'group_by' => $requestedGroups,
+                'variables' => $selectedVariables,
+                'value_filters' => $valueFilters,
+                'filters_active' => $filtersActive,
+                'dimension_filters' => $dimensionFilters,
+                'aggregate_method' => $aggregateMethod,
+                'include_geography' => $includeGeography,
+                'column_labels' => self::aggregateRegionLabelHints($module),
+                'dataset_specs' => $datasetSpecs,
+            ]) ?? ['columns' => [], 'rows' => [], 'variable_values' => [], 'total_rows' => 0,
+                'error' => 'DuckDB gagal membaca dataset modul ini. Periksa log aplikasi.'];
+        }
+        $groupBy = isset($result['group_by']) && is_array($result['group_by']) ? $result['group_by'] : $requestedGroups;
+        $regionColumns = $result['region_columns'] ?? [];
+        $labels = array_change_key_case(self::getAllOfficialVariables(), CASE_LOWER);
+        foreach ($result['columns'] ?? [] as $column) {
+            if (!isset($labels[strtolower($column)])) $labels[strtolower($column)] = ucwords(str_replace('_', ' ', $column)) . ' (' . strtoupper($column) . ')';
+        }
+        $metadataPath = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata_catalog.json';
+        $metadataCatalog = is_file($metadataPath) ? json_decode(file_get_contents($metadataPath), true) : null;
+        $metadataVersions = is_array($metadataCatalog['versions'] ?? null) ? $metadataCatalog['versions'] : [];
+        if (!$metadataVersions) {
+            $legacyPath = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata.json';
+            $legacy = is_file($legacyPath) ? json_decode(file_get_contents($legacyPath), true) : null;
+            if (is_array($legacy)) $metadataVersions[] = $legacy;
+        }
+        $trainedMetadata = $metadataVersions;
+        $trainedMetadataCount = 0;
+        $metadataValueLabels = [];
+        foreach ($metadataVersions as $version) {
+          foreach (($version['rules']['datasets'] ?? []) as $datasetRules) {
+            foreach ($datasetRules['variables'] ?? [] as $variable) {
+                $key = strtolower((string) ($variable['key'] ?? ''));
+                if ($key !== '' && !empty($variable['label'])) $labels[$key] = $variable['label'] . ' (' . strtoupper($key) . ')';
+                if ($key !== '') $trainedMetadataCount++;
+                foreach (($variable['rules']['allowed_codes'] ?? []) as $code) {
+                    if (!is_array($code) || !array_key_exists('code', $code) || !isset($code['label'])) continue;
+                    $metadataValueLabels[$key][(string) $code['code']] = (string) $code['label'];
+                }
+                foreach ($variable['raw_aliases'] ?? [] as $alias) {
+                    $alias = strtolower((string) $alias);
+                    if ($alias !== '' && !empty($variable['label'])) $labels[$alias] = $variable['label'] . ' (' . strtoupper($alias) . ')';
+                    if ($alias !== '' && isset($metadataValueLabels[$key])) $metadataValueLabels[$alias] = $metadataValueLabels[$key];
+                }
+            }
+          }
+        }
+        foreach ($result['variable_values'] ?? [] as $variable => &$values) {
+            foreach ($values as &$item) {
+                $code = (string) ($item['value'] ?? '');
+                $name = (string) ($metadataValueLabels[strtolower($variable)][$code] ?? '');
+                $item['label'] = $name !== '' && $name !== $code ? $name . ' (' . $code . ')' : $code;
+            }
+            unset($item);
+        }
+        unset($values);
+        $comparisonColumns = [];
+        $targetLabel = $targetVariable !== ''
+            ? ($labels[strtolower($targetVariable)] ?? ucwords(str_replace('_', ' ', $targetVariable)))
+            : 'Baris desa';
+        foreach ($selectedDatasets as $dataset) {
+            $year = trim((string) ($dataset['year'] ?? ''));
+            $measureLabel = $aggregateMethod === 'sum' ? 'Total ' . $targetLabel : 'Jumlah desa · ' . $targetLabel;
+            $header = $year !== '' ? $measureLabel . ' · ' . $year : $measureLabel . ' · ' . $dataset['name'];
+            if (in_array($header, array_column($comparisonColumns, 'label'), true)) $header .= ' · ' . mb_substr($dataset['name'], 0, 36);
+            $comparisonColumns[] = [
+                'key' => 'jumlah_' . substr(sha1($dataset['id'] . '|count'), 0, 12),
+                'label' => $header, 'id' => $dataset['id'], 'metric' => 'count',
+            ];
+        }
+        $pivotRows = [];
+        foreach ($result['rows'] ?? [] as $row) {
+            $key = strtolower((string) ($row['variable'] ?? ''));
+            $rawValue = (string) ($row['value'] ?? '—');
+            $mappedValue = (string) ($metadataValueLabels[$key][$rawValue] ?? '');
+            $row['value_label'] = $mappedValue !== '' && $mappedValue !== $rawValue
+                ? $mappedValue . ' (' . $rawValue . ')'
+                : $rawValue;
+            $identityParts = [$key, (string) ($row['value'] ?? '')];
+            foreach ($groupBy as $group) $identityParts[] = (string) ($row[$group] ?? '');
+            $identity = hash('sha256', json_encode($identityParts));
+            if (!isset($pivotRows[$identity])) {
+                $pivotRows[$identity] = $row;
+                foreach ($comparisonColumns as $column) $pivotRows[$identity][$column['key']] = 0;
+            }
+            foreach ($comparisonColumns as $comparisonColumn) {
+                if ($comparisonColumn['id'] !== ($row['dataset_id'] ?? '')) continue;
+                if ($comparisonColumn['metric'] === 'count') {
+                    $amount = $aggregateMethod === 'sum'
+                        ? (float) ($row['count'] ?? 0)
+                        : (int) ($row['count'] ?? 0);
+                    $pivotRows[$identity][$comparisonColumn['key']] = $amount;
+                }
+            }
+        }
+        $aggregateRows = array_values($pivotRows);
+        if ($request->input('export_aggregate') === 'csv') {
+            $exportHeaders = [$targetLabel];
+            foreach ($groupBy as $group) $exportHeaders[] = $labels[strtolower($group)] ?? $group;
+            foreach ($comparisonColumns as $comparisonColumn) $exportHeaders[] = $comparisonColumn['label'];
+            $exportName = \Illuminate\Support\Str::slug($module . '-agregat-' . ($targetVariable ?: 'hasil')) . '.csv';
+            return response()->streamDownload(function () use ($aggregateRows, $groupBy, $comparisonColumns, $exportHeaders) {
+                $stream = fopen('php://output', 'w');
+                fwrite($stream, "\xEF\xBB\xBF");
+                fputcsv($stream, $exportHeaders);
+                foreach ($aggregateRows as $row) {
+                    $record = [$row['value_label'] ?? ($row['value'] ?? '')];
+                    foreach ($groupBy as $group) $record[] = $row[$group] ?? '';
+                    foreach ($comparisonColumns as $comparisonColumn) $record[] = $row[$comparisonColumn['key']] ?? 0;
+                    fputcsv($stream, $record);
+                }
+                fclose($stream);
+            }, $exportName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+        $totalRows = count($aggregateRows);
+        $allowedRowsPerPage = [15, 25, 50, 100];
+        $rowsPerPage = (int) $request->input('rows_per_page', 15);
+        if (!in_array($rowsPerPage, $allowedRowsPerPage, true)) $rowsPerPage = 15;
+        $totalPages = max(1, (int) ceil($totalRows / $rowsPerPage));
+        $currentPage = min(max(1, (int) $request->input('page', 1)), $totalPages);
+        $aggregateRows = array_slice($aggregateRows, ($currentPage - 1) * $rowsPerPage, $rowsPerPage);
+        $selectedDatasetId = count($selectedDatasetIds) === 1 ? $selectedDatasetIds[0] : '';
+        $selectedDataset = count($selectedDatasets) === 1 ? reset($selectedDatasets) : null;
+        return view('processing.aggregate', [
+            'module' => $module,
+            'moduleInfo' => $modules[$module],
+            'columns' => $result['columns'] ?? [],
+            'labels' => $labels,
+            'datasets' => $datasets,
+            'selectedDatasetId' => $selectedDatasetId,
+            'selectedDatasetIds' => $selectedDatasetIds,
+            'selectedDataset' => $selectedDataset,
+            'trainedMetadata' => $trainedMetadata,
+            'trainedMetadataCount' => $trainedMetadataCount,
+            'metadataVersions' => $metadataVersions,
+            'metadataLimit' => self::MAX_AGGREGATE_METADATA,
+            'datasetLimit' => self::MAX_AGGREGATE_DATASETS,
+            'groups' => $groupBy,
+            'requestedGroups' => $requestedGroups,
+            'regionColumns' => $regionColumns,
+            'dimensionFilters' => $dimensionFilters,
+            'aggregateMethod' => $aggregateMethod,
+            'includeGeography' => $includeGeography,
+            'selectedVariables' => $selectedVariables,
+            'targetVariable' => $targetVariable,
+            'targetLabel' => $targetLabel,
+            'valueFilters' => $valueFilters,
+            'filtersActive' => $filtersActive,
+            'variableValues' => $result['variable_values'] ?? [],
+            'aggregateRows' => $aggregateRows,
+            'comparisonColumns' => $comparisonColumns,
+            'totalRows' => $totalRows,
+            'rowsPerPage' => $rowsPerPage,
+            'currentPage' => $currentPage,
+            'totalPages' => $totalPages,
+            'truncated' => (bool) ($result['truncated'] ?? false),
+            'activeFile' => $selectedDataset ? $selectedDataset['name'] : (count($selectedDatasets) . ' dataset dipilih'),
+            'loadError' => $result['error'] ?? null,
+        ]);
     }
 
     /**
@@ -2859,29 +3328,53 @@ class DtsenController extends Controller
         $dbPath = database_path('database.sqlite');
 
         if (file_exists($pyScript) && $pyBin) {
-            $base64Params = base64_encode(json_encode($params));
-            $cmd = "{$pyBin} " . escapeshellarg($pyScript) . " " . escapeshellarg($dbPath) . " " . escapeshellarg($mode) . " " . escapeshellarg($base64Params) . " 2>&1";
-            if ($progress && !empty($params['progress_path'])) {
+            $jsonParams = json_encode($params, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+            if ($jsonParams === false) return null;
+            $base64Params = base64_encode($jsonParams);
+            $paramsArgument = $base64Params;
+            $temporaryParamsPath = null;
+            if (strlen($base64Params) > 6000) {
+                $temporaryDirectory = storage_path('framework/cache');
+                \Illuminate\Support\Facades\File::ensureDirectoryExists($temporaryDirectory);
+                $temporaryParamsPath = tempnam($temporaryDirectory, 'padu-query-params-');
+                if ($temporaryParamsPath === false || file_put_contents($temporaryParamsPath, $jsonParams, LOCK_EX) === false) {
+                    if (is_string($temporaryParamsPath)) @unlink($temporaryParamsPath);
+                    \Illuminate\Support\Facades\Log::error('Gagal menulis parameter query Python sementara.', ['mode' => $mode]);
+                    return null;
+                }
+                $paramsArgument = '@' . $temporaryParamsPath;
+            }
+
+            try {
                 $process = new \Symfony\Component\Process\Process([
-                    trim($pyBin, '"'), $pyScript, $dbPath, $mode, $base64Params,
+                    trim($pyBin, '"'), $pyScript, $dbPath, $mode, $paramsArgument,
                 ]);
                 $process->setTimeout(null);
-                $process->start();
-                $last = '';
-                while ($process->isRunning()) {
-                    $state = @file_get_contents($params['progress_path']);
-                    if ($state && $state !== $last) {
-                        $event = json_decode($state, true);
-                        if (is_array($event)) {
-                            $progress(['type' => 'progress'] + $event);
-                            $last = $state;
+                if ($progress && !empty($params['progress_path'])) {
+                    $process->start();
+                    $last = '';
+                    while ($process->isRunning()) {
+                        $state = @file_get_contents($params['progress_path']);
+                        if ($state && $state !== $last) {
+                            $event = json_decode($state, true);
+                            if (is_array($event)) {
+                                $progress(['type' => 'progress'] + $event);
+                                $last = $state;
+                            }
                         }
+                        usleep(250000);
                     }
-                    usleep(250000);
+                } else {
+                    $process->run();
                 }
                 $output = $process->getOutput() . $process->getErrorOutput();
-            } else {
-                $output = shell_exec($cmd);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Eksekusi query Python gagal.', [
+                    'mode' => $mode, 'message' => $e->getMessage(),
+                ]);
+                return null;
+            } finally {
+                if ($temporaryParamsPath && is_file($temporaryParamsPath)) @unlink($temporaryParamsPath);
             }
 
             if ($mode === 'page_data' && preg_match('/\[DUCKDB_PAGE_RESULT\]\s*(\{.*\})/', $output, $m)) {
@@ -2901,6 +3394,8 @@ class DtsenController extends Controller
             } elseif ($mode === 'salary_breakdown' && preg_match('/\[DUCKDB_BREAKDOWN_RESULT\]\s*(\{.*\})/', $output, $m)) {
                 return json_decode($m[1], true);
             } elseif ($mode === 'export_search_csv' && preg_match('/\[DUCKDB_EXPORT_RESULT\]\s*(\{.*\})/', $output, $m)) {
+                return json_decode($m[1], true);
+            } elseif (in_array($mode, ['aggregate_summary', 'aggregate_options'], true) && preg_match('/\[DUCKDB_AGGREGATE_RESULT\]\s*(\{.*\})/', $output, $m)) {
                 return json_decode($m[1], true);
             }
             if ($mode === 'page_data' && is_file(database_path('dataset.duckdb'))) {

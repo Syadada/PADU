@@ -50,6 +50,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [DtsenController::class, 'dataTable'])->name('dtsen.index');
     Route::get('/dtsen', [DtsenController::class, 'dataTable']);
     Route::get('/dtsen/data', [DtsenController::class, 'dataTable'])->name('dtsen.data');
+    Route::get('/pengolahan/{module}', [DtsenController::class, 'aggregateModule'])->whereIn('module', ['podes', 'sakernas', 'susenas'])->name('processing.aggregate.page');
+    Route::post('/pengolahan/{module}', [DtsenController::class, 'aggregateModule'])->whereIn('module', ['podes', 'sakernas', 'susenas'])->name('processing.aggregate');
+    Route::get('/pengolahan/{module}/variable-options', [DtsenController::class, 'aggregateVariableOptions'])->whereIn('module', ['podes', 'sakernas', 'susenas'])->name('processing.aggregate.options');
+    Route::post('/pengolahan/{module}/datasets', [DtsenController::class, 'uploadAggregateDatasets'])->whereIn('module', ['podes', 'sakernas', 'susenas'])->name('processing.datasets.upload');
+    Route::delete('/pengolahan/{module}/datasets/{dataset}', [DtsenController::class, 'deleteAggregateDataset'])->whereIn('module', ['podes', 'sakernas', 'susenas'])->whereUuid('dataset')->name('processing.datasets.delete');
+    Route::post('/pengolahan/{module}/metadata', [DtsenController::class, 'trainAggregateMetadata'])->whereIn('module', ['podes', 'sakernas', 'susenas'])->name('processing.metadata.train');
     Route::get('/dtsen/column-options', [DtsenController::class, 'columnOptions'])->name('dtsen.column-options');
     Route::get('/dtsen/quality', [DtsenController::class, 'qualityCheck'])->name('dtsen.quality');
     Route::get('/dtsen/kpi', [DtsenController::class, 'kpiAnalytics'])->name('dtsen.kpi');

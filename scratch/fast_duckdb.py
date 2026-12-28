@@ -1856,14 +1856,19 @@ def run_duckdb_query():
     params_str = sys.argv[3] if len(sys.argv) > 3 else '{}'
 
     try:
-        if params_str.startswith('{'):
+        if params_str.startswith('@'):
+            with open(params_str[1:], 'r', encoding='utf-8') as params_file:
+                params = json.load(params_file)
+        elif params_str.startswith('{'):
             params = json.loads(params_str)
         else:
             params = json.loads(base64.b64decode(params_str).decode('utf-8'))
     except Exception:
         params = {}
 
-    duck_file = os.path.join(os.path.dirname(db_path), 'dataset.duckdb')
+    dataset_specs = params.get('dataset_specs') if isinstance(params.get('dataset_specs'), list) else []
+    first_spec_path = dataset_specs[0].get('path') if mode in ('aggregate_summary', 'aggregate_options') and dataset_specs and isinstance(dataset_specs[0], dict) else None
+    duck_file = params.get('dataset_path') or first_spec_path or os.path.join(os.path.dirname(db_path), 'dataset.duckdb')
     
     if os.path.exists(duck_file) and os.path.getsize(duck_file) > 0:
         con = duckdb.connect(duck_file, read_only=True)
@@ -1903,6 +1908,187 @@ def run_duckdb_query():
             print(f"[DUCKDB_COUNT_RESULT] {json.dumps({'total_system_rows': total})}", flush=True)
         except Exception as e:
             print(f"[DUCKDB_ERROR] Count failed: {e}", flush=True)
+
+    elif mode in ('aggregate_summary', 'aggregate_options'):
+        try:
+            specs = [spec for spec in dataset_specs if isinstance(spec, dict) and isinstance(spec.get('path'), str)] or [
+                {'id': 'single', 'path': duck_file, 'title': os.path.basename(duck_file), 'year': None}
+            ]
+            connections = []
+            for index, spec in enumerate(specs):
+                if not os.path.isfile(spec['path']) or os.path.getsize(spec['path']) <= 0:
+                    continue
+                db_con = con if os.path.abspath(spec['path']) == os.path.abspath(duck_file) else duckdb.connect(spec['path'], read_only=True)
+                connections.append((spec, db_con))
+            if not connections:
+                raise RuntimeError('Tidak ada database dataset terpilih yang dapat dibuka.')
+            excluded = {'id', 'quality_status', 'quality_issues', 'created_at', 'updated_at', 'extra_attributes'}
+            column_maps = []
+            all_columns = []
+            for _, db_con in connections:
+                found = [str(row[1]) for row in db_con.execute("PRAGMA table_info('individus')").fetchall() if str(row[1]).lower() not in excluded]
+                column_maps.append({column.lower(): column for column in found})
+                for column in found:
+                    if column.lower() not in {existing.lower() for existing in all_columns}:
+                        all_columns.append(column)
+            columns = all_columns
+            by_lower = {column.lower(): column for column in all_columns}
+            region_aliases = {
+                'provinsi': ['r101n', 'nama_provinsi', 'provinsi', 'province', 'r101c', 'kode_provinsi'],
+                'kabupaten_kota': ['r102n', 'nama_kabupaten', 'kabupaten_kota', 'kabupaten', 'kota', 'r102c', 'kode_kabupaten'],
+                'kecamatan': ['r103n', 'nama_kecamatan', 'kecamatan', 'r103c', 'kode_kecamatan'],
+                'desa': ['r104n', 'nama_desa', 'kelurahan_desa', 'desa', 'kelurahan', 'village', 'r104c', 'kode_desa', 'r106b', 'kode_desa_permendagri'],
+            }
+            region_label_terms = {
+                'provinsi': ['provinsi', 'province'],
+                'kabupaten_kota': ['kabupaten', 'kabupaten kota', 'regency'],
+                'kecamatan': ['kecamatan', 'district'],
+                'desa': ['nama desa', 'kode desa', 'kelurahan desa', 'village'],
+            }
+            column_labels = params.get('column_labels') if isinstance(params.get('column_labels'), dict) else {}
+            def normalize_column_name(value):
+                return ''.join(character for character in str(value).lower() if character.isalnum())
+            region_maps = []
+            region_dimensions = []
+            for cols in column_maps:
+                normalized_columns = {normalize_column_name(column): column for column in cols.values()}
+                region_map = {}
+                for dimension, aliases in region_aliases.items():
+                    for alias in aliases:
+                        match = normalized_columns.get(normalize_column_name(alias))
+                        if match:
+                            region_map[dimension] = match
+                            break
+                    if dimension not in region_map:
+                        for raw_column, actual_column in cols.items():
+                            semantic_label = normalize_column_name(column_labels.get(raw_column, ''))
+                            if any(normalize_column_name(term) in semantic_label for term in region_label_terms[dimension]):
+                                region_map[dimension] = actual_column
+                                break
+                region_maps.append(region_map)
+                for dimension in region_map:
+                    if dimension not in region_dimensions:
+                        region_dimensions.append(dimension)
+            requested = params.get('group_by') or []
+            requested_group_by = list(dict.fromkeys(by_lower[value.lower()] for value in requested
+                                                    if isinstance(value, str) and value.lower() in by_lower))[:3]
+            automatic_region_columns = []
+            for dimension in ('provinsi', 'kabupaten_kota', 'kecamatan', 'desa'):
+                for region_map in region_maps:
+                    column = region_map.get(dimension)
+                    if column and column.lower() in by_lower and column not in automatic_region_columns:
+                        automatic_region_columns.append(by_lower[column.lower()])
+                        break
+            auto_lower = {item.lower() for item in automatic_region_columns}
+            include_geography = bool(params.get('include_geography'))
+            combine_target_values = bool(params.get('combine_target_values'))
+            group_by = (automatic_region_columns if include_geography else []) + [item for item in requested_group_by if item.lower() not in auto_lower]
+            requested_variables = params.get('variables') or []
+            variables = list(dict.fromkeys(by_lower[value.lower()] for value in requested_variables
+                                           if isinstance(value, str) and value.lower() in by_lower))[:12]
+            filters = params.get('value_filters') if isinstance(params.get('value_filters'), dict) else {}
+            filters_active = bool(params.get('filters_active'))
+            dimension_filters = params.get('dimension_filters') if isinstance(params.get('dimension_filters'), dict) else {}
+            aggregate_method = params.get('aggregate_method') if params.get('aggregate_method') in ('count', 'sum') else 'count'
+            variable_values = {}
+            output_rows = []
+            total_groups = 0
+            truncated = False
+            group_select_parts = []
+            group_clause_parts = []
+            for col in group_by:
+                quoted_group = '"' + col.replace('"', '""') + '"'
+                group_select_parts.append(f"COALESCE(NULLIF(TRIM(CAST({quoted_group} AS VARCHAR)), ''), '(Kosong)') AS {quoted_group}")
+                group_clause_parts.append(quoted_group)
+            group_select = ''.join(', ' + part for part in group_select_parts)
+            group_clause = ''.join(', ' + part for part in group_clause_parts)
+            for column in variables:
+                merged_values = {}
+                for (spec, db_con), cols, region_map in zip(connections, column_maps, region_maps):
+                    actual_column = cols.get(column.lower())
+                    if not actual_column: continue
+                    quoted = '"' + actual_column.replace('"', '""') + '"'
+                    values = db_con.execute(f"SELECT COALESCE(NULLIF(TRIM(CAST({quoted} AS VARCHAR)), ''), '(Kosong)') AS value, COUNT(*) AS jumlah FROM individus GROUP BY 1").fetchall()
+                    for value, count in values:
+                        value = str(value)
+                        merged_values[value] = merged_values.get(value, 0) + int(count)
+                # Return every observed value. A fixed top-N cap can silently hide
+                # valid categories from the aggregate value picker.
+                variable_values[column] = [
+                    {'value': value, 'count': count}
+                    for value, count in sorted(merged_values.items(), key=lambda item: (-item[1], item[0]))
+                ]
+                if mode == 'aggregate_options':
+                    continue
+                selected_values = filters.get(column, filters.get(column.lower())) if isinstance(filters, dict) else None
+                for (spec, db_con), cols, region_map in zip(connections, column_maps, region_maps):
+                    actual_column = cols.get(column.lower())
+                    if not actual_column: continue
+                    quoted = '"' + actual_column.replace('"', '""') + '"'
+                    where_parts = []
+                    missing_dimension = False
+                    for dimension, dimension_value in dimension_filters.items():
+                        if not isinstance(dimension, str) or not isinstance(dimension_value, (str, int, float)) or not str(dimension_value).strip():
+                            continue
+                        actual_dimension = cols.get(dimension.lower())
+                        if not actual_dimension:
+                            missing_dimension = True
+                            break
+                        quoted_dimension = '"' + actual_dimension.replace('"', '""') + '"'
+                        escaped_dimension_value = str(dimension_value).strip().replace("'", "''").lower()
+                        where_parts.append("LOWER(COALESCE(NULLIF(TRIM(CAST(" + quoted_dimension + " AS VARCHAR)), ''), '(Kosong)')) = '" + escaped_dimension_value + "'")
+                    if missing_dimension:
+                        continue
+                    if filters_active and isinstance(selected_values, list):
+                        safe_values = [str(value).replace("'", "''") for value in selected_values if isinstance(value, (str, int, float)) and str(value) != '__padu_values_present__']
+                        if not safe_values: continue
+                        where_parts.append("COALESCE(NULLIF(TRIM(CAST(" + quoted + " AS VARCHAR)), ''), '(Kosong)') IN (" + ','.join("'" + value + "'" for value in safe_values) + ')')
+                    where_values = ' WHERE ' + ' AND '.join(where_parts) if where_parts else ''
+                    dataset_id = str(spec.get('id') or '')
+                    dataset_title = str(spec.get('title') or os.path.basename(spec['path']))
+                    dataset_year = str(spec.get('year') or '')
+                    local_groups = [item for item in group_by if item.lower() in cols]
+                    local_group_select = ''.join(', COALESCE(NULLIF(TRIM(CAST("' + cols[item.lower()].replace('"', '""') + '" AS VARCHAR)), \'\'), \'(Kosong)\') AS "' + item.replace('"', '""') + '"' for item in local_groups)
+                    local_group_clause = ''.join(', "' + item.replace('"', '""') + '"' for item in local_groups)
+                    if aggregate_method == 'sum':
+                        total_value_label = 'Total terpilih' if combine_target_values else 'Total'
+                        query = (f"SELECT '{column.replace(chr(39), chr(39)*2)}' AS variable, '{total_value_label}' AS value"
+                                 f"{local_group_select}, COALESCE(SUM(TRY_CAST({quoted} AS DOUBLE)), 0) AS count FROM individus{where_values} "
+                                 f"GROUP BY 1, 2{local_group_clause} ORDER BY count DESC LIMIT 1000")
+                    else:
+                        target_value_expression = "'Total terpilih'" if combine_target_values else f"COALESCE(NULLIF(TRIM(CAST({quoted} AS VARCHAR)), ''), '(Kosong)')"
+                        query = (f"SELECT '{column.replace(chr(39), chr(39)*2)}' AS variable, "
+                                 f"{target_value_expression} AS value"
+                                 f"{local_group_select}, COUNT(*) AS count FROM individus{where_values} "
+                                 f"GROUP BY 1, 2{local_group_clause} ORDER BY count DESC LIMIT 1000")
+                    rows = db_con.execute(query).fetchall()
+                    if len(rows) == 1000: truncated = True
+                    keys = ['variable', 'value'] + local_groups + ['count']
+                    for row in rows:
+                        item = dict(zip(keys, [str(value) if isinstance(value, str) else value for value in row]))
+                        item.update({'dataset_id': dataset_id, 'dataset_title': dataset_title, 'year': dataset_year})
+                        for missing_group in group_by:
+                            item.setdefault(missing_group, '(Kosong)')
+                        output_rows.append(item)
+                    total_groups += len(rows)
+                    if len(output_rows) >= 15000:
+                        output_rows = output_rows[:15000]
+                        truncated = True
+                        break
+                if len(output_rows) >= 15000: break
+            for spec, db_con in connections:
+                if db_con is not con: db_con.close()
+            print('[DUCKDB_AGGREGATE_RESULT] ' + json.dumps({
+                'columns': columns, 'group_by': group_by, 'variables': variables,
+                'region_dimensions': region_dimensions,
+                'region_columns': automatic_region_columns,
+                'variable_values': variable_values, 'rows': output_rows, 'total_rows': int(total_groups),
+                'truncated': truncated,
+            }, ensure_ascii=True), flush=True)
+        except Exception as exc:
+            print('[DUCKDB_AGGREGATE_RESULT] ' + json.dumps({
+                'columns': [], 'rows': [], 'total_rows': 0, 'error': str(exc),
+            }), flush=True)
 
     elif mode == 'page_data':
         page = int(params.get('page', 1))

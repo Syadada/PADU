@@ -158,6 +158,10 @@ Setiap training menyimpan versi tersendiri. Pilih beberapa kamus aktif melalui k
 
 Setelah mengubah kamus, gunakan **Periksa QC Metadata Aktif** untuk memeriksa ulang dataset yang sudah diimpor. Impor baru juga menjalankan pemeriksaan metadata. Pemeriksaan menambahkan temuan pada status QC dan mempertahankan temuan lain yang sudah ada.
 
+### Pengolahan agregat PODES, Sakernas, dan Susenas
+
+Ketiga halaman agregat memiliki penyimpanan DuckDB masing-masing. Dari halaman yang sama, pengguna dapat mengunggah dan menginjeksikan beberapa dataset, memilih beberapa arsip untuk dibandingkan, memilih satu target agregat dan nilai target, serta melatih kamus metadata khusus modul. Pilihan target dan nilai tampil berdampingan; perubahan target memuat nilainya tanpa reload seluruh halaman. Setiap nilai target terpilih tampil sebagai baris sendiri, dengan jumlah per tahun di kolom kanan. Perhitungan mendukung hitung baris atau penjumlahan nilai numerik. Rincian provinsi, kabupaten/kota, kecamatan, dan desa bersifat opsional. Jika kamus punya label, nilai ditampilkan sebagai `Nama (kode)`; jika tidak, kode tetap ditampilkan. Hasil menghitung baris dataset apa adanya, tanpa deduplikasi. Label hasil menyertakan target dan tahun, misalnya **Jumlah desa · Puskesmas · 2021**. Angka diratakan di tabel dan semua hasil dapat diunduh sebagai CSV. Tabel juga menyediakan pilihan 15, 25, 50, atau 100 baris per halaman. Tahun dataset dan metadata dibaca dari judul/nama berkas (misalnya `PODES_2021.xlsx`). Jika tahun tidak ditemukan, judul berkas dipakai sebagai label kolom. Setiap modul dapat menyimpan sampai lima versi metadata. Batas awalnya 15 dataset per modul. Nilai batas ini ada pada `DtsenController::MAX_AGGREGATE_DATASETS`; batas metadata pada `MAX_AGGREGATE_METADATA`. Berkas dan database agregat disimpan lokal di `storage/app/aggregate-data/` dan dikecualikan dari Git.
+
 ### macOS: Launcher lokal
 Clone repository lalu jalankan launcher:
 
