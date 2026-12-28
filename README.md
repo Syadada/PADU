@@ -142,6 +142,14 @@ Unggahan menampilkan progres dan mencoba ulang bagian yang gagal hingga dua kali
 
 Untuk berkas yang sudah berada di komputer server, impor dari folder menghindari waktu transfer browser. Impor tetap memerlukan waktu untuk membaca data dan memeriksa kualitas. Pengujian lokal di Edge berhasil menyimpan CSV 2.720.485.024 byte dengan SHA-256 yang cocok dengan berkas asli.
 
+### Ekspor hasil pencarian dan QC
+
+Atur pencarian, filter, dan kolom di halaman Pengolahan sebelum membuka Ekspor Data. Periksa pratinjau untuk melihat jumlah baris dan daftar variabel. Pilih CSV atau Excel dalam paket ZIP, lalu tentukan apakah hasil QC disertakan sebagai kolom data atau sebagai `QC.txt` dalam ZIP. Periksa pilihan kolom sebelum mengunduh.
+
+### Tes unggahan
+
+Setelah memasang dependensi Composer, jalankan `php vendor/bin/phpunit tests/Feature/DatasetChunkUploadTest.php`. Untuk uji browser dengan dataset besar, gunakan instalasi dan database uji terpisah.
+
 ### Training Kamus Data Resmi
 
 Pada halaman Metadata BAST, unggah codebook XLSX, XLS, CSV, atau JSON. Kolom kode dan nama variabel digunakan untuk pemetaan. Definisi, tipe data, dan pilihan kode isian ikut dibaca jika tersedia. XLS memerlukan modul Python xlrd yang disiapkan oleh launcher.

@@ -1,7 +1,7 @@
 # Software Requirements Specification (SRS) — PADU
 
-**Versi dokumen:** 1.0
-**Tanggal:** 17 Desember 2026
+**Versi dokumen:** 1.1
+**Tanggal:** 28 Desember 2026
 **Produk:** PADU (Pengolah & Analisis Data Terpadu)
 **Status:** Spesifikasi ringkas berdasarkan implementasi repository saat ini
 
@@ -41,6 +41,10 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 | FR-09 | Sistem mencatat audit aktivitas dan membuat backup sesuai fitur yang tersedia. |
 | FR-10 | Reset dataset menghapus data analitik DuckDB dan metadata dataset, tanpa menghapus database akun SQLite. |
 | FR-11 | Logout dan penutupan launcher menyimpan dataset aktif; hanya tindakan reset dataset yang eksplisit atau perpindahan instalasi yang membersihkannya. |
+| FR-12 | Pengguna dapat mengunggah dataset melalui browser dalam beberapa bagian. Sistem menampilkan progres, memvalidasi urutan dan ukuran bagian, serta menerima pengiriman ulang bagian yang identik. |
+| FR-13 | Unggahan CSV disimpan di `src-dtsen/` untuk dipilih dan diimpor ke DuckDB. Berkas yang sudah tersedia di folder dapat langsung dipilih untuk impor. ZIP mengikuti alur ekstraksi dan pemrosesan arsip. |
+| FR-14 | Katalog metadata menyimpan versi, nama, kategori, tahun, dan status aktif. Pengguna berwenang dapat memilih beberapa versi aktif serta mengubah nama dan kategori. |
+| FR-15 | Ekspor menerapkan pencarian dan filter aktif. Pengguna dapat memilih kolom yang terlihat pada tabel serta menempatkan hasil QC pada kolom data atau berkas QC.txt di ZIP. |
 
 ## 5. Kebutuhan non-fungsional
 
@@ -50,6 +54,7 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 - **NFR-04 Portabilitas:** source dapat disiapkan manual di Windows, macOS, dan Linux; launcher otomatis tersedia untuk macOS serta paket Windows.
 - **NFR-05 Pemeliharaan:** dependensi PHP didefinisikan di Composer, Python di `requirements.txt`, dan aset front-end di npm/Vite.
 - **NFR-06 Pemulihan:** file dataset/metadata yang rusak menghasilkan error yang dapat ditindaklanjuti.
+- **NFR-07 Unggahan:** ukuran bagian mengikuti batas PHP hingga 8 MiB. Pengiriman bagian dapat dicoba ulang saat terjadi gangguan sementara. Unggahan yang terputus karena halaman ditutup perlu dimulai kembali.
 
 ## 6. Antarmuka dan format masukan
 
@@ -73,6 +78,12 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 4. Label manual variabel bertahan setelah pemindaian otomatis berikutnya.
 5. Reset dataset mengosongkan penyimpanan analitik tanpa menghapus tabel akun.
 6. Panduan setup membedakan Windows, macOS, dan Linux, serta tidak mensyaratkan Docker.
+7. Unggahan bertahap menghasilkan berkas dengan SHA-256 yang sama dengan sumber. Pengiriman ulang bagian identik tidak menggandakan isi.
+8. Ekspor dengan mode kolom terlihat dan filter aktif hanya memuat kolom serta baris yang dipilih. Hasil QC mengikuti pilihan pengguna.
+
+### Bukti uji unggahan
+
+Pada pengujian lokal terisolasi, Edge berhasil menyimpan CSV berukuran 2.720.485.024 byte. SHA-256 berkas hasil cocok dengan sumber. Dua tes PHPUnit unggahan dengan 17 pemeriksaan lolos. Pengujian impor melalui folder untuk 13.000.001 baris juga berhasil menampilkan data di tabel. Hasil ini berlaku untuk lingkungan uji tersebut.
 
 ## 9. Batasan dan dependensi
 
