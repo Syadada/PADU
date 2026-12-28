@@ -114,6 +114,12 @@ def is_ods_source(file_path):
         pass
     return False
 
+def is_metadata_header(row):
+    names = {re.sub(r"[^a-z0-9]+", "_", str(value or "").lower()).strip("_") for value in row}
+    return ("nama_variabel_layanan_dtsen" in names and "nama_variabel" in names
+            and bool(names & {"datatype", "konsep_definisi", "keterangan_isian"}))
+
+
 def convert_ods_to_temp_csv(source_path):
     dir_target = os.path.dirname(source_path) if os.path.isfile(source_path) else source_path
     temp_csv = os.path.join(dir_target, f"_ods_{int(time.time())}.csv")
@@ -148,6 +154,8 @@ def convert_ods_to_temp_csv(source_path):
             
     if not rows:
         raise ValueError("Tabel ODS / content.xml kosong atau tidak terbaca.")
+    if any(is_metadata_header(row) for row in rows[:100]):
+        raise ValueError("Berkas ini kamus metadata BAST. Gunakan menu Metadata BAST > Latih Versi Baru.")
         
     # Pangkas kolom kosong di ujung kanan (trailing empty columns)
     header_row = rows[0]
@@ -333,7 +341,13 @@ def sanitize_csv_file(src_path, dst_path, delimiter, encoding):
 def convert_excel_to_temp_csv(excel_path):
     import openpyxl
     temp_csv = os.path.join(os.path.dirname(excel_path), f"_temp_xlsx_{int(time.time())}.csv")
-    wb = openpyxl.load_workbook(excel_path, read_only=True, data_only=True)
+    source = open(excel_path, 'rb')
+    wb = openpyxl.load_workbook(source, read_only=True, data_only=True)
+    for sheet in wb:
+        if any(is_metadata_header(row) for row in sheet.iter_rows(min_row=1, max_row=20, values_only=True)):
+            wb.close()
+            source.close()
+            raise ValueError("Berkas ini kamus metadata BAST. Gunakan menu Metadata BAST > Latih Versi Baru.")
     ws = wb.active
     raw_header = next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())
     header = list(raw_header)
@@ -359,6 +373,7 @@ def convert_excel_to_temp_csv(excel_path):
                 values = list(row[:len(header)]) if repaired_header else list(row)
                 writer.writerow([str(c) if c is not None else '' for c in values])
     wb.close()
+    source.close()
     return temp_csv
 
 def resolve_csv_source(con, csv_path):

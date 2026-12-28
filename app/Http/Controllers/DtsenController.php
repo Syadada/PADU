@@ -304,7 +304,9 @@ class DtsenController extends Controller
             'filters' => $request->all(),
             'matched_columns_cache' => is_array($cachedSearchColumns) ? $cachedSearchColumns : null,
             'defer_summary' => $isDataTable && (!$request->boolean('full_qc') || $cachedSummary !== null),
-        ]) ?? [
+        ]);
+        $duckReadError = $duckPageData === null && is_file($datasetPath) && filesize($datasetPath) > 0;
+        $duckPageData ??= [
             'total_system_rows' => 0,
             'filtered_total' => 0,
             'page' => $page,
@@ -924,6 +926,7 @@ class DtsenController extends Controller
 
         $summaryDeferred = !empty($duckPageData['summary_deferred']);
         $viewData = compact(
+            'duckReadError',
             'summaryDeferred',
             'records',
             'totalRows',
@@ -2899,6 +2902,11 @@ class DtsenController extends Controller
                 return json_decode($m[1], true);
             } elseif ($mode === 'export_search_csv' && preg_match('/\[DUCKDB_EXPORT_RESULT\]\s*(\{.*\})/', $output, $m)) {
                 return json_decode($m[1], true);
+            }
+            if ($mode === 'page_data' && is_file(database_path('dataset.duckdb'))) {
+                \Illuminate\Support\Facades\Log::warning('Pembacaan tabel DuckDB gagal.', [
+                    'output' => mb_substr((string) $output, 0, 2000),
+                ]);
             }
         }
         return null;

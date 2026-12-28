@@ -367,7 +367,13 @@
         </div>
     @endif
 
-    @if(($totalSystemRows ?? $totalRows) === 0)
+    @if(!empty($duckReadError))
+        <div class="p-4 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-sm">
+            Berkas database ada, tetapi mesin Python/DuckDB gagal membaca tabel. Periksa
+            <code>storage/logs/laravel.log</code> untuk pesan pembacaan tabel, serta pastikan
+            dependensi Python dan izin folder database tersedia.
+        </div>
+    @elseif(($totalSystemRows ?? $totalRows) === 0)
         <!-- KETIKA SISTEM KOSONG (0 BARIS DATA) -> BERSIH TOTAL TANPA MENGHASILKAN HEADER KOSONG APA PUN -->
         <div class="p-12 bg-white rounded-2xl border-2 border-dashed border-slate-200 text-center space-y-3">
             <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-2xl mx-auto font-bold"><i class="fi fi-rr-folder"></i></div>

@@ -5,6 +5,9 @@ import json
 import os
 import re
 import sys
+import zipfile
+from html.parser import HTMLParser
+from xml.etree import ElementTree as ET
 from datetime import datetime
 
 
@@ -45,8 +48,15 @@ def codes_from(value):
 
 def field_map(header):
     keys = [normalized(v) for v in header]
-    return {field: next((keys.index(name) for name in names if name in keys), None)
-            for field, names in FIELDS.items()}
+    fields = {field: next((keys.index(name) for name in names if name in keys), None)
+              for field, names in FIELDS.items()}
+    # BAST separates the display name from the internal column name.
+    if "nama_variabel_layanan_dtsen" in keys and "nama_variabel" in keys:
+        fields["key"] = keys.index("nama_variabel")
+        fields["label"] = keys.index("nama_variabel_layanan_dtsen")
+    elif fields["key"] is not None and fields["label"] == fields["key"]:
+        fields["label"] = None
+    return fields
 
 
 def make_variable(row, fields, group):
@@ -94,6 +104,113 @@ def read_table(rows, group, variables):
     return True
 
 
+class SpreadsheetHTMLParser(HTMLParser):
+    """Read tables from HTML spreadsheets exported by office applications."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tables = []
+        self.depth = 0
+        self.rows = None
+        self.row = None
+        self.cell = None
+        self.span = 1
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "table":
+            self.depth += 1
+            if self.depth == 1:
+                self.rows = []
+                self.name = attrs.get("name") or attrs.get("id") or f"Variabel {len(self.tables) + 1}"
+        elif self.depth == 1:
+            if tag == "tr":
+                self.row = []
+            elif tag in ("td", "th") and self.row is not None:
+                self.cell = []
+                try:
+                    self.span = max(1, min(256, int(attrs.get("colspan", 1))))
+                except (ValueError, TypeError):
+                    self.span = 1
+            elif tag == "br" and self.cell is not None:
+                self.cell.append("\n")
+
+    def handle_data(self, data):
+        if self.depth == 1 and self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "table" and self.depth:
+            self.depth -= 1
+            if self.depth == 0:
+                self.tables.append((self.name, self.rows))
+                self.row = self.cell = None
+        elif self.depth == 1 and tag in ("td", "th") and self.cell is not None:
+            self.row.extend(["".join(self.cell).strip()] + [None] * (self.span - 1))
+            self.cell = None
+        elif self.depth == 1 and tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+
+
+def read_html_spreadsheet(path, variables, warnings):
+    with open(path, "rb") as source:
+        content = source.read()
+    charset = re.search(br"charset\s*=\s*['\"]?([a-zA-Z0-9_-]+)", content[:8192], re.I)
+    encoding = charset.group(1).decode("ascii") if charset else "utf-8-sig"
+    try:
+        text = content.decode(encoding)
+    except (UnicodeError, LookupError):
+        text = content.decode("cp1252")
+    parser = SpreadsheetHTMLParser()
+    parser.feed(text)
+    parser.close()
+    for group, rows in parser.tables:
+        if not read_table(rows, group, variables):
+            warnings.append(f"Header variabel tidak ditemukan pada tabel {group}.")
+
+
+def read_ods_spreadsheet(path, variables, warnings):
+    ns = {"table": "urn:oasis:names:tc:opendocument:xmlns:table:1.0",
+          "text": "urn:oasis:names:tc:opendocument:xmlns:text:1.0",
+          "office": "urn:oasis:names:tc:opendocument:xmlns:office:1.0"}
+    attr = lambda prefix, name: "{" + ns[prefix] + "}" + name
+    with zipfile.ZipFile(path) as archive:
+        info = archive.getinfo("content.xml")
+        if info.file_size > 128 * 1024 * 1024:
+            raise ValueError("Isi ODS terlalu besar untuk diproses sebagai kamus metadata.")
+        root = ET.fromstring(archive.read(info))
+    def rows(sheet):
+        for row in sheet.findall("./table:table-row", ns):
+            values = []
+            pending = 0
+            for cell in row:
+                if cell.tag not in (attr("table", "table-cell"), attr("table", "covered-table-cell")):
+                    continue
+                repeat = max(1, int(cell.get(attr("table", "number-columns-repeated"), "1")))
+                paragraphs = ["".join(p.itertext()) for p in cell.findall(".//text:p", ns)]
+                value = "\n".join(paragraphs) or cell.get(attr("office", "string-value")) or cell.get(attr("office", "value"))
+                if not value:
+                    pending += repeat
+                    continue
+                if len(values) + pending + repeat > 1024:
+                    raise ValueError("Kolom ODS melebihi batas pembacaan kamus.")
+                values.extend([None] * pending)
+                values.extend([value] * repeat)
+                pending = 0
+            repeat_rows = max(1, int(row.get(attr("table", "number-rows-repeated"), "1")))
+            if values:
+                if repeat_rows > 100000:
+                    raise ValueError("Baris ODS melebihi batas pembacaan kamus.")
+                for _ in range(repeat_rows):
+                    yield values
+    for sheet in root.findall(".//office:spreadsheet/table:table", ns):
+        group = sheet.get(attr("table", "name"), "Variabel")
+        if any(word in group.lower() for word in ("rekap", "cover", "summary", "ringkasan")):
+            continue
+        if not read_table(rows(sheet), group, variables):
+            warnings.append(f"Header variabel tidak ditemukan pada sheet {group}.")
+
+
 def read_json(data, variables, group="Variabel"):
     if isinstance(data, dict) and "datasets" in data:
         for group, section in data["datasets"].items():
@@ -139,7 +256,24 @@ def train(path, title):
     variables = {}
     warnings = []
     ext = os.path.splitext(path)[1].lower()
-    if ext == ".csv":
+    if ext in (".xlsx", ".xls", ".ods", ".html", ".htm"):
+        with open(path, "rb") as source:
+            beginning = source.read(8192)
+        signature = beginning[:8]
+        if zipfile.is_zipfile(path):
+            with zipfile.ZipFile(path) as archive:
+                ext = ".ods" if "content.xml" in archive.namelist() else ".xlsx"
+        elif signature == bytes.fromhex("D0CF11E0A1B11AE1"):
+            ext = ".xls"
+        elif re.search(br"<(?:!doctype\s+html|html\b|table\b)", beginning, re.I):
+            ext = ".html"
+        else:
+            raise ValueError("Isi spreadsheet tidak dikenali atau rusak. Simpan ulang sebagai .ods atau .xlsx.")
+    if ext in (".html", ".htm"):
+        read_html_spreadsheet(path, variables, warnings)
+    elif ext == ".ods":
+        read_ods_spreadsheet(path, variables, warnings)
+    elif ext == ".csv":
         with open(path, encoding="utf-8-sig", newline="") as f:
             sample = f.read(8192)
             f.seek(0)
@@ -151,20 +285,25 @@ def train(path, title):
                 warnings.append("Header kode variabel tidak ditemukan.")
     elif ext == ".xlsx":
         import openpyxl
-        book = openpyxl.load_workbook(path, data_only=True, read_only=True)
-        try:
-            for sheet in book:
-                if not any(word in sheet.title.lower() for word in ("rekap", "cover", "summary", "ringkasan")):
-                    if not read_table(sheet.values, sheet.title, variables):
-                        warnings.append(f"Header variabel tidak ditemukan pada sheet {sheet.title}.")
-        finally:
-            book.close()
+        if not zipfile.is_zipfile(path):
+            raise ValueError("Berkas XLSX bukan workbook ZIP yang valid. Simpan ulang sebagai .xlsx; berkas terenkripsi perlu dibuka dahulu.")
+        with open(path, "rb") as source:
+            book = openpyxl.load_workbook(source, data_only=True, read_only=True)
+            try:
+                for sheet in book:
+                    if not any(word in sheet.title.lower() for word in ("rekap", "cover", "summary", "ringkasan")):
+                        sheet.reset_dimensions()
+                        if not read_table(sheet.values, sheet.title, variables):
+                            warnings.append(f"Header variabel tidak ditemukan pada sheet {sheet.title}.")
+            finally:
+                book.close()
     elif ext == ".xls":
         try:
             import xlrd
         except ImportError:
             raise ValueError("Berkas .xls memerlukan xlrd. Pasang dependensi Python atau simpan sebagai .xlsx.")
-        book = xlrd.open_workbook(path)
+        with open(path, "rb") as source:
+            book = xlrd.open_workbook(file_contents=source.read())
         for sheet in book.sheets():
             if not any(word in sheet.name.lower() for word in ("rekap", "cover", "summary", "ringkasan")):
                 if not read_table((sheet.row_values(i) for i in range(sheet.nrows)), sheet.name, variables):

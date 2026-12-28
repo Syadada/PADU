@@ -152,7 +152,7 @@ Setelah memasang dependensi Composer, jalankan `php vendor/bin/phpunit tests/Fea
 
 ### Training Kamus Data Resmi
 
-Pada halaman Metadata BAST, unggah codebook XLSX, XLS, CSV, atau JSON. Kolom kode dan nama variabel digunakan untuk pemetaan. Definisi, tipe data, dan pilihan kode isian ikut dibaca jika tersedia. XLS memerlukan modul Python xlrd yang disiapkan oleh launcher.
+Pada halaman Metadata BAST, unggah codebook XLSX, XLS, ODS (OpenOffice/LibreOffice Calc), HTML hasil ekspor spreadsheet, CSV, atau JSON. Format HTML yang memakai ekstensi XLS juga dikenali. Kolom kode dan nama variabel digunakan untuk pemetaan. Definisi, tipe data, dan pilihan kode isian ikut dibaca jika tersedia. XLS biner memerlukan modul Python xlrd yang disiapkan oleh launcher.
 
 Setiap training menyimpan versi tersendiri. Pilih beberapa kamus aktif melalui kotak centang katalog. Untuk kode yang sama, entri dari katalog aktif yang disimpan paling akhir diprioritaskan. Nama katalog yang kosong menggunakan nama berkas. Kode tanpa nama yang dapat dikenali tetap perlu dipetakan pengguna.
 

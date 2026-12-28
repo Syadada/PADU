@@ -38,6 +38,41 @@ class AccountProtectionService
         return self::$lockPath;
     }
 
+    private static function writeJsonFile(string $path, array $data): void
+    {
+        $directory = dirname($path);
+        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+            throw new \RuntimeException('Folder penyimpanan tidak tersedia.');
+        }
+        $temporary = tempnam($directory, '.padu-');
+        if ($temporary === false) {
+            throw new \RuntimeException('Berkas sementara tidak dapat dibuat.');
+        }
+        try {
+            $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            if (file_put_contents($temporary, $json, LOCK_EX) !== strlen($json)) {
+                throw new \RuntimeException('Penulisan JSON tidak lengkap.');
+            }
+            @chmod($temporary, 0600);
+            if (!rename($temporary, $path)) {
+                throw new \RuntimeException('Berkas JSON tidak dapat diganti.');
+            }
+        } finally {
+            if (is_file($temporary)) @unlink($temporary);
+        }
+    }
+
+    private static function readVault(string $path): ?array
+    {
+        if (!is_file($path) || !is_readable($path)) return null;
+        try {
+            $data = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+            return is_array($data['users'] ?? null) ? $data : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     /**
      * Dapatkan sidik jari perangkat keras / laptop unik saat ini (MachineGuid + ComputerName + Host IP)
      */
@@ -84,8 +119,25 @@ class AccountProtectionService
 
             if (file_exists($lockFile)) {
                 $storedData = json_decode(file_get_contents($lockFile), true);
-                if (!empty($storedData['device_id']) && $storedData['device_id'] !== $currentDevice['device_id']) {
-                    $isDifferentLaptop = true;
+                if (!is_array($storedData) || empty($storedData['device_id'])) {
+                    Log::warning('[DEVICE_GUARD] device_lock.json tidak valid. Pengikatan ditunda untuk pemeriksaan lokal.');
+                    return;
+                }
+                if (PHP_OS_FAMILY === 'Windows' && !empty($storedData['machine_guid']) && empty($currentDevice['machine_guid'])) {
+                    Log::warning('[DEVICE_GUARD] MachineGuid tidak dapat dibaca. Reset perangkat ditunda.');
+                    return;
+                }
+                if ($storedData['device_id'] !== $currentDevice['device_id']) {
+                    if (!empty($storedData['machine_guid']) && !empty($currentDevice['machine_guid'])
+                        && strcasecmp($storedData['machine_guid'], $currentDevice['machine_guid']) === 0) {
+                        // Nama komputer berubah pada perangkat yang sama.
+                        self::saveDeviceLock($currentDevice);
+                    } elseif (PHP_OS_FAMILY === 'Windows' && (empty($storedData['machine_guid']) || empty($currentDevice['machine_guid']))) {
+                        Log::warning('[DEVICE_GUARD] Identitas perangkat belum lengkap. Reset ditunda.');
+                        return;
+                    } else {
+                        $isDifferentLaptop = true;
+                    }
                 }
             } else {
                 // Belum ada file lock, buat baru dan ikat ke laptop ini
@@ -142,7 +194,7 @@ class AccountProtectionService
                 'note' => 'Instalasi ini terikat ke perangkat ini. Jika disalin ke perangkat lain, akun dan dataset lokal perangkat sebelumnya akan dibersihkan.',
             ];
 
-            file_put_contents($lockFile, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            self::writeJsonFile($lockFile, $payload);
         } catch (\Throwable $e) {
             Log::warning('[DEVICE_GUARD] Gagal menyimpan device_lock.json: ' . $e->getMessage());
         }
@@ -201,20 +253,21 @@ class AccountProtectionService
                 return (array)$u;
             })->toArray();
 
-            $jsonData = json_encode([
+            $payload = [
                 'version' => '2.5',
                 'updated_at' => date('Y-m-d H:i:s'),
                 'users_count' => count($users),
                 'users' => $users,
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-
-            file_put_contents(self::getVaultPath(), $jsonData);
-
-            $backupPath = self::getBackupVaultPath();
-            if (!file_exists(dirname($backupPath))) {
-                @mkdir(dirname($backupPath), 0777, true);
+            ];
+            foreach ([self::getVaultPath(), self::getBackupVaultPath()] as $path) {
+                try {
+                    $previous = self::readVault($path);
+                    if (($previous['users'] ?? null) === $users) continue;
+                    self::writeJsonFile($path, $payload);
+                } catch (\Throwable $e) {
+                    Log::warning('[ACCOUNT_GUARD] Gagal menulis salah satu salinan vault: ' . $e->getMessage());
+                }
             }
-            file_put_contents($backupPath, $jsonData);
         } catch (\Throwable $e) {
             Log::warning('[ACCOUNT_GUARD] Gagal backup akun ke vault: ' . $e->getMessage());
         }
@@ -226,17 +279,14 @@ class AccountProtectionService
     public static function restoreFromVault(): bool
     {
         try {
-            $vaultPath = file_exists(self::getVaultPath()) 
-                ? self::getVaultPath() 
-                : (file_exists(self::getBackupVaultPath()) ? self::getBackupVaultPath() : null);
-
-            if (!$vaultPath) {
-                return false;
+            $data = null;
+            foreach ([self::getVaultPath(), self::getBackupVaultPath()] as $path) {
+                $candidate = self::readVault($path);
+                if (!empty($candidate['users'])) {
+                    $data = $candidate;
+                    break;
+                }
             }
-
-            $content = file_get_contents($vaultPath);
-            $data = json_decode($content, true);
-
             if (empty($data) || empty($data['users']) || !is_array($data['users'])) {
                 return false;
             }

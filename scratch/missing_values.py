@@ -40,14 +40,14 @@ def prepare_quality_view(con, columns, checks=(), preserve_metadata=False, inclu
     any_missing = any_sql([missing_sql(col, positions.get(col)) for col in columns])
     any_invalid = any_sql([check["condition"] for check in checks])
     metadata_filter = "" if preserve_metadata else " AND NOT starts_with(x, '[METADATA] ')"
-    previous = "list_filter(COALESCE(quality_issues, []::VARCHAR[]), x -> NOT starts_with(x, '[KOSONG] ')" + metadata_filter + ")"
+    previous = "list_filter(COALESCE(quality_issues, []::VARCHAR[]), lambda x: NOT starts_with(x, '[KOSONG] ')" + metadata_filter + ")"
     prior_warning = f"(quality_status = 'Warning' AND (len(COALESCE(quality_issues, []::VARCHAR[])) = 0 OR len({previous}) > 0))"
     issues = previous
     if include_issues:
         findings = finding_definitions(columns, checks, positions)
         expressions = [f"CASE WHEN {condition} THEN '{message.replace(chr(39), chr(39) * 2)}' ELSE NULL END"
                        for condition, message in findings]
-        issues = f"list_concat({previous}, list_filter([" + ",".join(expressions) + "], x -> x IS NOT NULL))"
+        issues = f"list_concat({previous}, list_filter([" + ",".join(expressions) + "], lambda x: x IS NOT NULL))"
     status = f"""CASE WHEN quality_status = 'Critical' THEN 'Critical'
             WHEN {prior_warning} OR ({any_missing}) OR ({any_invalid}) THEN 'Warning'
             ELSE 'Valid' END"""

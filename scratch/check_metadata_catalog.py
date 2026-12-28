@@ -21,12 +21,12 @@ def main():
         columns = [c for c in columns if c.lower() not in
                    ("id", "quality_status", "quality_issues", "created_at", "updated_at", "extra_attributes")]
         checks, coverage = compile_checks(con, columns, variables, column_positions(con))
-        old = "list_filter(COALESCE(quality_issues, []::VARCHAR[]), x -> NOT starts_with(x, '[METADATA] '))"
+        old = "list_filter(COALESCE(quality_issues, []::VARCHAR[]), lambda x: NOT starts_with(x, '[METADATA] '))"
         findings = []
         for check in checks:
             message = literal(f"[METADATA] {check['label']} ({check['column']}) tidak sesuai kamus aktif.")
             findings.append(f"CASE WHEN {check['condition']} THEN {message} ELSE NULL END")
-        new = "list_filter([" + ",".join(findings) + "], x -> x IS NOT NULL)" if findings else "[]::VARCHAR[]"
+        new = "list_filter([" + ",".join(findings) + "], lambda x: x IS NOT NULL)" if findings else "[]::VARCHAR[]"
         con.execute("BEGIN TRANSACTION")
         try:
             combined = "list_concat(" + old + ", " + new + ")"
@@ -37,7 +37,7 @@ def main():
         except Exception:
             con.execute("ROLLBACK")
             raise
-        count = con.execute("SELECT count(*) FROM individus WHERE len(list_filter(quality_issues, x -> starts_with(x, '[METADATA] '))) > 0").fetchone()[0]
+        count = con.execute("SELECT count(*) FROM individus WHERE len(list_filter(quality_issues, lambda x: starts_with(x, '[METADATA] '))) > 0").fetchone()[0]
     print(json.dumps({"checked_columns": len(checks), "rows_with_metadata_issues": count,
                       "coverage": coverage}, ensure_ascii=True))
 

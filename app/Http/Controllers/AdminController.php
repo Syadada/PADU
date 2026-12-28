@@ -598,6 +598,11 @@ class AdminController extends Controller
             'catalog_name' => 'nullable|string|max:120',
             'catalog_category' => 'nullable|string|max:80',
             'catalog_year' => 'nullable|string|max:12',
+        ], [
+            'metadata_file.uploaded' => 'Unggahan metadata gagal. Periksa batas upload PHP dan ruang penyimpanan sementara.',
+            'metadata_file.max' => 'Berkas metadata maksimal 50 MB.',
+            'metadata_file.required' => 'Pilih berkas metadata yang akan dilatih.',
+            'metadata_file.file' => 'Berkas metadata tidak dapat dibaca sebagai unggahan.',
         ]);
 
         try {

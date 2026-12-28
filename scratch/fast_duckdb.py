@@ -133,7 +133,7 @@ def fuzzy_word_condition(column, word, enabled=True):
         return None
     value = f'LOWER(CAST("{column}" AS VARCHAR))'
     words = f"regexp_split_to_array({value}, '[^a-z0-9]+')"
-    return f"len(list_filter({words}, token -> length(token) BETWEEN {len(word)-1} AND {len(word)+1} AND levenshtein(token, '{word.lower()}') <= 1)) > 0"
+    return f"len(list_filter({words}, lambda token: length(token) BETWEEN {len(word)-1} AND {len(word)+1} AND levenshtein(token, '{word.lower()}') <= 1)) > 0"
 
 
 def export_column_label(column, labels):

@@ -67,8 +67,8 @@ class BastMetadataQualityService
     public static function trainFromUploadedExcel(UploadedFile $file, ?string $customVersionName = null): array
     {
         $ext = strtolower($file->getClientOriginalExtension());
-        if (!in_array($ext, ['xlsx', 'xls', 'csv', 'json'])) {
-            throw new \InvalidArgumentException('Format berkas harus berupa Excel (.xlsx, .xls), CSV (.csv), atau JSON (.json).');
+        if (!in_array($ext, ['xlsx', 'xls', 'ods', 'html', 'htm', 'csv', 'json'], true)) {
+            throw new \InvalidArgumentException('Format berkas harus berupa spreadsheet (.xlsx, .xls, .ods, .html, .htm), CSV, atau JSON.');
         }
 
         $dir = storage_path('app/bast_metadata/uploads');
@@ -81,7 +81,7 @@ class BastMetadataQualityService
     public static function trainFromLocalFile(string $path): array
     {
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        if (!in_array($ext, ['xlsx', 'xls', 'csv', 'json'], true) || !is_file($path)) {
+        if (!in_array($ext, ['xlsx', 'xls', 'ods', 'html', 'htm', 'csv', 'json'], true) || !is_file($path)) {
             return ['success' => false, 'message' => 'Berkas kamus tidak didukung.'];
         }
         $dir = storage_path('app/bast_metadata/uploads');

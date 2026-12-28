@@ -179,12 +179,12 @@
                 <!-- File Input -->
                 <div class="space-y-1.5">
                     <label for="metadata_file" class="block text-xs font-black uppercase tracking-wider text-slate-700">
-                        Pilih Berkas Codebook / BAST Metadata (.xlsx / .xls / .csv / .json) <span class="text-rose-500">*</span>
+                        Pilih Berkas Codebook / BAST Metadata (.xlsx / .xls / .ods / .html / .csv / .json) <span class="text-rose-500">*</span>
                     </label>
-                    <input type="file" id="metadata_file" name="metadata_file" aria-label="Pilih Berkas Lampiran BAST Metadata" required accept=".xlsx,.xls,.csv,.json"
+                    <input type="file" id="metadata_file" name="metadata_file" aria-label="Pilih Berkas Lampiran BAST Metadata" required accept=".xlsx,.xls,.ods,.html,.htm,.csv,.json"
                            class="w-full text-xs text-slate-700 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 file:cursor-pointer p-1.5 border border-slate-300 rounded-xl bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
                     <p class="text-[11px] text-slate-500">
-                        Mendukung format Excel BAST resmi, CSV kamus data, atau JSON schema dengan deteksi sheet dan pemetaan kolom adaptif.
+                        Mendukung Excel, OpenOffice/LibreOffice Calc (.ods), ekspor HTML spreadsheet, CSV, dan JSON dengan deteksi sheet dan pemetaan kolom.
                     </p>
                 </div>
 

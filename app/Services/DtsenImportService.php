@@ -308,6 +308,9 @@ class DtsenImportService
         $output = shell_exec($command) ?? '';
         if (!str_contains($output, '[DUCKDB_READY]') || !preg_match('/\[SUCCESS\] Impor\s+([0-9.,]+)\s+baris/', $output, $matches)) {
             \Illuminate\Support\Facades\Log::error('[DUCKDB IMPORT FAILED]', ['file' => $name, 'output' => mb_substr($output, 0, 4000)]);
+            if (str_contains($output, 'Berkas ini kamus metadata BAST.')) {
+                throw new \RuntimeException('Berkas ini kamus metadata BAST. Gunakan menu Metadata BAST > Latih Versi Baru. Dataset aktif dipertahankan.');
+            }
             throw new \RuntimeException('Impor DuckDB gagal. Tidak ada fallback penyimpanan data ke SQLite. Periksa log aplikasi untuk detailnya.');
         }
         $totalRows = (int)str_replace(['.', ','], '', $matches[1]);

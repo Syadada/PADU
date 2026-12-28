@@ -135,10 +135,12 @@ class DatasetImportJob
                         ' > ' . escapeshellarg($log) . ' 2>&1 < /dev/null &';
                 }
                 // Redirect handles to files so the web request never waits for worker pipes.
+                // PowerShell opens the worker logs separately. Keep launcher handles distinct on Windows.
+                $launcherLog = PHP_OS_FAMILY === 'Windows' ? self::path($id, '.launcher.log') : $log;
                 $process = proc_open($launch, [
                     0 => ['file', $null, 'r'],
-                    1 => ['file', $log, 'a'],
-                    2 => ['file', $log, 'a'],
+                    1 => ['file', $launcherLog, 'a'],
+                    2 => ['file', $launcherLog, 'a'],
                 ], $pipes, base_path(), null, ['bypass_shell' => PHP_OS_FAMILY === 'Windows']);
                 if (!is_resource($process) || proc_close($process) !== 0) {
                     throw new RuntimeException('Proses impor tidak dapat dijalankan.');
