@@ -153,9 +153,6 @@ class DtsenController extends Controller
                 if (is_array($legacy) && is_array($legacy['rules'] ?? null)) $versions[] = $legacy;
             }
             $files = $request->file('metadata_files', []);
-            if (count($versions) + count($files) > self::MAX_AGGREGATE_METADATA) {
-                return back()->with('error', 'Batas metadata modul adalah ' . self::MAX_AGGREGATE_METADATA . ' versi. Hapus/arsipkan katalog lama sebelum menambah versi.');
-            }
             $trained = [];
             foreach ($files as $file) {
                 $original = $file->getClientOriginalName();

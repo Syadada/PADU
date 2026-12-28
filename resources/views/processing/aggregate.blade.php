@@ -47,11 +47,11 @@
             @csrf
             <div>
                 <h2 class="font-extrabold text-slate-900">Training metadata {{ $moduleInfo['name'] }}</h2>
-                <p class="mt-1 text-xs text-slate-500">{{ count($metadataVersions) }} dari {{ $metadataLimit }} versi tersimpan · {{ number_format($trainedMetadataCount) }} variabel terpetakan. Tahun versi dibaca dari nama berkas metadata.</p>
+                <p class="mt-1 text-xs text-slate-500">{{ count($metadataVersions) }} versi tersimpan · {{ number_format($trainedMetadataCount) }} variabel terpetakan. Tahun versi dibaca dari nama berkas metadata.</p>
             </div>
             <input type="text" name="metadata_name" maxlength="120" placeholder="Awalan nama (opsional), misalnya PODES" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
             <input type="file" name="metadata_files[]" multiple required accept=".xlsx,.xls,.ods,.html,.htm,.csv,.json" class="w-full rounded-xl border border-slate-300 p-2 text-xs">
-            <p class="text-xs text-slate-500">Pilih beberapa berkas sekaligus, maksimal {{ max(0, $metadataLimit - count($metadataVersions)) }} versi tersisa. Contoh nama: <span class="font-mono">podes_metadata_2021.xlsx</span>.</p>
+            <p class="text-xs text-slate-500">Pilih maksimal {{ $metadataLimit }} berkas untuk dilatih sekaligus. Metadata lama tetap tersimpan. Contoh nama: <span class="font-mono">podes_metadata_2021.xlsx</span>.</p>
             @if($metadataVersions)
                 <ul class="space-y-1 text-xs text-slate-600">
                     @foreach($metadataVersions as $version)
@@ -59,7 +59,7 @@
                     @endforeach
                 </ul>
             @endif
-            <button class="rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-700" @disabled(count($metadataVersions) >= $metadataLimit)>Latih metadata terpilih</button>
+            <button type="submit" class="rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-700">Latih metadata terpilih</button>
         </form>
     </section>
 
