@@ -11,6 +11,13 @@
         gap: 1.25rem;
     }
     .aggregate-selection-scroll { max-height: 32rem; overflow-y: auto; }
+    .aggregate-training-submit {
+        background-color: #7c3aed !important;
+        color: #fff !important;
+        opacity: 1 !important;
+        border: 0;
+    }
+    .aggregate-training-submit:hover { background-color: #6d28d9 !important; }
     @@media (max-width: 767px) {
         .aggregate-selection-layout { grid-template-columns: minmax(0, 1fr); }
     }
@@ -59,7 +66,7 @@
                     @endforeach
                 </ul>
             @endif
-            <button type="submit" class="rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-700">Latih metadata terpilih</button>
+            <button type="submit" class="aggregate-training-submit rounded-lg px-4 py-2 text-sm font-bold">Latih metadata terpilih</button>
         </form>
     </section>
 
