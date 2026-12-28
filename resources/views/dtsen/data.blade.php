@@ -55,10 +55,10 @@
 
         <div class="flex items-center gap-2 shrink-0">
             <!-- Form Upload Berkas Cepat (CSV, XLSX, ZIP) Langsung di Halaman Ini -->
-            <form action="{{ route('dtsen.upload') }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center" id="quickUploadForm">
+            <form action="{{ route('dtsen.upload') }}" method="POST" enctype="multipart/form-data" class="inline-flex items-center" id="quickUploadForm" data-chunk-upload="{{ route('dtsen.upload.init') }}">
                 @csrf
                 <input type="hidden" name="source" value="data">
-                <input type="file" name="dataset_file" id="quickFileInput" class="hidden" accept=".csv,.xlsx,.xls,.parquet,.pq,.json,.jsonl,.ndjson,.tsv,.txt,.dat,.ods,.dbf,.zip" onchange="if(this.files[0]) { document.getElementById('quickUploadForm').submit(); }">
+                <input type="file" name="dataset_file" id="quickFileInput" class="hidden" accept=".csv,.xlsx,.xls,.parquet,.pq,.json,.jsonl,.ndjson,.tsv,.txt,.dat,.ods,.dbf,.zip" onchange="if(this.files[0]) { this.form.requestSubmit(); }">
                 <button type="button" 
                         onclick="document.getElementById('quickFileInput').click()" 
                         class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
@@ -674,7 +674,7 @@
 
                                     <div class="flex items-center gap-2 shrink-0">
                                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-700 shadow-2xs border border-slate-200"
-                                              x-text="visibleCountInBlock(@json(array_keys($activeIndividuCols ?? []))) + ' / {{ count($activeIndividuCols ?? []) }} Aktif'">
+                                              x-text="visibleCountInBlock({{ json_encode(array_keys($activeIndividuCols ?? [])) }}) + ' / {{ count($activeIndividuCols ?? []) }} Aktif'">
                                         </span>
 
                                         <div class="w-6 h-6 rounded-lg bg-white/80 flex items-center justify-center text-slate-600 transition-transform duration-200"
@@ -689,10 +689,10 @@
                                         <div class="flex items-center justify-between pb-1.5 border-b border-slate-100 text-[11px]">
                                             <span class="text-slate-500 font-medium">Klik kotak untuk menampilkan atau menyembunyikan kolom:</span>
                                             <div class="flex items-center gap-2">
-                                                <button type="button" @click.stop="selectAllInBlock(@json(array_keys($activeIndividuCols)))" class="px-2.5 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold transition-colors cursor-pointer text-[10px]">
+                                                <button type="button" @click.stop="selectAllInBlock({{ json_encode(array_keys($activeIndividuCols)) }})" class="px-2.5 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold transition-colors cursor-pointer text-[10px]">
                                                     <i class="fi fi-rr-check"></i> Pilih Semua ({{ count($activeIndividuCols) }})
                                                 </button>
-                                                <button type="button" @click.stop="deselectAllInBlock(@json(array_keys($activeIndividuCols)))" class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition-colors cursor-pointer text-[10px]">
+                                                <button type="button" @click.stop="deselectAllInBlock({{ json_encode(array_keys($activeIndividuCols)) }})" class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition-colors cursor-pointer text-[10px]">
                                                     <i class="fi fi-rr-cross-small"></i> Kosongkan
                                                 </button>
                                             </div>
@@ -736,7 +736,7 @@
 
                                     <div class="flex items-center gap-2 shrink-0">
                                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-700 shadow-2xs border border-slate-200"
-                                              x-text="visibleCountInBlock(@json(array_keys($activeKeluargaCols ?? []))) + ' / {{ count($activeKeluargaCols ?? []) }} Aktif'">
+                                              x-text="visibleCountInBlock({{ json_encode(array_keys($activeKeluargaCols ?? [])) }}) + ' / {{ count($activeKeluargaCols ?? []) }} Aktif'">
                                         </span>
 
                                         <div class="w-6 h-6 rounded-lg bg-white/80 flex items-center justify-center text-slate-600 transition-transform duration-200"
@@ -751,10 +751,10 @@
                                         <div class="flex items-center justify-between pb-1.5 border-b border-slate-100 text-[11px]">
                                             <span class="text-slate-500 font-medium">Klik kotak untuk menampilkan atau menyembunyikan kolom:</span>
                                             <div class="flex items-center gap-2">
-                                                <button type="button" @click.stop="selectAllInBlock(@json(array_keys($activeKeluargaCols)))" class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold transition-colors cursor-pointer text-[10px]">
+                                                <button type="button" @click.stop="selectAllInBlock({{ json_encode(array_keys($activeKeluargaCols)) }})" class="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold transition-colors cursor-pointer text-[10px]">
                                                     <i class="fi fi-rr-check"></i> Pilih Semua ({{ count($activeKeluargaCols) }})
                                                 </button>
-                                                <button type="button" @click.stop="deselectAllInBlock(@json(array_keys($activeKeluargaCols)))" class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition-colors cursor-pointer text-[10px]">
+                                                <button type="button" @click.stop="deselectAllInBlock({{ json_encode(array_keys($activeKeluargaCols)) }})" class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition-colors cursor-pointer text-[10px]">
                                                     <i class="fi fi-rr-cross-small"></i> Kosongkan
                                                 </button>
                                             </div>
@@ -799,7 +799,7 @@
 
                                         <div class="flex items-center gap-2 shrink-0">
                                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-700 shadow-2xs border border-slate-200"
-                                                  x-text="visibleCountInBlock(@json(array_keys($activeExtraCols))) + ' / {{ count($activeExtraCols) }} Aktif'">
+                                              x-text="visibleCountInBlock({{ json_encode(array_keys($activeExtraCols)) }}) + ' / {{ count($activeExtraCols) }} Aktif'">
                                             </span>
 
                                             <div class="w-6 h-6 rounded-lg bg-white/80 flex items-center justify-center text-slate-600 transition-transform duration-200"
@@ -813,10 +813,10 @@
                                         <div class="flex items-center justify-between pb-1.5 border-b border-purple-100 text-xs">
                                             <span class="text-[11px] text-slate-500 font-medium">Centang untuk menampilkan kolom kuesioner tertentu:</span>
                                             <div class="flex items-center gap-2">
-                                                <button type="button" @click.stop="selectAllInBlock(@json(array_keys($activeExtraCols)))" class="px-2.5 py-0.5 rounded bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold transition-colors cursor-pointer text-[10px]">
+                                                <button type="button" @click.stop="selectAllInBlock({{ json_encode(array_keys($activeExtraCols)) }})" class="px-2.5 py-0.5 rounded bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold transition-colors cursor-pointer text-[10px]">
                                                     <i class="fi fi-rr-check"></i> Pilih Semua ({{ count($activeExtraCols) }})
                                                 </button>
-                                                <button type="button" @click.stop="deselectAllInBlock(@json(array_keys($activeExtraCols)))" class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition-colors cursor-pointer text-[10px]">
+                                                <button type="button" @click.stop="deselectAllInBlock({{ json_encode(array_keys($activeExtraCols)) }})" class="px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition-colors cursor-pointer text-[10px]">
                                                     <i class="fi fi-rr-cross-small"></i> Kosongkan
                                                 </button>
                                             </div>

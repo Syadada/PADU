@@ -464,5 +464,6 @@
     @include('layouts.modals')
 
     @stack('scripts')
+    <script src="{{ asset('js/dataset-chunk-upload.js') }}?v={{ filemtime(public_path('js/dataset-chunk-upload.js')) }}" defer></script>
 </body>
 </html>

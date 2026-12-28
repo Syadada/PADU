@@ -80,7 +80,7 @@
         </div>
 
         <form action="{{ route('dtsen.upload') }}" method="POST" enctype="multipart/form-data" class="space-y-3 pt-1"
-              x-data="{ fileName: '', uploading: false }" @submit="uploading = true">
+              data-chunk-upload="{{ route('dtsen.upload.init') }}" x-data="{ fileName: '', uploading: false }">
             @csrf
             <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
                 <div class="flex-1 min-w-0" style="flex: 1 1 auto;">

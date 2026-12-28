@@ -1638,7 +1638,9 @@ class DtsenController extends Controller
             // Jika berkas sudah ada, beri timestamp agar tidak menimpa tanpa sengaja
             if (file_exists($targetPath)) {
                 $baseName = pathinfo($safeName, PATHINFO_FILENAME);
-                $safeName = $baseName . '_' . date('Ymd_His') . '.' . $ext;
+                do {
+                    $safeName = $baseName . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                } while (file_exists($srcDtsenDir . DIRECTORY_SEPARATOR . $safeName));
             }
 
             // Validasi integritas & duplikasi via cryptographic SHA-256 hash

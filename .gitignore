@@ -42,6 +42,8 @@ database/dataset_hashes.json
 database/accounts_vault.json
 database/device_lock.json
 storage/app/accounts_vault.json
+storage/app/dataset_uploads/
+storage/app/bast_metadata/uploads/
 !database/database.sqlite
 scratch/import_progress.json
 scratch/*.txt

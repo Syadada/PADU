@@ -127,6 +127,21 @@ Antarmuka pengguna berbasis Enterprise Light Theme dengan 12 tab analisis terded
 
 ## 🚀 Panduan Menjalankan Sistem
 
+### Unggah dan impor dataset besar
+
+Ada dua cara memasukkan dataset ke PADU.
+
+| Cara | Alur |
+| --- | --- |
+| Unggah lewat browser | Pilih berkas di halaman Pengolahan atau Manajemen Berkas. PADU mengirimnya bertahap, lalu menyimpan berkas ke `src-dtsen/`. |
+| Impor dari folder | Letakkan berkas di `src-dtsen/`, lalu pilih berkas dan tekan **Mulai Impor** atau **Muat Dataset Terpilih Langsung**. |
+
+Untuk CSV yang diunggah, lanjutkan dengan memilih **Muat Dataset Terpilih Langsung** agar data masuk ke DuckDB. ZIP dapat memicu ekstraksi, pelatihan metadata, dan impor otomatis sesuai isi arsip.
+
+Unggahan menampilkan progres dan mencoba ulang bagian yang gagal hingga dua kali. Ukuran bagian disesuaikan dengan batas PHP, hingga 8 MiB. Setelah halaman ditutup atau dimuat ulang, unggahan perlu dimulai kembali. Sediakan ruang disk untuk berkas sementara, berkas di `src-dtsen/`, dan database DuckDB. Unggahan sementara yang tidak selesai dibersihkan saat unggahan baru dimulai setelah berumur 24 jam.
+
+Untuk berkas yang sudah berada di komputer server, impor dari folder menghindari waktu transfer browser. Impor tetap memerlukan waktu untuk membaca data dan memeriksa kualitas. Pengujian lokal di Edge berhasil menyimpan CSV 2.720.485.024 byte dengan SHA-256 yang cocok dengan berkas asli.
+
 ### Training Kamus Data Resmi
 
 Pada halaman Metadata BAST, unggah codebook XLSX, XLS, CSV, atau JSON. Kolom kode dan nama variabel digunakan untuk pemetaan. Definisi, tipe data, dan pilihan kode isian ikut dibaca jika tersedia. XLS memerlukan modul Python xlrd yang disiapkan oleh launcher.

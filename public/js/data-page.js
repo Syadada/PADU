@@ -500,10 +500,7 @@ function dtsenDataPageApp(allColKeys = [], focusColKeys = []) {
         deselectAllInBlock(colKeys = []) {
             if (!Array.isArray(colKeys) || colKeys.length === 0) return;
             const toRemove = new Set(colKeys);
-            const remaining = this.visibleCols.filter(k => !toRemove.has(k));
-            if (remaining.length > 0) {
-                this.visibleCols = remaining;
-            }
+            this.visibleCols = this.visibleCols.filter(k => !toRemove.has(k));
             try { localStorage.setItem('padu_visible_columns', JSON.stringify(this.visibleCols)); } catch(e){}
         },
 

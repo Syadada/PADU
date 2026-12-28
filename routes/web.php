@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DtsenController;
+use App\Http\Controllers\DatasetChunkUploadController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ProfileController;
@@ -75,6 +76,9 @@ Route::middleware('auth')->group(function () {
 
 
     Route::post('/dtsen/upload', [DtsenController::class, 'uploadDatasetFile'])->name('dtsen.upload');
+    Route::post('/dtsen/uploads', [DatasetChunkUploadController::class, 'init'])->name('dtsen.upload.init');
+    Route::post('/dtsen/uploads/{id}/chunk', [DatasetChunkUploadController::class, 'chunk'])->whereUuid('id');
+    Route::post('/dtsen/uploads/{id}/complete', [DatasetChunkUploadController::class, 'complete'])->whereUuid('id');
     Route::post('/dtsen/train-active-columns', [DtsenController::class, 'trainActiveColumns'])->name('dtsen.train-active-columns');
     Route::post('/dtsen/map-unknown-variable', [DtsenController::class, 'mapUnknownVariable'])->name('dtsen.map-unknown-variable');
 
