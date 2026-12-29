@@ -52,6 +52,7 @@ Dokumen ini mendeskripsikan kebutuhan produk yang tercermin dalam kode saat ini;
 | FR-20 | Hasil menghitung setiap baris dataset yang cocok tanpa deduplikasi. Tabel menyediakan pilihan 15, 25, 50, atau 100 baris per halaman. |
 | FR-21 | Pengguna memilih satu target agregat dan nilai target. Nilai berkode menampilkan label metadata dan kode (`Nama (kode)`); jika label tidak tersedia, kode ditampilkan. Label kolom hasil menyebut target serta tahun dataset agar arti jumlah pada tabel jelas. |
 | FR-22 | Nilai angka ditampilkan rata tengah dan seluruh hasil agregat dapat diunduh sebagai CSV. |
+| FR-23 | Pengguna dapat memperbarui nama/tahun versi metadata, mengganti aturan dengan melatih ulang dari berkas metadata baru, atau menghapus versi metadata. |
 
 ## 5. Kebutuhan non-fungsional
 

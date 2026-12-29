@@ -47,6 +47,43 @@ class DtsenController extends Controller
         }
     }
 
+    private static function aggregateMetadataVersionId(array $version): string
+    {
+        if (!empty($version['id']) && is_string($version['id'])) return $version['id'];
+        return 'legacy-' . substr(hash('sha256', json_encode($version, JSON_UNESCAPED_UNICODE) ?: ''), 0, 40);
+    }
+
+    private static function aggregateMetadataVersions(string $module): array
+    {
+        $directory = self::aggregateModuleDirectory($module);
+        $path = $directory . DIRECTORY_SEPARATOR . 'metadata_catalog.json';
+        $catalog = is_file($path) ? json_decode(file_get_contents($path), true) : null;
+        $versions = is_array($catalog['versions'] ?? null) ? $catalog['versions'] : [];
+        if (!$versions) {
+            $legacyPath = $directory . DIRECTORY_SEPARATOR . 'metadata.json';
+            $legacy = is_file($legacyPath) ? json_decode(file_get_contents($legacyPath), true) : null;
+            if (is_array($legacy) && is_array($legacy['rules'] ?? null)) $versions[] = $legacy;
+        }
+        foreach ($versions as &$version) {
+            if (is_array($version) && empty($version['id'])) $version['id'] = self::aggregateMetadataVersionId($version);
+        }
+        unset($version);
+        return $versions;
+    }
+
+    private static function saveAggregateMetadataVersions(string $module, array $versions): void
+    {
+        $directory = self::aggregateModuleDirectory($module);
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+        $path = $directory . DIRECTORY_SEPARATOR . 'metadata_catalog.json';
+        $temporary = $path . '.tmp';
+        $json = json_encode(['versions' => array_values($versions)], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        if (file_put_contents($temporary, $json, LOCK_EX) === false || !rename($temporary, $path)) {
+            @unlink($temporary);
+            throw new \RuntimeException('Katalog metadata gagal disimpan.');
+        }
+    }
+
     private static function aggregateRegionLabelHints(string $module): array
     {
         $hints = array_change_key_case(self::getAllOfficialVariables(), CASE_LOWER);
@@ -145,13 +182,7 @@ class DtsenController extends Controller
             'metadata_name' => ['nullable', 'string', 'max:120'],
         ]);
         try {
-            $path = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata_catalog.json';
-            $catalog = is_file($path) ? json_decode(file_get_contents($path), true) : null;
-            $versions = is_array($catalog['versions'] ?? null) ? $catalog['versions'] : [];
-            if (!$versions && is_file(dirname($path) . DIRECTORY_SEPARATOR . 'metadata.json')) {
-                $legacy = json_decode(file_get_contents(dirname($path) . DIRECTORY_SEPARATOR . 'metadata.json'), true);
-                if (is_array($legacy) && is_array($legacy['rules'] ?? null)) $versions[] = $legacy;
-            }
+            $versions = self::aggregateMetadataVersions($module);
             $files = $request->file('metadata_files', []);
             $trained = [];
             foreach ($files as $file) {
@@ -168,14 +199,63 @@ class DtsenController extends Controller
                 ];
                 $trained[] = number_format((int) ($result['total_variables'] ?? 0));
             }
-            \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($path));
-            \Illuminate\Support\Facades\File::put($path, json_encode([
-                'versions' => $versions,
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            self::saveAggregateMetadataVersions($module, $versions);
             return redirect()->route('processing.aggregate.page', $module)
                 ->with('success', count($trained) . ' metadata berhasil dilatih untuk modul ' . strtoupper($module) . '.');
         } catch (\Throwable $e) {
             return back()->with('error', 'Training metadata gagal: ' . $e->getMessage());
+        }
+    }
+
+    public function updateAggregateMetadata(Request $request, string $module, string $metadata)
+    {
+        abort_unless(\Illuminate\Support\Str::isUuid($metadata) || preg_match('/^legacy-[a-f0-9]{40}$/', $metadata), 404);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'year' => ['nullable', 'regex:/^(19|20)\\d{2}$/'],
+            'metadata_file' => ['nullable', 'file', 'max:51200', 'mimes:xlsx,xls,ods,html,htm,csv,json'],
+        ]);
+        try {
+            $versions = self::aggregateMetadataVersions($module);
+            foreach ($versions as &$version) {
+                if (!is_array($version) || self::aggregateMetadataVersionId($version) !== $metadata) continue;
+                $version['id'] = $metadata;
+                $version['name'] = trim($data['name']);
+                $version['year'] = trim((string) ($data['year'] ?? '')) ?: null;
+                if ($request->hasFile('metadata_file')) {
+                    $trained = \App\Services\BastMetadataQualityService::trainFromUploadedExcel(
+                        $request->file('metadata_file'), $version['name']
+                    );
+                    if (empty($trained['success'])) {
+                        unset($version);
+                        return back()->with('error', $trained['message'] ?? 'Metadata pengganti gagal dilatih.');
+                    }
+                    $version['rules'] = $trained['rules'];
+                    $version['trained_at'] = now()->toIso8601String();
+                }
+                unset($version);
+                self::saveAggregateMetadataVersions($module, $versions);
+                return redirect()->route('processing.aggregate.page', $module)->with('success', 'Metadata berhasil diperbarui.');
+            }
+            unset($version);
+            return back()->with('error', 'Versi metadata tidak ditemukan.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Metadata gagal diperbarui: ' . $e->getMessage());
+        }
+    }
+
+    public function deleteAggregateMetadata(string $module, string $metadata)
+    {
+        abort_unless(\Illuminate\Support\Str::isUuid($metadata) || preg_match('/^legacy-[a-f0-9]{40}$/', $metadata), 404);
+        try {
+            $versions = self::aggregateMetadataVersions($module);
+            $remaining = array_values(array_filter($versions, fn ($version) =>
+                !is_array($version) || self::aggregateMetadataVersionId($version) !== $metadata));
+            if (count($remaining) === count($versions)) return back()->with('error', 'Versi metadata tidak ditemukan.');
+            self::saveAggregateMetadataVersions($module, $remaining);
+            return redirect()->route('processing.aggregate.page', $module)->with('success', 'Versi metadata berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Metadata gagal dihapus: ' . $e->getMessage());
         }
     }
 
@@ -1352,14 +1432,7 @@ class DtsenController extends Controller
         foreach ($result['columns'] ?? [] as $column) {
             if (!isset($labels[strtolower($column)])) $labels[strtolower($column)] = ucwords(str_replace('_', ' ', $column)) . ' (' . strtoupper($column) . ')';
         }
-        $metadataPath = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata_catalog.json';
-        $metadataCatalog = is_file($metadataPath) ? json_decode(file_get_contents($metadataPath), true) : null;
-        $metadataVersions = is_array($metadataCatalog['versions'] ?? null) ? $metadataCatalog['versions'] : [];
-        if (!$metadataVersions) {
-            $legacyPath = self::aggregateModuleDirectory($module) . DIRECTORY_SEPARATOR . 'metadata.json';
-            $legacy = is_file($legacyPath) ? json_decode(file_get_contents($legacyPath), true) : null;
-            if (is_array($legacy)) $metadataVersions[] = $legacy;
-        }
+        $metadataVersions = self::aggregateMetadataVersions($module);
         $trainedMetadata = $metadataVersions;
         $trainedMetadataCount = 0;
         $metadataValueLabels = [];

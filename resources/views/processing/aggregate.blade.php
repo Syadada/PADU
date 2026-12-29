@@ -50,24 +50,45 @@
             <button class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">Injeksi dan simpan dataset</button>
         </form>
 
-        <form method="POST" action="{{ route('processing.metadata.train', $module) }}" enctype="multipart/form-data" class="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            @csrf
+        <section class="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>
                 <h2 class="font-extrabold text-slate-900">Training metadata {{ $moduleInfo['name'] }}</h2>
                 <p class="mt-1 text-xs text-slate-500">{{ count($metadataVersions) }} versi tersimpan · {{ number_format($trainedMetadataCount) }} variabel terpetakan. Tahun versi dibaca dari nama berkas metadata.</p>
             </div>
-            <input type="text" name="metadata_name" maxlength="120" placeholder="Awalan nama (opsional), misalnya PODES" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-            <input type="file" name="metadata_files[]" multiple required accept=".xlsx,.xls,.ods,.html,.htm,.csv,.json" class="w-full rounded-xl border border-slate-300 p-2 text-xs">
-            <p class="text-xs text-slate-500">Pilih maksimal {{ $metadataLimit }} berkas untuk dilatih sekaligus. Metadata lama tetap tersimpan. Contoh nama: <span class="font-mono">podes_metadata_2021.xlsx</span>.</p>
+            <form method="POST" action="{{ route('processing.metadata.train', $module) }}" enctype="multipart/form-data" class="space-y-3">
+                @csrf
+                <input type="text" name="metadata_name" maxlength="120" placeholder="Awalan nama (opsional), misalnya PODES" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                <input type="file" name="metadata_files[]" multiple required accept=".xlsx,.xls,.ods,.html,.htm,.csv,.json" class="w-full rounded-xl border border-slate-300 p-2 text-xs">
+                <p class="text-xs text-slate-500">Pilih maksimal {{ $metadataLimit }} berkas untuk dilatih sekaligus. Metadata lama tetap tersimpan. Contoh nama: <span class="font-mono">podes_metadata_2021.xlsx</span>.</p>
+                <button type="submit" class="aggregate-training-submit rounded-lg px-4 py-2 text-sm font-bold">Latih metadata terpilih</button>
+            </form>
             @if($metadataVersions)
-                <ul class="space-y-1 text-xs text-slate-600">
+                <div class="space-y-2">
                     @foreach($metadataVersions as $version)
-                        <li>✓ {{ $version['name'] ?? 'Metadata' }}{{ !empty($version['year']) ? ' · ' . $version['year'] : '' }}</li>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                            <form method="POST" action="{{ route('processing.metadata.update', [$module, $version['id']]) }}" enctype="multipart/form-data" class="space-y-2">
+                                @csrf
+                                @method('PUT')
+                                <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_7rem]">
+                                    <input type="text" name="name" maxlength="120" required value="{{ $version['name'] ?? 'Metadata' }}" aria-label="Nama metadata" class="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                                    <input type="number" name="year" min="1900" max="2099" value="{{ $version['year'] ?? '' }}" placeholder="Tahun" aria-label="Tahun metadata" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                                </div>
+                                <input type="file" name="metadata_file" accept=".xlsx,.xls,.ods,.html,.htm,.csv,.json" aria-label="Berkas metadata pengganti (opsional)" class="w-full rounded-lg border border-slate-300 bg-white p-2 text-xs">
+                                <p class="text-[11px] text-slate-500">Berkas kosong: simpan nama/tahun. Pilih berkas untuk melatih ulang dan mengganti aturan versi ini.</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="submit" class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700">Perbarui metadata</button>
+                                </div>
+                            </form>
+                            <form method="POST" action="{{ route('processing.metadata.delete', [$module, $version['id']]) }}" onsubmit="return confirm('Hapus versi metadata ini? Aturannya tidak lagi digunakan untuk pemetaan.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="mt-2 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Hapus</button>
+                            </form>
+                        </div>
                     @endforeach
-                </ul>
+                </div>
             @endif
-            <button type="submit" class="aggregate-training-submit rounded-lg px-4 py-2 text-sm font-bold">Latih metadata terpilih</button>
-        </form>
+        </section>
     </section>
 
     @if($datasets)
